@@ -4121,7 +4121,11 @@
     "closed": "休息",
     "save": "保存",
     "saving": "保存中…",
-    "saved": "已保存"
+    "saved": "已保存",
+    "address": "地址",
+    "setPin": "放置地图图钉",
+    "pinSet": "图钉已放置",
+    "pinRequired": "新地址——请放置图钉，让导航直达您的门口。"
   },
   "venueMenu": {
     "menuTitle": "菜单",

@@ -4121,7 +4121,11 @@
     "closed": "휴무",
     "save": "저장",
     "saving": "저장 중…",
-    "saved": "저장됨"
+    "saved": "저장됨",
+    "address": "주소",
+    "setPin": "지도에 핀 놓기",
+    "pinSet": "핀 설정됨",
+    "pinRequired": "새 주소네요 — 길 안내가 문 앞까지 이어지도록 핀을 놓아 주세요."
   },
   "venueMenu": {
     "menuTitle": "메뉴",

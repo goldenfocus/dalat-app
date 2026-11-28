@@ -4121,7 +4121,11 @@
     "closed": "Đóng cửa",
     "save": "Lưu",
     "saving": "Đang lưu…",
-    "saved": "Đã lưu"
+    "saved": "Đã lưu",
+    "address": "Địa chỉ",
+    "setPin": "Ghim vị trí trên bản đồ",
+    "pinSet": "Đã ghim vị trí",
+    "pinRequired": "Địa chỉ mới — hãy ghim vị trí để chỉ đường dẫn đúng tới cửa của bạn."
   },
   "venueMenu": {
     "menuTitle": "Thực đơn",

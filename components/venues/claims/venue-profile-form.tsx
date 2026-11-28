@@ -3,11 +3,15 @@
 import { useRouter } from "@/lib/i18n/routing";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { EventPinPicker } from "@/components/events/event-pin-picker";
 import { uploadFile } from "@/lib/storage/client";
 import type { OperatingHours } from "@/lib/types";
+import { normalizeVenueStreet } from "@/lib/venues/search";
 import { splitVenueLinks } from "@/lib/venues/social-links";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
@@ -17,7 +21,10 @@ type Fields = {
 };
 
 export function VenueProfileForm({ venue }: {
-  venue: Fields & { id: string; slug: string; operating_hours: OperatingHours | null };
+  venue: Fields & {
+    id: string; slug: string; operating_hours: OperatingHours | null;
+    address: string | null; latitude: number | null; longitude: number | null;
+  };
 }) {
   const t = useTranslations("venueClaim");
   const tv = useTranslations("venues");
@@ -36,6 +43,17 @@ export function VenueProfileForm({ venue }: {
   });
   const [hours, setHours] = useState<OperatingHours>(venue.operating_hours || {});
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [address, setAddress] = useState(venue.address || "");
+  const [pin, setPin] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [pinOpen, setPinOpen] = useState(false);
+  const [saved, setSaved] = useState(() => ({
+    address: (venue.address || "").trim(),
+    pin: venue.latitude !== null && venue.longitude !== null ? { latitude: venue.latitude, longitude: venue.longitude } : null,
+  }));
+  const addressChanged = address.trim() !== saved.address;
+  // A different street line is a different place: the old pin must not follow it.
+  const moved = normalizeVenueStreet(address) !== normalizeVenueStreet(saved.address);
+  const needsPin = moved && !pin;
   const field = (key: keyof Fields, label: string, type = "text") => (
     <label className="block space-y-1.5">
       <span className="text-sm font-medium">{label}</span>
@@ -49,16 +67,24 @@ export function VenueProfileForm({ venue }: {
   };
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (needsPin) return setPinOpen(true);
     setStatus("saving");
     try {
       const fields = Object.fromEntries(Object.entries(f).map(([key, value]) => [key, value?.trim() || null]));
       const res = await fetch(`/api/venues/${venue.id}/profile`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...fields, operating_hours: Object.keys(hours).length ? hours : null }),
+        body: JSON.stringify({
+          ...fields, operating_hours: Object.keys(hours).length ? hours : null,
+          ...(addressChanged && { address: address.trim() }), ...pin,
+        }),
       });
       setStatus(res.ok ? "saved" : "error");
-      if (res.ok) router.refresh();
+      if (res.ok) {
+        setSaved({ address: address.trim(), pin: pin ?? saved.pin });
+        setPin(null);
+        router.refresh();
+      }
     } catch { setStatus("error"); }
   };
   return (
@@ -80,6 +106,22 @@ export function VenueProfileForm({ venue }: {
         <span className="text-sm font-medium">{tv("about")}</span>
         <Textarea rows={5} maxLength={4000} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
       </label>
+      <div className="space-y-2">
+        <label className="block space-y-1.5">
+          <span className="text-sm font-medium">{t("address")}</span>
+          <Input required={!!saved.address} minLength={5} maxLength={300} value={address}
+            onChange={(e) => setAddress(e.target.value)} />
+        </label>
+        <Dialog open={pinOpen} onOpenChange={setPinOpen}>
+          <DialogTrigger asChild>
+            <Button type="button" variant="outline" className="min-h-11 w-full gap-2">
+              <MapPin aria-hidden="true" className="size-4 shrink-0" />{pin ? t("pinSet") : t("setPin")}
+            </Button>
+          </DialogTrigger>
+          {pinOpen && <EventPinPicker initialPin={pin ?? (moved ? null : saved.pin)} onConfirm={(next) => { setPin(next); setPinOpen(false); }} />}
+        </Dialog>
+        {needsPin && <p className="text-sm text-muted-foreground" role="status">{t("pinRequired")}</p>}
+      </div>
       {field("phone", t("businessPhone"), "tel")}
       {field("email", t("businessEmail"), "email")}
       {field("website_url", tv("visitWebsite"), "url")}

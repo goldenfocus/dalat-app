@@ -4121,7 +4121,11 @@
     "closed": "Tutup",
     "save": "Simpan",
     "saving": "Menyimpan…",
-    "saved": "Disimpan"
+    "saved": "Disimpan",
+    "address": "Alamat",
+    "setPin": "Letak pin peta",
+    "pinSet": "Pin peta diletakkan",
+    "pinRequired": "Alamat baharu — letak pin supaya arah membawa terus ke pintu anda."
   },
   "venueMenu": {
     "menuTitle": "Menu",
