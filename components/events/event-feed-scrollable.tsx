@@ -14,8 +14,8 @@ import {
 } from "./more-at-venue-home-link";
 import { getPastProof, shouldShowGoingCount } from "@/lib/events/social-proof";
 import { takeSoonestEventPerVenue } from "@/lib/events/one-per-venue";
+import { toCardEvent } from "@/lib/events/card-event";
 import type {
-  CardEvent,
   ContentLocale,
   EventWithSeriesData,
   Locale,
@@ -81,26 +81,6 @@ function moreAtVenueLinks(
     };
   }
   return links;
-}
-
-/** Strip full RPC rows down to the fields cards actually render. */
-function toCardEvent(event: EventWithSeriesData): CardEvent {
-  return {
-    id: event.id,
-    slug: event.slug,
-    title: event.title,
-    image_url: event.image_url,
-    image_fit: event.image_fit,
-    focal_point: event.focal_point,
-    location_name: event.location_name,
-    starts_at: event.starts_at,
-    ends_at: event.ends_at,
-    capacity: event.capacity,
-    sponsor_tier: event.sponsor_tier,
-    source_locale: event.source_locale,
-    source_metadata: event.source_metadata,
-    source_platform: event.source_platform,
-  };
 }
 
 /**

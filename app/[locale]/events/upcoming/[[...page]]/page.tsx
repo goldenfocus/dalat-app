@@ -12,6 +12,7 @@ import { generateLocalizedMetadata } from "@/lib/metadata";
 import { getEventTranslationsBatch } from "@/lib/translations";
 import type { RecurringChoiceGroup } from "@/lib/events/recurring-choices";
 import { activeEventListingFilter, eventListingLifecycle, groupActiveEventChoices } from "@/lib/events/listing";
+import { toCardEvent } from "@/lib/events/card-event";
 import type { MoreAtVenueHomeLinkData } from "@/components/events/more-at-venue-home-link";
 import type { Event, EventCounts, ContentLocale } from "@/lib/types";
 import type { Metadata } from "next";
@@ -297,11 +298,11 @@ export default async function UpcomingEventsPage({ params }: PageProps) {
                   <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-red-500" />
                   {tHome("happeningNow.title")}
                 </h2>
-                <EventGrid events={liveEvents} counts={counts} social={social} eventTranslations={eventTranslations} moreAtVenue={moreDates} />
+                <EventGrid events={liveEvents.map(toCardEvent)} counts={counts} social={social} eventTranslations={eventTranslations} moreAtVenue={moreDates} />
               </section>}
               {upcomingEvents.length > 0 && <section aria-labelledby="events-upcoming-heading">
                 <h2 id="events-upcoming-heading" className="mb-4 text-lg font-semibold">{tHome("tabs.upcoming")}</h2>
-                <EventGrid events={upcomingEvents} counts={counts} social={social} eventTranslations={eventTranslations} moreAtVenue={moreDates} />
+                <EventGrid events={upcomingEvents.map(toCardEvent)} counts={counts} social={social} eventTranslations={eventTranslations} moreAtVenue={moreDates} />
               </section>}
             </div>
           ) : (

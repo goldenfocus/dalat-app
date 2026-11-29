@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { EventCalendar } from "@/components/calendar/event-calendar";
 import type { Event } from "@/lib/types";
 import { todayInDaLat, type CalendarEvent } from "@/lib/calendar";
+import { cardSourceMetadata } from "@/lib/events/card-event";
 import { getEventTranslationsBatch } from "@/lib/translations";
 import type { Metadata } from "next";
 import { generateLocalizedMetadata } from "@/lib/metadata";
@@ -69,7 +70,7 @@ async function CalendarContent({ locale }: { locale: Locale }) {
     return {
       id: event.id, slug: event.slug, title, image_url: event.image_url,
       starts_at: event.starts_at, ends_at: event.ends_at, location_name: event.location_name,
-      ai_tags: event.ai_tags, source_metadata: event.source_metadata, source_locale: event.source_locale,
+      ai_tags: event.ai_tags, source_metadata: cardSourceMetadata(event.source_metadata), source_locale: event.source_locale,
       ...(title !== event.title ? { originalTitle: event.title } : {}),
     };
   });
