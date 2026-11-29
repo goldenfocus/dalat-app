@@ -4972,7 +4972,7 @@
       "map": "Peta",
       "calendar": "Kalender",
       "venues": "Tempat",
-      "stays": "Homestay"
+      "all": "Semua"
     },
     "cats": {
       "all": "Semua",
@@ -4987,10 +4987,55 @@
     },
     "tabs": {
       "home": "Beranda",
-      "categories": "Kategori",
-      "calendar": "Kalender",
-      "map": "Peta",
+      "events": "Acara",
+      "create": "Buat",
+      "explore": "Jelajah",
       "account": "Akun"
+    },
+    "back": "Kembali",
+    "language": "Bahasa",
+    "brand": "DaLat",
+    "account": {
+      "signInHint": "Masuk untuk ikut acara, membuat acara, dan mengumpulkan poin."
+    },
+    "explore": {
+      "groups": {
+        "city": "Kota",
+        "eat": "Makan & minum",
+        "stay": "Menginap",
+        "outdoors": "Luar ruang",
+        "community": "Komunitas",
+        "media": "Berita & Media"
+      },
+      "items": {
+        "map": "Peta",
+        "calendar": "Kalender",
+        "venues": "Tempat",
+        "activity": "Aktivitas",
+        "discover": "Temukan",
+        "loyalty": "Hadiah",
+        "cafes": "Kafe",
+        "bars": "Bar",
+        "restaurants": "Restoran",
+        "vegan": "Vegan",
+        "hotels": "Hotel",
+        "homestays": "Homestay",
+        "rentals": "Sewa",
+        "coworking": "Coworking",
+        "hiking": "Hiking",
+        "parks": "Taman",
+        "pickleball": "Pickleball",
+        "communities": "Komunitas",
+        "tribes": "Suku",
+        "people": "Orang",
+        "dating": "Kencan",
+        "festivals": "Festival",
+        "news": "Berita",
+        "blog": "Blog",
+        "moments": "Momen",
+        "experiences": "Pengalaman",
+        "galleries": "Galeri"
+      }
     }
   }
 }

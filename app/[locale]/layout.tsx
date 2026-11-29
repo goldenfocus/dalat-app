@@ -11,6 +11,8 @@ import { MobileBottomNav } from "@/components/navigation/mobile-bottom-nav";
 import { QueryProvider } from "@/lib/providers/query-provider";
 import { LocalePreloader } from "@/components/locale-preloader";
 import { SiteHeader } from "@/components/site-header";
+import { GoTabs, GoTopBar, type GoChromeLabels } from "@/components/go/go-chrome";
+import { GO_SHELL } from "@/lib/go/flag";
 import { Toaster } from "sonner";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { ProgressiveIntlProvider } from "@/components/progressive-intl-provider";
@@ -112,6 +114,17 @@ export default async function LocaleLayout({ children, params }: Props) {
     getMessages(), getTranslations("rentalsPilot"), getTranslations("dating"),
   ]);
   const rentalsLabel = rentals("title");
+  let goLabels: GoChromeLabels | null = null;
+  if (GO_SHELL) {
+    const [go, nav, common] = await Promise.all([
+      getTranslations("go"), getTranslations("nav"), getTranslations("common"),
+    ]);
+    goLabels = {
+      tabs: { home: go("tabs.home"), events: go("tabs.events"), create: go("tabs.create"), explore: go("tabs.explore"), account: go("tabs.account") },
+      addEvent: common("addEvent"), addRental: common("addRental"), back: go("back"), brand: go("brand"),
+      search: go("search"), close: nav("closeMenu"), language: go("language"), rentals: rentalsLabel,
+    };
+  }
   const coreMessages = Object.fromEntries(
     CORE_CLIENT_NAMESPACES.filter((ns) => {
       if (ns in messages) return true;
@@ -159,17 +172,17 @@ export default async function LocaleLayout({ children, params }: Props) {
               <DeferredLocaleMismatchBanner />
               <DeferredInstallAppBanner />
               <DeferredIosViewportAnchor />
-              <SiteHeader rentalsLabel={rentalsLabel} datingLabel={dating("navLabel")} />
-              <main data-app-content className="flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+              {goLabels ? <GoTopBar labels={goLabels} /> : <SiteHeader rentalsLabel={rentalsLabel} datingLabel={dating("navLabel")} />}
+              <main data-app-content className={`flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] ${goLabels ? "" : "lg:pb-0"}`}>
                 <ErrorBoundary>
                   {children}
                 </ErrorBoundary>
               </main>
               <DeferredMiniPlayer />
-              <MobileBottomNav rentalsLabel={rentalsLabel} />
+              {goLabels ? <GoTabs labels={goLabels} /> : <MobileBottomNav rentalsLabel={rentalsLabel} />}
               <DeferredUploadFAB />
               <DeferredUploadNotifications />
-              <GlobalFooter rentalsLabel={rentalsLabel} />
+              {!goLabels && <GlobalFooter rentalsLabel={rentalsLabel} />}
               <DeferredGodModeIndicator />
             </div>
           </ScrollRestorationProvider>

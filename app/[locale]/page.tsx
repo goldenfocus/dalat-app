@@ -14,6 +14,8 @@ import { getHomeFeed } from "@/lib/events/home-feed";
 import { JsonLd, generateWebSiteSchema } from "@/lib/structured-data";
 import { getCardCoverUrl } from "@/lib/events/social-proof";
 import type { Locale } from "@/lib/i18n/routing";
+import { GoHome } from "@/components/go/go-home";
+import { GO_SHELL } from "@/lib/go/flag";
 import {
   getCachedDiscoveryWindowCounts,
   getCachedLifecycleCounts,
@@ -31,6 +33,7 @@ type PageProps = {
 export default async function Home({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
+  if (GO_SHELL) return <GoHome locale={locale} />;
 
   const [lifecycleCounts, discoveryCounts] = await Promise.all([
     getCachedLifecycleCounts(),

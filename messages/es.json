@@ -4972,7 +4972,7 @@
       "map": "Mapa",
       "calendar": "Calendario",
       "venues": "Lugares",
-      "stays": "Homestays"
+      "all": "Todo"
     },
     "cats": {
       "all": "Todo",
@@ -4987,10 +4987,55 @@
     },
     "tabs": {
       "home": "Inicio",
-      "categories": "Categorías",
-      "calendar": "Calendario",
-      "map": "Mapa",
+      "events": "Eventos",
+      "create": "Crear",
+      "explore": "Explorar",
       "account": "Cuenta"
+    },
+    "back": "Atrás",
+    "language": "Idioma",
+    "brand": "DaLat",
+    "account": {
+      "signInHint": "Inicia sesión para unirte a eventos, crear los tuyos y ganar puntos."
+    },
+    "explore": {
+      "groups": {
+        "city": "Ciudad",
+        "eat": "Comer y beber",
+        "stay": "Alojamiento",
+        "outdoors": "Aire libre",
+        "community": "Comunidad",
+        "media": "Noticias y medios"
+      },
+      "items": {
+        "map": "Mapa",
+        "calendar": "Calendario",
+        "venues": "Lugares",
+        "activity": "Actividad",
+        "discover": "Descubrir",
+        "loyalty": "Recompensas",
+        "cafes": "Cafés",
+        "bars": "Bares",
+        "restaurants": "Restaurantes",
+        "vegan": "Vegano",
+        "hotels": "Hoteles",
+        "homestays": "Homestays",
+        "rentals": "Alquileres",
+        "coworking": "Coworking",
+        "hiking": "Senderismo",
+        "parks": "Parques",
+        "pickleball": "Pickleball",
+        "communities": "Comunidades",
+        "tribes": "Tribus",
+        "people": "Personas",
+        "dating": "Citas",
+        "festivals": "Festivales",
+        "news": "Noticias",
+        "blog": "Blog",
+        "moments": "Momentos",
+        "experiences": "Experiencias",
+        "galleries": "Galerías"
+      }
     }
   }
 }

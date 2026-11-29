@@ -4972,7 +4972,7 @@
       "map": "지도",
       "calendar": "캘린더",
       "venues": "장소",
-      "stays": "홈스테이"
+      "all": "전체"
     },
     "cats": {
       "all": "전체",
@@ -4987,10 +4987,55 @@
     },
     "tabs": {
       "home": "홈",
-      "categories": "카테고리",
-      "calendar": "캘린더",
-      "map": "지도",
+      "events": "이벤트",
+      "create": "만들기",
+      "explore": "탐색",
       "account": "계정"
+    },
+    "back": "뒤로",
+    "language": "언어",
+    "brand": "DaLat",
+    "account": {
+      "signInHint": "로그인하고 이벤트에 참여하고, 만들고, 포인트를 모으세요."
+    },
+    "explore": {
+      "groups": {
+        "city": "도시",
+        "eat": "먹고 마시기",
+        "stay": "숙박",
+        "outdoors": "야외",
+        "community": "커뮤니티",
+        "media": "뉴스·미디어"
+      },
+      "items": {
+        "map": "지도",
+        "calendar": "캘린더",
+        "venues": "장소",
+        "activity": "활동",
+        "discover": "발견",
+        "loyalty": "리워드",
+        "cafes": "카페",
+        "bars": "바",
+        "restaurants": "레스토랑",
+        "vegan": "비건",
+        "hotels": "호텔",
+        "homestays": "홈스테이",
+        "rentals": "임대",
+        "coworking": "코워킹",
+        "hiking": "하이킹",
+        "parks": "공원",
+        "pickleball": "피클볼",
+        "communities": "커뮤니티",
+        "tribes": "트라이브",
+        "people": "사람들",
+        "dating": "데이팅",
+        "festivals": "축제",
+        "news": "뉴스",
+        "blog": "블로그",
+        "moments": "모먼트",
+        "experiences": "체험",
+        "galleries": "갤러리"
+      }
     }
   }
 }

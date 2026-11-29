@@ -4972,7 +4972,7 @@
       "map": "แผนที่",
       "calendar": "ปฏิทิน",
       "venues": "สถานที่",
-      "stays": "โฮมสเตย์"
+      "all": "ทั้งหมด"
     },
     "cats": {
       "all": "ทั้งหมด",
@@ -4987,10 +4987,55 @@
     },
     "tabs": {
       "home": "หน้าแรก",
-      "categories": "หมวดหมู่",
-      "calendar": "ปฏิทิน",
-      "map": "แผนที่",
+      "events": "กิจกรรม",
+      "create": "สร้าง",
+      "explore": "สำรวจ",
       "account": "บัญชี"
+    },
+    "back": "กลับ",
+    "language": "ภาษา",
+    "brand": "DaLat",
+    "account": {
+      "signInHint": "เข้าสู่ระบบเพื่อเข้าร่วมกิจกรรม สร้างกิจกรรม และสะสมแต้ม"
+    },
+    "explore": {
+      "groups": {
+        "city": "เมือง",
+        "eat": "กินดื่ม",
+        "stay": "ที่พัก",
+        "outdoors": "กลางแจ้ง",
+        "community": "ชุมชน",
+        "media": "ข่าวและสื่อ"
+      },
+      "items": {
+        "map": "แผนที่",
+        "calendar": "ปฏิทิน",
+        "venues": "สถานที่",
+        "activity": "กิจกรรมล่าสุด",
+        "discover": "ค้นพบ",
+        "loyalty": "รางวัล",
+        "cafes": "คาเฟ่",
+        "bars": "บาร์",
+        "restaurants": "ร้านอาหาร",
+        "vegan": "วีแกน",
+        "hotels": "โรงแรม",
+        "homestays": "โฮมสเตย์",
+        "rentals": "เช่า",
+        "coworking": "โคเวิร์กกิ้ง",
+        "hiking": "เดินป่า",
+        "parks": "สวนสาธารณะ",
+        "pickleball": "พิกเคิลบอล",
+        "communities": "ชุมชน",
+        "tribes": "กลุ่ม",
+        "people": "ผู้คน",
+        "dating": "หาคู่",
+        "festivals": "เทศกาล",
+        "news": "ข่าว",
+        "blog": "บล็อก",
+        "moments": "โมเมนต์",
+        "experiences": "ประสบการณ์",
+        "galleries": "แกลเลอรี"
+      }
     }
   }
 }

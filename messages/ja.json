@@ -4972,7 +4972,7 @@
       "map": "地図",
       "calendar": "カレンダー",
       "venues": "スポット",
-      "stays": "ホームステイ"
+      "all": "すべて"
     },
     "cats": {
       "all": "すべて",
@@ -4987,10 +4987,55 @@
     },
     "tabs": {
       "home": "ホーム",
-      "categories": "カテゴリ",
-      "calendar": "カレンダー",
-      "map": "地図",
+      "events": "イベント",
+      "create": "作成",
+      "explore": "探す",
       "account": "アカウント"
+    },
+    "back": "戻る",
+    "language": "言語",
+    "brand": "DaLat",
+    "account": {
+      "signInHint": "ログインしてイベントに参加・作成し、ポイントを貯めよう。"
+    },
+    "explore": {
+      "groups": {
+        "city": "街",
+        "eat": "食べる・飲む",
+        "stay": "泊まる",
+        "outdoors": "アウトドア",
+        "community": "コミュニティ",
+        "media": "ニュース・メディア"
+      },
+      "items": {
+        "map": "地図",
+        "calendar": "カレンダー",
+        "venues": "スポット",
+        "activity": "アクティビティ",
+        "discover": "発見",
+        "loyalty": "特典",
+        "cafes": "カフェ",
+        "bars": "バー",
+        "restaurants": "レストラン",
+        "vegan": "ヴィーガン",
+        "hotels": "ホテル",
+        "homestays": "ホームステイ",
+        "rentals": "賃貸",
+        "coworking": "コワーキング",
+        "hiking": "ハイキング",
+        "parks": "公園",
+        "pickleball": "ピックルボール",
+        "communities": "コミュニティ",
+        "tribes": "トライブ",
+        "people": "ユーザー",
+        "dating": "出会い",
+        "festivals": "フェス",
+        "news": "ニュース",
+        "blog": "ブログ",
+        "moments": "モーメント",
+        "experiences": "体験",
+        "galleries": "ギャラリー"
+      }
     }
   }
 }

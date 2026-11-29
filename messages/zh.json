@@ -4972,7 +4972,7 @@
       "map": "地图",
       "calendar": "日历",
       "venues": "地点",
-      "stays": "民宿"
+      "all": "全部"
     },
     "cats": {
       "all": "全部",
@@ -4987,10 +4987,55 @@
     },
     "tabs": {
       "home": "首页",
-      "categories": "分类",
-      "calendar": "日历",
-      "map": "地图",
+      "events": "活动",
+      "create": "创建",
+      "explore": "探索",
       "account": "账户"
+    },
+    "back": "返回",
+    "language": "语言",
+    "brand": "DaLat",
+    "account": {
+      "signInHint": "登录后可参加活动、创建活动并赚取积分。"
+    },
+    "explore": {
+      "groups": {
+        "city": "城市",
+        "eat": "吃喝",
+        "stay": "住宿",
+        "outdoors": "户外",
+        "community": "社区",
+        "media": "新闻与媒体"
+      },
+      "items": {
+        "map": "地图",
+        "calendar": "日历",
+        "venues": "地点",
+        "activity": "动态",
+        "discover": "发现",
+        "loyalty": "奖励",
+        "cafes": "咖啡馆",
+        "bars": "酒吧",
+        "restaurants": "餐厅",
+        "vegan": "素食",
+        "hotels": "酒店",
+        "homestays": "民宿",
+        "rentals": "租房",
+        "coworking": "共享办公",
+        "hiking": "徒步",
+        "parks": "公园",
+        "pickleball": "匹克球",
+        "communities": "社群",
+        "tribes": "部落",
+        "people": "用户",
+        "dating": "交友",
+        "festivals": "节庆",
+        "news": "新闻",
+        "blog": "博客",
+        "moments": "时刻",
+        "experiences": "体验",
+        "galleries": "图库"
+      }
     }
   }
 }

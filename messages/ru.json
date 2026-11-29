@@ -4972,7 +4972,7 @@
       "map": "Карта",
       "calendar": "Календарь",
       "venues": "Места",
-      "stays": "Хоумстей"
+      "all": "Все"
     },
     "cats": {
       "all": "Все",
@@ -4987,10 +4987,55 @@
     },
     "tabs": {
       "home": "Главная",
-      "categories": "Категории",
-      "calendar": "Календарь",
-      "map": "Карта",
+      "events": "События",
+      "create": "Создать",
+      "explore": "Обзор",
       "account": "Профиль"
+    },
+    "back": "Назад",
+    "language": "Язык",
+    "brand": "DaLat",
+    "account": {
+      "signInHint": "Войдите, чтобы участвовать в событиях, создавать их и копить баллы."
+    },
+    "explore": {
+      "groups": {
+        "city": "Город",
+        "eat": "Еда и напитки",
+        "stay": "Жильё",
+        "outdoors": "На природе",
+        "community": "Сообщество",
+        "media": "Новости и медиа"
+      },
+      "items": {
+        "map": "Карта",
+        "calendar": "Календарь",
+        "venues": "Места",
+        "activity": "Активность",
+        "discover": "Открыть",
+        "loyalty": "Бонусы",
+        "cafes": "Кафе",
+        "bars": "Бары",
+        "restaurants": "Рестораны",
+        "vegan": "Веган",
+        "hotels": "Отели",
+        "homestays": "Хоумстей",
+        "rentals": "Аренда",
+        "coworking": "Коворкинг",
+        "hiking": "Походы",
+        "parks": "Парки",
+        "pickleball": "Пиклбол",
+        "communities": "Сообщества",
+        "tribes": "Племена",
+        "people": "Люди",
+        "dating": "Знакомства",
+        "festivals": "Фестивали",
+        "news": "Новости",
+        "blog": "Блог",
+        "moments": "Моменты",
+        "experiences": "Впечатления",
+        "galleries": "Галереи"
+      }
     }
   }
 }

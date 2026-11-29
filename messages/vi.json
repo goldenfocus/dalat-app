@@ -4972,7 +4972,7 @@
       "map": "Bản đồ",
       "calendar": "Lịch",
       "venues": "Địa điểm",
-      "stays": "Homestay"
+      "all": "Tất cả"
     },
     "cats": {
       "all": "Tất cả",
@@ -4987,10 +4987,55 @@
     },
     "tabs": {
       "home": "Trang chủ",
-      "categories": "Danh mục",
-      "calendar": "Lịch",
-      "map": "Bản đồ",
+      "events": "Sự kiện",
+      "create": "Tạo",
+      "explore": "Khám phá",
       "account": "Tài khoản"
+    },
+    "back": "Quay lại",
+    "language": "Ngôn ngữ",
+    "brand": "Đà Lạt",
+    "account": {
+      "signInHint": "Đăng nhập để tham gia sự kiện, tạo sự kiện và tích điểm."
+    },
+    "explore": {
+      "groups": {
+        "city": "Thành phố",
+        "eat": "Ăn uống",
+        "stay": "Lưu trú",
+        "outdoors": "Ngoài trời",
+        "community": "Cộng đồng",
+        "media": "Tin tức & Ảnh"
+      },
+      "items": {
+        "map": "Bản đồ",
+        "calendar": "Lịch",
+        "venues": "Địa điểm",
+        "activity": "Hoạt động",
+        "discover": "Gợi ý",
+        "loyalty": "Tích điểm",
+        "cafes": "Cà phê",
+        "bars": "Quán bar",
+        "restaurants": "Nhà hàng",
+        "vegan": "Đồ chay",
+        "hotels": "Khách sạn",
+        "homestays": "Homestay",
+        "rentals": "Cho thuê",
+        "coworking": "Coworking",
+        "hiking": "Đi bộ đường dài",
+        "parks": "Công viên",
+        "pickleball": "Pickleball",
+        "communities": "Cộng đồng",
+        "tribes": "Nhóm",
+        "people": "Mọi người",
+        "dating": "Hẹn hò",
+        "festivals": "Lễ hội",
+        "news": "Tin tức",
+        "blog": "Blog",
+        "moments": "Khoảnh khắc",
+        "experiences": "Trải nghiệm",
+        "galleries": "Thư viện ảnh"
+      }
     }
   }
 }

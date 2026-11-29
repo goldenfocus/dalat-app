@@ -1,8 +1,8 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { MapPin } from "lucide-react";
+import { notFound } from "next/navigation";
 import { Link } from "@/lib/i18n/routing";
+import { GO_SHELL } from "@/lib/go/flag";
 import { EventTile } from "@/components/go/event-tile";
-import { GoSearch } from "@/components/go/go-search";
 import {
   GO_CATEGORY_KEYS,
   getGoEvents,
@@ -22,10 +22,9 @@ export default async function GoCategories({
   searchParams: Promise<{ c?: string }>;
 }) {
   const [{ locale }, { c }] = await Promise.all([params, searchParams]);
+  if (!GO_SHELL) notFound();
   setRequestLocale(locale);
   const t = await getTranslations("go");
-  const nav = await getTranslations("nav");
-  const rentals = await getTranslations("rentalsPilot");
   const category = parseGoCategory(c);
 
   const all = await getGoEvents();
@@ -34,21 +33,9 @@ export default async function GoCategories({
   const texts = await Promise.all(events.map((e) => tileText(e, locale, strings)));
 
   return (
-    <>
-      <header className="sticky top-0 z-20 bg-[#d71920] px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white">
-        <div className="flex items-center justify-between">
-          <h1 className="text-[17px] font-bold">{t("tabs.categories")}</h1>
-          <Link href="/map" prefetch={false} aria-label={t("tabs.map")} className="grid size-9 place-items-center">
-            <MapPin className="size-5" aria-hidden="true" />
-          </Link>
-        </div>
-        <div className="mt-2">
-          <GoSearch placeholder={t("search")} closeLabel={nav("closeMenu")} rentalsLabel={rentals("title")} />
-        </div>
-      </header>
-
+    <div className="min-h-[calc(100dvh-7rem)] bg-[#f4f4f4] text-neutral-900 [color-scheme:light]">
       <div className="flex items-start">
-        <nav aria-label={t("tabs.categories")} className="sticky top-[7.25rem] w-[84px] shrink-0 self-start bg-white">
+        <nav aria-label={t("tabs.events")} className="sticky top-[calc(3rem+env(safe-area-inset-top))] w-[84px] shrink-0 self-start bg-white">
           <ul>
             {GO_CATEGORY_KEYS.map((key) => {
               const active = key === category;
@@ -84,6 +71,6 @@ export default async function GoCategories({
           )}
         </section>
       </div>
-    </>
+    </div>
   );
 }
