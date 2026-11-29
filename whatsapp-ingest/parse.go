@@ -35,6 +35,7 @@ type eventDraft struct {
 	Latitude      *float64
 	Longitude     *float64
 	Extraction    string
+	ExtractModel  string
 	MergedIDs     []string
 	Native        bool
 	IsEventFlyer  bool
@@ -511,6 +512,9 @@ func (d *eventDraft) toRow(createdBy string) map[string]any {
 	}
 	if d.Extraction != "" {
 		meta["extraction"] = d.Extraction
+	}
+	if d.ExtractModel != "" {
+		meta["extraction_model"] = d.ExtractModel
 	}
 	if d.PriceText != "" {
 		meta["price_text"] = d.PriceText

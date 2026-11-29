@@ -6,86 +6,9 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 )
-
-func TestVisionRequestIncludesFixtureImage(t *testing.T) {
-	png := testFlyerPNG(t)
-	var body []byte
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/chat/completions" {
-			t.Errorf("path=%s", r.URL.Path)
-		}
-		if r.Header.Get("Authorization") != "Bearer test-key" {
-			t.Errorf("auth=%s", r.Header.Get("Authorization"))
-		}
-		body, _ = io.ReadAll(r.Body)
-		_ = json.NewEncoder(w).Encode(map[string]any{
-			"choices": []map[string]any{{
-				"message": map[string]string{"content": `{
-					"is_event": true,
-					"title": "Sunday canyon ride",
-					"date": "2026-10-04",
-					"time": "08:00",
-					"location": "Langbiang",
-					"from_image": true
-				}`},
-			}},
-		})
-	}))
-	defer server.Close()
-
-	client := &llmClient{
-		http:        server.Client(),
-		openAIKey:   "test-key",
-		openAIBase:  server.URL,
-		openAIModel: "gpt-4.1-mini",
-		force:       "openai",
-	}
-	result, err := client.Extract(context.Background(), extractRequest{
-		Text:      "Poster with upcoming rides",
-		Context:   "[id=FLY1] Poster with upcoming rides",
-		GroupName: "Motorcycle Ride Squad",
-		Image:     png,
-		MIME:      "image/png",
-		Now:       ref,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !result.IsEvent || result.Title != "Sunday canyon ride" || result.Location != "Langbiang" {
-		t.Fatalf("%+v", result)
-	}
-	if !strings.Contains(string(body), "image_url") || !strings.Contains(string(body), "data:image/png;base64,") {
-		t.Fatalf("request did not carry the fixture image: %.200s", body)
-	}
-	if !strings.Contains(string(body), "Poster with upcoming rides") {
-		t.Fatal("caption missing from prompt")
-	}
-}
-
-func TestExtractorDisabledWithoutKeys(t *testing.T) {
-	t.Setenv("OPENAI_API_KEY", "")
-	t.Setenv("OPENAI_KEY", "")
-	t.Setenv("ANTHROPIC_API_KEY", "")
-	t.Setenv("OPENROUTER_API_KEY", "")
-	t.Setenv("WHATSAPP_EVENT_LLM", "")
-	os.Unsetenv("OPENAI_API_KEY")
-	os.Unsetenv("OPENAI_KEY")
-	os.Unsetenv("ANTHROPIC_API_KEY")
-	os.Unsetenv("OPENROUTER_API_KEY")
-	os.Unsetenv("WHATSAPP_EVENT_LLM")
-	if newExtractorFromEnv() != nil {
-		t.Fatal("expected no extractor")
-	}
-	t.Setenv("WHATSAPP_EVENT_LLM", "off")
-	t.Setenv("OPENAI_API_KEY", "secret")
-	if newExtractorFromEnv() != nil {
-		t.Fatal("off switch ignored")
-	}
-}
 
 func TestSingleFlyerDocumentsPromoGap(t *testing.T) {
 	draft := &eventDraft{

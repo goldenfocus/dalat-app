@@ -14,10 +14,11 @@
 //	                              empty = discovery mode: log every group + JID, ingest nothing)
 //	REVIEW_HOOK_URL              (optional POST target after a draft upsert)
 //	REVIEW_INGEST_KEY            (optional Bearer for REVIEW_HOOK_URL)
-//	OPENAI_API_KEY               (optional vision/text; ANTHROPIC_API_KEY and
-//	                              OPENROUTER_API_KEY are fallbacks)
-//	WHATSAPP_EVENT_LLM           (optional openai|anthropic|openrouter|off)
-//	WHATSAPP_EVENT_MODEL         (optional model override)
+//	WHATSAPP_EVENT_CLIS          (optional model CLI chain, default grok,kimi,codex,claude;
+//	                              each CLI uses its own login — no LLM API keys are read)
+//	WHATSAPP_EVENT_CLI_TIMEOUT   (optional per-CLI timeout, default 120s)
+//	WHATSAPP_EVENT_CLI_COOLDOWN  (optional skip after auth/quota failure, default 20m)
+//	WHATSAPP_EVENT_LLM           (optional off)
 //	CLOUDFLARE_R2_ACCESS_KEY_ID  (required to store a flyer as the hero)
 //	CLOUDFLARE_R2_SECRET_ACCESS_KEY
 //	CLOUDFLARE_R2_ENDPOINT
@@ -127,7 +128,7 @@ func runDaemon(backfill *backfillConfig, exitAfterBackfill bool) {
 		logf("Cloudflare R2 is not configured — flyer heroes cannot be stored, so announcements will be skipped")
 	}
 	if bot.extractor == nil {
-		logf("event LLM is off (no OPENAI_API_KEY / ANTHROPIC_API_KEY / OPENROUTER_API_KEY, or WHATSAPP_EVENT_LLM=off) — text dates still parse; flyer images need a key")
+		logf("event LLM is off (no grok/kimi/codex/claude CLI found, or WHATSAPP_EVENT_LLM=off) — text dates still parse; flyer images need a model CLI")
 	} else {
 		logf("event LLM enabled for flyer images and announcement-shaped messages")
 	}
