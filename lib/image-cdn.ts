@@ -28,6 +28,12 @@ export interface ImageOptions {
   gravity?: "auto" | "center" | "top" | "bottom" | "left" | "right";
   /** DPR for retina displays (1-3) */
   dpr?: number;
+  /**
+   * Also resize images outside our storage: covers hosted by organizers and
+   * this site's own files (`/media/…`, `/api/…`). Opt-in per call site, which
+   * must keep the original as a fallback for hosts the edge cannot fetch.
+   */
+  anyOrigin?: boolean;
 }
 
 const SUPABASE_STORAGE_PATTERN = /supabase\.co\/storage/;
@@ -46,6 +52,21 @@ function isStorageUrl(src: string): boolean {
  */
 function isCloudflareStreamUrl(src: string): boolean {
   return CLOUDFLARE_STREAM_PATTERN.test(src);
+}
+
+const SAME_SITE_URL_PATTERN = /^https:\/\/(?:www\.)?dalat\.app\//;
+
+/** A path on this site, so the edge fetches it without leaving the zone. */
+function isSameSiteImage(src: string): boolean {
+  return (src.startsWith("/") && !src.startsWith("//")) || SAME_SITE_URL_PATTERN.test(src);
+}
+
+/**
+ * A public image the edge can fetch for itself. Stream thumbnails keep their
+ * own sizing API; `data:` and `blob:` sources never leave the browser.
+ */
+function isEdgeFetchable(src: string): boolean {
+  return isSameSiteImage(src) || (/^https?:\/\//i.test(src) && !isCloudflareStreamUrl(src));
 }
 
 /**
@@ -74,11 +95,6 @@ export function optimizedImageUrl(
     return src;
   }
 
-  // Only optimize storage URLs (Supabase or R2)
-  if (!isStorageUrl(src)) {
-    return src;
-  }
-
   const {
     width,
     height,
@@ -87,7 +103,13 @@ export function optimizedImageUrl(
     fit = "scale-down",
     gravity = "auto",
     dpr,
+    anyOrigin = false,
   } = options;
+
+  // Storage URLs (Supabase or R2) always; anything else only on request
+  if (!isStorageUrl(src) && !(anyOrigin && isEdgeFetchable(src))) {
+    return src;
+  }
 
   // Build Cloudflare Image Resizing options
   const cfOptions: string[] = [];
@@ -106,8 +128,11 @@ export function optimizedImageUrl(
   cfOptions.push("metadata=none");
 
   // Same-zone originals can recover at the edge, before JavaScript loads.
-  // Cloudflare cannot redirect to the legacy cross-zone Supabase origin.
-  if (R2_STORAGE_PATTERN.test(src)) cfOptions.push("onerror=redirect");
+  // Cloudflare cannot redirect to the legacy cross-zone Supabase origin, nor
+  // to another site's host.
+  if (R2_STORAGE_PATTERN.test(src) || (anyOrigin && isSameSiteImage(src))) {
+    cfOptions.push("onerror=redirect");
+  }
 
   // If no options specified, return original URL
   if (cfOptions.length === 1) {
@@ -116,7 +141,9 @@ export function optimizedImageUrl(
 
   // Cloudflare Image Resizing URL format:
   // https://dalat.app/cdn-cgi/image/OPTIONS/ORIGINAL_URL
-  return `/cdn-cgi/image/${cfOptions.join(",")}/${src}`;
+  // A path on this site follows the options directly: /cdn-cgi/image/OPTIONS/media/a.webp
+  const source = src.startsWith("/") ? src.slice(1) : src;
+  return `/cdn-cgi/image/${cfOptions.join(",")}/${source}`;
 }
 
 /**
