@@ -1,5 +1,6 @@
 vi.mock("@/lib/hooks/use-viewer", () => ({ useViewer: () => ({ isGodMode: false }) }));
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { DrinkMenuSheet, reservationQuantities } from "./drink-menu-sheet";
 import type { ArrivalContext } from "@/lib/arrival/types";
@@ -25,6 +26,29 @@ it("adds exactly one complimentary unit alongside paid extras", () => {
   expect(reservationQuantities(extras, "coffee")).toEqual({ coffee: 3, cake: 1 });
   expect(extras).toEqual({ coffee: 2, cake: 1 });
   expect(reservationQuantities(extras, null)).toEqual(extras);
+});
+
+it("adds a paid item without options from a single tap in its row", () => {
+  const onReserve = vi.fn();
+  function Menu() {
+    const [quantities, setQuantities] = useState<Record<string, number>>({});
+    return <DrinkMenuSheet context={context} open onLater={vi.fn()} busy={false} failed={false}
+      quantities={quantities} onChange={setQuantities} selected={null} onSelect={vi.fn()}
+      note="" onNoteChange={vi.fn()} onReserve={onReserve} />;
+  }
+
+  render(<Menu />);
+  const reserve = screen.getByRole("button", { name: "reserve" });
+  expect(reserve).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "add" }));
+  expect(screen.getByRole("status", { name: "quantity" })).toHaveTextContent("1");
+  expect(screen.getByText("youPay").nextElementSibling).toHaveTextContent("45,000");
+  fireEvent.click(reserve);
+  expect(onReserve).toHaveBeenCalledTimes(1);
+
+  fireEvent.click(screen.getByRole("button", { name: "remove" }));
+  expect(screen.queryByRole("status", { name: "quantity" })).toBeNull();
+  expect(reserve).toBeDisabled();
 });
 
 it("never offers sponsorship to an ineligible guest", () => {
