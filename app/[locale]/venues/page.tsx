@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { createStaticClient } from "@/lib/supabase/server";
 import { VenueCardSkeleton } from "@/components/venues/venue-card-skeleton";
 import { VenuesDirectory } from "@/components/venues/venues-directory";
+import type { VenueRatingSummary } from "@/lib/venues/ratings";
 import type { VenueListItem, VenueType, Locale } from "@/lib/types";
 import type { Metadata } from "next";
 import { generateLocalizedMetadata } from "@/lib/metadata";
@@ -46,7 +47,28 @@ async function getAllVenues(): Promise<VenueListItem[]> {
     return [];
   }
 
-  return (data || []) as VenueListItem[];
+  const venues = (data || []) as VenueListItem[];
+  if (!venues.length) return venues;
+
+  const ids = venues.map((venue) => venue.id);
+  const [google, community] = await Promise.all([
+    supabase.from("venues").select("id,google_rating").in("id", ids),
+    supabase.rpc("get_venue_rating_summaries", { p_venue_ids: ids }),
+  ]);
+  if (google.error) console.error("[venues] Google ratings:", google.error);
+  if (community.error && community.error.code !== "PGRST202") {
+    console.error("[venues] Community ratings:", community.error);
+  }
+
+  const googleRatings = new Map((google.data || []).map((row) => [row.id, row.google_rating]));
+  const communityRatings = new Map(
+    ((community.data || []) as VenueRatingSummary[]).map((row) => [row.venue_id, row]),
+  );
+  return venues.map((venue) => ({
+    ...venue,
+    google_rating: googleRatings.get(venue.id) ?? null,
+    community_rating: communityRatings.get(venue.id) ?? null,
+  }));
 }
 
 function computeTypeCounts(venues: VenueListItem[]): Record<VenueType, number> {
