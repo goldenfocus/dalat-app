@@ -27,6 +27,10 @@ export const CORE_CLIENT_NAMESPACES = [
   "userMenu",
   "venues", // Venue headers and share controls must not flash untranslated keys.
   "venueClaim",
+  // CORE, not lazy: EventHighlights server-renders its heading, photo alts and
+  // button labels on every public venue page. A lazy namespace is absent during
+  // SSR, so crawlers received raw "venueHighlights.*" keys. ~0.6-1.2KB raw.
+  "venueHighlights",
   "viewToggle",
 ] as const;
 
