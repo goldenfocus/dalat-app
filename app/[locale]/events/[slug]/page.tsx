@@ -74,7 +74,7 @@ import { EventMediaDisplay } from "@/components/events/event-media-display";
 import { EventDefaultImage } from "@/components/events/event-default-image";
 import { formatInDaLat } from "@/lib/timezone";
 import { getEventDateDisplay } from "@/lib/events/event-date-range";
-import { hasLamVienTbdSchedule } from "@/lib/activity-graph/lam-vien-tbd";
+import { startTimeMode } from "@/lib/events/schedule-time-display";
 import { MoreFromOrganizer } from "@/components/events/more-from-organizer";
 import { TribeChip, type ChipTribe } from "@/components/tribes/tribe-chip";
 import { MoreAtVenue } from "@/components/events/more-at-venue";
@@ -204,9 +204,13 @@ export async function generateMetadata({
   const localeIsReady =
     isValidContentLocale(locale) && readyLocales.includes(locale);
 
-  const eventDate = hasLamVienTbdSchedule(event.source_metadata)
-    ? `${formatInDaLat(event.starts_at, "EEE, MMM d")} · TBD`
-    : formatInDaLat(event.starts_at, "EEE, MMM d 'at' h:mm a");
+  const seoTimeMode = startTimeMode(event.source_metadata, event.starts_at);
+  const eventDate =
+    seoTimeMode === "tbd"
+      ? `${formatInDaLat(event.starts_at, "EEE, MMM d")} · TBD`
+      : seoTimeMode === "date_only"
+        ? formatInDaLat(event.starts_at, "EEE, MMM d")
+        : formatInDaLat(event.starts_at, "EEE, MMM d 'at' h:mm a");
 
   // Use keyword-enriched description that ensures Đà Lạt context
   const { buildSeoDescription } = await import("@/lib/seo/dalat-keywords");
@@ -1220,7 +1224,9 @@ export default async function EventPage({ params, searchParams }: PageProps) {
     event.ends_at,
     locale as Locale,
   );
-  const timeTbd = hasLamVienTbdSchedule(event.source_metadata);
+  const timeMode = startTimeMode(event.source_metadata, event.starts_at);
+  const hideClock = timeMode !== "clock";
+  const timeTbd = timeMode === "tbd";
 
   const playlistHref = `/events/${event.slug}/playlist`;
   const playlistPreview = playlistSummary && (
@@ -1315,13 +1321,15 @@ export default async function EventPage({ params, searchParams }: PageProps) {
               >
                 {formattedStartDate}
               </time>
+              {(timeTbd || (!hideClock && formattedStartTime)) && (
               <p className="text-sm text-muted-foreground">
                 {timeTbd ? "TBD" : formattedStartTime}
-                {!timeTbd &&
+                {!hideClock &&
                   !spansMultipleDays &&
                   formattedEndTime &&
                   ` - ${formattedEndTime}`}
               </p>
+              )}
             </div>
             {spansMultipleDays &&
               event.ends_at &&
@@ -1336,7 +1344,7 @@ export default async function EventPage({ params, searchParams }: PageProps) {
                   >
                     {formattedEndDate}
                   </time>
-                  {!timeTbd && formattedEndTime && (
+                  {!hideClock && formattedEndTime && (
                     <p className="text-sm text-muted-foreground">
                       {formattedEndTime}
                     </p>

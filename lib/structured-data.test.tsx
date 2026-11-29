@@ -84,6 +84,39 @@ describe("generateEventSchema", () => {
     expect(schema).not.toHaveProperty("endDate");
   });
 
+  it("emits a date without an invented 23:59 time for dates_known_time_tbd", () => {
+    const schema = generateEventSchema(
+      makeEvent({
+        starts_at: "2026-12-25T16:59:59+00:00",
+        ends_at: null,
+        source_metadata: {
+          schedule_policy: "dates_known_time_tbd",
+          time_precision: "tba",
+        },
+      }),
+      "en",
+    );
+
+    expect(schema.startDate).toBe("2026-12-25");
+    expect(schema).not.toHaveProperty("endDate");
+  });
+
+  it("emits a date-only range for a multi-day festival without a start clock", () => {
+    const schema = generateEventSchema(
+      makeEvent({
+        starts_at: "2026-12-19T17:00:00+00:00",
+        ends_at: "2027-01-03T15:00:00+00:00",
+        source_metadata: {
+          time_precision: "date_only",
+        },
+      }),
+      "en",
+    );
+
+    expect(schema.startDate).toBe("2026-12-20");
+    expect(schema.endDate).toBe("2027-01-03");
+  });
+
   it("omits offers when pricing is unknown", () => {
     const schema = generateEventSchema(
       makeEvent({ price_type: null, ticket_tiers: null }),

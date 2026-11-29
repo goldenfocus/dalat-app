@@ -8,7 +8,7 @@ import { useRouter } from "@/lib/i18n/routing";
 import { useLocale } from "next-intl";
 import { EventDefaultImage } from "@/components/events/event-default-image";
 import { formatInDaLat } from "@/lib/timezone";
-import { hasLamVienTbdSchedule } from "@/lib/activity-graph/lam-vien-tbd";
+import { formatEventClockLabel } from "@/lib/events/schedule-time-display";
 import { isVideoUrl } from "@/lib/media-utils";
 import { triggerHaptic } from "@/lib/haptics";
 import { cloudflareLoader } from "@/lib/image-cdn";
@@ -80,7 +80,11 @@ export const EventCardCompact = memo(function EventCardCompact({
     imageIsVideo ? coverUrl : null,
   );
   const displayTitle = translatedTitle || event.title;
-  const timeTbd = hasLamVienTbdSchedule(event.source_metadata);
+  const clockLabel = formatEventClockLabel(
+    event.source_metadata,
+    event.starts_at,
+    formatInDaLat(event.starts_at, "h:mm a", locale),
+  );
 
   return (
     <div
@@ -222,9 +226,7 @@ export const EventCardCompact = memo(function EventCardCompact({
               <div className="flex items-center gap-1.5">
                 <Clock className="w-3 h-3 flex-shrink-0" />
                 <span>
-                  {timeTbd
-                    ? "TBD"
-                    : formatInDaLat(event.starts_at, "h:mm a", locale)}
+                  {clockLabel ?? formatInDaLat(event.starts_at, "EEE, MMM d", locale)}
                 </span>
               </div>
 

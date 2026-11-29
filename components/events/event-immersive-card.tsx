@@ -8,7 +8,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { EventDefaultImage } from "@/components/events/event-default-image";
 import { SeriesBadge } from "@/components/events/series-badge";
 import { formatInDaLat } from "@/lib/timezone";
-import { hasLamVienTbdSchedule } from "@/lib/activity-graph/lam-vien-tbd";
+import { formatEventClockLabel } from "@/lib/events/schedule-time-display";
 import { isVideoUrl } from "@/lib/media-utils";
 import { triggerHaptic } from "@/lib/haptics";
 import { cloudflareLoader } from "@/lib/image-cdn";
@@ -83,7 +83,11 @@ export const EventImmersiveCard = memo(function EventImmersiveCard({
   );
   const displayTitle = translatedTitle || event.title;
   const pastProof = getPastProof(social);
-  const timeTbd = hasLamVienTbdSchedule(event.source_metadata);
+  const clockLabel = formatEventClockLabel(
+    event.source_metadata,
+    event.starts_at,
+    formatInDaLat(event.starts_at, "h:mm a", locale),
+  );
 
   return (
     <Link
@@ -193,9 +197,7 @@ export const EventImmersiveCard = memo(function EventImmersiveCard({
             <Calendar className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
             <span>
               {formatInDaLat(event.starts_at, "EEEE, MMMM d", locale)} &middot;{" "}
-              {timeTbd
-                ? "TBD"
-                : formatInDaLat(event.starts_at, "h:mm a", locale)}
+              {clockLabel ?? formatInDaLat(event.starts_at, "EEE, MMM d", locale)}
             </span>
           </div>
 

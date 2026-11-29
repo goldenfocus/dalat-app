@@ -6,7 +6,7 @@ import { Link } from "@/lib/i18n/routing";
 import { CalendarCheck, ChevronRight, ChevronDown, Music, Loader2, Repeat } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatInDaLat } from "@/lib/timezone";
-import { hasLamVienTbdSchedule } from "@/lib/activity-graph/lam-vien-tbd";
+import { formatEventClockLabel } from "@/lib/events/schedule-time-display";
 import { optimizedImageUrl } from "@/lib/image-cdn";
 import { triggerHaptic } from "@/lib/haptics";
 import { useAudioPlayerStore, type AudioTrack, type PlaylistInfo } from "@/lib/stores/audio-player-store";
@@ -348,9 +348,11 @@ function YourEventCard({ event, counts, friendsAttending, locale, tRsvp, tEvents
 
   // Format date and time in Da Lat timezone
   const dateStr = formatInDaLat(event.starts_at, "EEE, MMM d", locale);
-  const timeStr = hasLamVienTbdSchedule(event.source_metadata)
-    ? "TBD"
-    : formatInDaLat(event.starts_at, "h:mm a", locale);
+  const timeStr = formatEventClockLabel(
+    event.source_metadata,
+    event.starts_at,
+    formatInDaLat(event.starts_at, "h:mm a", locale),
+  );
 
   // RSVP status badge
   const statusConfig = {
@@ -404,7 +406,7 @@ function YourEventCard({ event, counts, friendsAttending, locale, tRsvp, tEvents
         {/* Date & Time */}
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
           <span>
-            {dateStr} · {timeStr}
+            {timeStr ? `${dateStr} · ${timeStr}` : dateStr}
           </span>
           {event.series_id && (
             <span role="img" aria-label={recurringLabel} title={recurringLabel} className="inline-flex">

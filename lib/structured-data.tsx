@@ -18,7 +18,7 @@ import type {
   Venue,
   VenueType,
 } from "@/lib/types";
-import { hasLamVienTbdSchedule } from "@/lib/activity-graph/lam-vien-tbd";
+import { hasDateOnlyStart, hasTbdStartTime } from "@/lib/events/schedule-time-display";
 import { formatInDaLat } from "@/lib/timezone";
 import { splitVenueLinks } from "@/lib/venues/social-links";
 import type { BlogPostFull } from "@/lib/types/blog";
@@ -94,7 +94,18 @@ export function generateEventSchema(
   imageMetadata?: { alt?: string | null; description?: string | null },
   localizedContent?: { title?: string | null; description?: string | null },
 ) {
-  const timeTbd = hasLamVienTbdSchedule(event.source_metadata);
+  const timeTbd = hasTbdStartTime(event.source_metadata);
+  const dateOnly = hasDateOnlyStart(event.source_metadata, event.starts_at);
+  const startDate =
+    timeTbd || dateOnly
+      ? formatInDaLat(event.starts_at, "yyyy-MM-dd")
+      : event.starts_at;
+  const endDate =
+    event.ends_at && dateOnly
+      ? formatInDaLat(event.ends_at, "yyyy-MM-dd")
+      : !timeTbd && event.ends_at
+        ? event.ends_at
+        : undefined;
   const eventUrl = localizedSiteUrl(locale, `/events/${event.slug}`);
   const offerUrl =
     event.source_platform === "activity-graph" && event.external_chat_url
@@ -200,10 +211,8 @@ export function generateEventSchema(
     name: localizedTitle,
     ...(localizedDescription && { description: localizedDescription }),
     url: eventUrl,
-    startDate: timeTbd
-      ? formatInDaLat(event.starts_at, "yyyy-MM-dd")
-      : event.starts_at,
-    ...(!timeTbd && event.ends_at && { endDate: event.ends_at }),
+    startDate,
+    ...(endDate && { endDate }),
     eventStatus,
     eventAttendanceMode: event.is_online
       ? hasPhysicalLocation

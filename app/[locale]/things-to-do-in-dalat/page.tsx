@@ -25,7 +25,7 @@ import {
 } from "@/lib/cache/server-cache";
 import { takeDistinctEventChoices } from "@/lib/events/distinct-choices";
 import { formatInDaLatAsync } from "@/lib/timezone";
-import { hasLamVienTbdSchedule } from "@/lib/activity-graph/lam-vien-tbd";
+import { formatEventDateTimeLabel } from "@/lib/events/schedule-time-display";
 import { optimizedImageUrl } from "@/lib/image-cdn";
 import { isVideoUrl } from "@/lib/media-utils";
 import {
@@ -113,10 +113,13 @@ export default async function ThingsToDoInDalatPage({ params }: PageProps) {
     getCachedHomepageConfig(),
   ]);
   const eventDates = await Promise.all(
-    events.map((event) =>
-      hasLamVienTbdSchedule(event.source_metadata)
-        ? formatInDaLatAsync(event.starts_at, "EEE, MMM d '· TBD'", locale)
-        : formatInDaLatAsync(event.starts_at, "EEE, MMM d · HH:mm", locale),
+    events.map(async (event) =>
+      formatEventDateTimeLabel(
+        event.source_metadata,
+        event.starts_at,
+        await formatInDaLatAsync(event.starts_at, "EEE, MMM d", locale),
+        await formatInDaLatAsync(event.starts_at, "HH:mm", locale),
+      ),
     ),
   );
   const schemas = buildThingsToDoSchemas(locale);
