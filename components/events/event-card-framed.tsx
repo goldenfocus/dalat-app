@@ -11,7 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { EventDefaultImage } from "@/components/events/event-default-image";
 import { SeriesBadge } from "@/components/events/series-badge";
 import { formatInDaLat } from "@/lib/timezone";
-import { hasLamVienTbdSchedule } from "@/lib/activity-graph/lam-vien-tbd";
+import { formatEventClockLabel } from "@/lib/events/schedule-time-display";
 import { isVideoUrl } from "@/lib/media-utils";
 import { cloudflareLoader } from "@/lib/image-cdn";
 import { useLazyVideo } from "@/lib/hooks/use-lazy-video";
@@ -67,7 +67,11 @@ export const EventCardFramed = memo(function EventCardFramed({
   const isSponsored = (event.sponsor_tier ?? 0) > 0;
   const goingSpots = counts?.going_spots ?? 0;
   const pastProof = getPastProof(social);
-  const timeTbd = hasLamVienTbdSchedule(event.source_metadata);
+  const clockLabel = formatEventClockLabel(
+    event.source_metadata,
+    event.starts_at,
+    formatInDaLat(event.starts_at, "h:mm a", locale),
+  );
 
   return (
     <Link
@@ -206,9 +210,7 @@ export const EventCardFramed = memo(function EventCardFramed({
               <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
               <span>
                 {formatInDaLat(event.starts_at, "EEE, MMM d", locale)} ·{" "}
-                {timeTbd
-                  ? "TBD"
-                  : formatInDaLat(event.starts_at, "h:mm a", locale)}
+                {clockLabel ?? formatInDaLat(event.starts_at, "EEE, MMM d", locale)}
               </span>
             </div>
 

@@ -2,7 +2,7 @@
 import { ImageResponse } from "next/og";
 import { createStaticClient } from "@/lib/supabase/server";
 import { formatInDaLat } from "@/lib/timezone";
-import { hasLamVienTbdSchedule } from "@/lib/activity-graph/lam-vien-tbd";
+import { formatEventDateTimeLabel } from "@/lib/events/schedule-time-display";
 import {
   buildCollageSourceUrl,
   selectEventPreviewImages,
@@ -50,9 +50,12 @@ export async function GET(_request: Request, { params }: RouteParams) {
 
   const title = event?.title || "ĐàLạt.app";
   const eventDate = event
-    ? hasLamVienTbdSchedule(event.source_metadata)
-      ? `${formatInDaLat(event.starts_at, "EEE, MMM d")} · TBD`
-      : formatInDaLat(event.starts_at, "EEE, MMM d · h:mm a")
+    ? formatEventDateTimeLabel(
+        event.source_metadata,
+        event.starts_at,
+        formatInDaLat(event.starts_at, "EEE, MMM d"),
+        formatInDaLat(event.starts_at, "h:mm a"),
+      )
     : "";
   let heroImageUrl = event?.image_url ?? null;
 

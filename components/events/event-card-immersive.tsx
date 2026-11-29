@@ -10,7 +10,7 @@ import { EventDefaultImage } from "@/components/events/event-default-image";
 import { ImmersiveImage } from "@/components/events/immersive-image";
 import { SeriesBadge } from "@/components/events/series-badge";
 import { formatInDaLat } from "@/lib/timezone";
-import { hasLamVienTbdSchedule } from "@/lib/activity-graph/lam-vien-tbd";
+import { formatEventClockLabel } from "@/lib/events/schedule-time-display";
 import { isVideoUrl, isDefaultImageUrl } from "@/lib/media-utils";
 import { triggerHaptic } from "@/lib/haptics";
 import { decodeUnicodeEscapes } from "@/lib/utils";
@@ -61,7 +61,11 @@ export const EventCardImmersive = memo(function EventCardImmersive({
     !!event.image_url && !isDefaultImageUrl(event.image_url);
   const imageIsVideo = isVideoUrl(event.image_url);
   const displayTitle = translatedTitle || event.title;
-  const timeTbd = hasLamVienTbdSchedule(event.source_metadata);
+  const clockLabel = formatEventClockLabel(
+    event.source_metadata,
+    event.starts_at,
+    formatInDaLat(event.starts_at, "h:mm a", locale),
+  );
 
   return (
     <Link
@@ -125,9 +129,7 @@ export const EventCardImmersive = memo(function EventCardImmersive({
                 <span className="text-sm">
                   {formatInDaLat(event.starts_at, "EEE, MMM d", locale)}{" "}
                   &middot;{" "}
-                  {timeTbd
-                    ? "TBD"
-                    : formatInDaLat(event.starts_at, "h:mm a", locale)}
+                  {clockLabel ?? formatInDaLat(event.starts_at, "EEE, MMM d", locale)}
                 </span>
               </div>
 

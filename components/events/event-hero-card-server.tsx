@@ -4,7 +4,7 @@ import { MapPin, Users, Clock, Radio } from "lucide-react";
 import { LazyVideoCover } from "@/components/events/lazy-video-cover";
 import { ResilientImage } from "@/components/ui/resilient-image";
 import { formatInDaLat } from "@/lib/timezone";
-import { hasLamVienTbdSchedule } from "@/lib/activity-graph/lam-vien-tbd";
+import { startTimeMode } from "@/lib/events/schedule-time-display";
 import { isVideoUrl } from "@/lib/media-utils";
 import { optimizedImageUrl } from "@/lib/image-cdn";
 import { decodeUnicodeEscapes } from "@/lib/utils";
@@ -186,7 +186,11 @@ export function resolveHeroTimeDisplay(
     endsAt: (time: string) => string;
   },
 ): string {
-  if (hasLamVienTbdSchedule(event.source_metadata)) return "TBD";
+  const timeMode = startTimeMode(event.source_metadata, event.starts_at);
+  if (timeMode === "tbd") return "TBD";
+  if (timeMode === "date_only") {
+    return formatInDaLat(event.starts_at, "EEE, MMM d", locale);
+  }
   const startTime = new Date(event.starts_at);
   const now = new Date();
   const minutesAgo = Math.floor(

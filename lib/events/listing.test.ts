@@ -40,6 +40,22 @@ describe("Events listing lifecycle", () => {
     expect(eventListingLifecycle(race, new Date(race.ends_at!))).toBeNull();
     expect(groupActiveEventChoices([race, copy], now).map(({ event }) => event.id)).toEqual([race.id]);
   });
+  it("keeps dates_known_time_tbd notices upcoming instead of live at a 23:59 ICT anchor", () => {
+    const jazz = {
+      ...event("jazz", "2026-12-25T16:59:59Z"),
+      source_metadata: { schedule_policy: "dates_known_time_tbd", time_precision: "tba" },
+    };
+    expect(eventListingLifecycle(jazz, new Date("2026-12-25T05:00:00Z"))).toBe("upcoming");
+    expect(eventListingLifecycle(jazz, new Date("2026-12-25T17:00:00Z"))).toBe("upcoming");
+  });
+  it("treats a date-only multi-day festival as live during its range", () => {
+    const festival = {
+      ...event("festival", "2026-12-19T17:00:00Z", "2027-01-03T15:00:00Z"),
+      source_metadata: { time_precision: "date_only" },
+    };
+    expect(eventListingLifecycle(festival, new Date("2026-12-10T00:00:00Z"))).toBe("upcoming");
+    expect(eventListingLifecycle(festival, new Date("2026-12-25T00:00:00Z"))).toBe("live");
+  });
   it("queries explicit long-running ends as well as short missing-end fallbacks", () => {
     expect(activeEventListingFilter(now)).toBe("starts_at.gt.2026-11-04T11:30:00.000Z,ends_at.gt.2026-11-04T11:30:00.000Z,and(ends_at.is.null,starts_at.gt.2026-11-04T07:30:00.000Z)");
   });

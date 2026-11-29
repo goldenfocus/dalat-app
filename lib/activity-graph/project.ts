@@ -440,7 +440,9 @@ function refreshedSourceMetadata(
     time_precision: input.activity.timePrecision,
     ...(isLamVienTbdActivity(input.activity)
       ? { schedule_policy: "lam_vien_date_known_time_tbd" }
-      : {}),
+      : input.activity.timePrecision === "tba"
+        ? { schedule_policy: "dates_known_time_tbd" }
+        : {}),
     media_candidate_count: input.activity.mediaCandidates?.length ?? 0,
     media_policy:
       media?.policy ??

@@ -3,7 +3,7 @@
 import { useLocale } from "next-intl";
 import { Link } from "@/lib/i18n/routing";
 import { formatInDaLat } from "@/lib/timezone";
-import { hasLamVienTbdSchedule } from "@/lib/activity-graph/lam-vien-tbd";
+import { formatEventClockLabel } from "@/lib/events/schedule-time-display";
 import { decodeUnicodeEscapes } from "@/lib/utils";
 import { optimizedImageUrl } from "@/lib/image-cdn";
 import type { CalendarEvent } from "@/lib/calendar";
@@ -24,7 +24,11 @@ export function CalendarEventCard({ event }: { event: CalendarEvent }) {
           <div className="flex-1 min-w-0">
             <h4 className="font-medium text-sm line-clamp-2">{event.title}</h4>
             <p className="text-xs text-muted-foreground mt-1">
-              {hasLamVienTbdSchedule(event.source_metadata) ? "TBD" : formatInDaLat(event.starts_at, "p", locale)}
+              {formatEventClockLabel(
+                event.source_metadata,
+                event.starts_at,
+                formatInDaLat(event.starts_at, "p", locale),
+              ) ?? formatInDaLat(event.starts_at, "PP", locale)}
               {event.location_name && ` · ${decodeUnicodeEscapes(event.location_name)}`}
             </p>
           </div>

@@ -13,7 +13,7 @@ import {
 import { FogFeaturedCard } from "./fog-featured-card";
 import { getPastProof, shouldShowGoingCount } from "@/lib/events/social-proof";
 import { getHomeFeed } from "@/lib/events/home-feed";
-import { hasLamVienTbdSchedule } from "@/lib/activity-graph/lam-vien-tbd";
+import { formatEventClockLabel } from "@/lib/events/schedule-time-display";
 import { formatInDaLatAsync, loadDateFnsLocale } from "@/lib/timezone";
 import type {
   CardEvent,
@@ -176,13 +176,21 @@ export async function FogFeed({
         endsAt: (time) => t("happeningNow.endsAt", { time }),
       });
     } else {
-      const [day, time] = await Promise.all([
-        formatInDaLatAsync(featuredCardEvent.starts_at, "EEE, MMM d", locale),
-        hasLamVienTbdSchedule(featuredCardEvent.source_metadata)
-          ? "TBD"
-          : formatInDaLatAsync(featuredCardEvent.starts_at, "h:mm a", locale),
-      ]);
-      featuredTime = `${day} · ${time}`;
+      const day = await formatInDaLatAsync(
+        featuredCardEvent.starts_at,
+        "EEE, MMM d",
+        locale,
+      );
+      const clockLabel = formatEventClockLabel(
+        featuredCardEvent.source_metadata,
+        featuredCardEvent.starts_at,
+        await formatInDaLatAsync(
+          featuredCardEvent.starts_at,
+          "h:mm a",
+          locale,
+        ),
+      );
+      featuredTime = clockLabel ? `${day} · ${clockLabel}` : day;
     }
   }
 

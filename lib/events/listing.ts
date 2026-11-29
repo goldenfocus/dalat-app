@@ -1,4 +1,4 @@
-import { hasLamVienTbdSchedule } from "@/lib/activity-graph/lam-vien-tbd";
+import { hasTbdStartTime } from "@/lib/events/schedule-time-display";
 import { groupRecurringChoices, type RecurringChoiceEvent } from "./recurring-choices";
 
 const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
@@ -21,7 +21,7 @@ export function eventListingLifecycle(event: ListingEvent, now: Date): "live" | 
   if (start > now.getTime()) return "upcoming";
   const end = event.ends_at ? Date.parse(event.ends_at) : start + FOUR_HOURS_MS;
   if (!(end > now.getTime())) return null;
-  return hasLamVienTbdSchedule(event.source_metadata) ? "upcoming" : "live";
+  return hasTbdStartTime(event.source_metadata) ? "upcoming" : "live";
 }
 
 /** Select active rows before grouping/pagination so a live date represents its series. */

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import type { Locale } from "@/lib/types";
 import { hasLamVienTbdSchedule } from "@/lib/activity-graph/lam-vien-tbd";
+import { formatEventDateTimeLabel, startTimeMode } from "@/lib/events/schedule-time-display";
 
 type ReservationRequirement =
   | "not_required"
@@ -428,12 +429,14 @@ export function ActivityGraphQuickFacts({
   sourceMetadata,
 }: ActivityGraphQuickFactsProps) {
   const copy = getActivityGraphQuickFactsCopy(locale);
-  const when = hasLamVienTbdSchedule(sourceMetadata)
-    ? `${new Intl.DateTimeFormat(LOCALE_TAGS[locale], {
-        dateStyle: "full",
-        timeZone: safeTimeZone(timeZone),
-      }).format(new Date(startsAt))} · TBD`
-    : formatWhen(startsAt, endsAt, locale, timeZone);
+  const whenDate = new Intl.DateTimeFormat(LOCALE_TAGS[locale], {
+    dateStyle: "full",
+    timeZone: safeTimeZone(timeZone),
+  }).format(new Date(startsAt));
+  const when =
+    startTimeMode(sourceMetadata, startsAt) === "clock"
+      ? formatWhen(startsAt, endsAt, locale, timeZone)
+      : formatEventDateTimeLabel(sourceMetadata, startsAt, whenDate, "");
   const locationParts = [locationName, address].filter(
     (part, index, parts): part is string =>
       typeof part === "string" &&

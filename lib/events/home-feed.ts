@@ -1,4 +1,4 @@
-import { hasLamVienTbdSchedule } from "@/lib/activity-graph/lam-vien-tbd";
+import { hasTbdStartTime } from "@/lib/events/schedule-time-display";
 import { isDiscoveryDuplicate } from "@/lib/events/listing";
 import { cache } from "react";
 import { getCachedEventsByLifecycle } from "@/lib/cache/server-cache";
@@ -41,9 +41,9 @@ export const getHomeFeed = cache(
 
     const happeningCandidates = rawHappening.filter((event) =>
       !isDiscoveryDuplicate(event.source_metadata) &&
-      !hasLamVienTbdSchedule(event.source_metadata));
+      !hasTbdStartTime(event.source_metadata));
     const upcomingCandidates = [...new Map(
-      [...rawHappening.filter((event) => hasLamVienTbdSchedule(event.source_metadata)), ...rawUpcoming]
+      [...rawHappening.filter((event) => hasTbdStartTime(event.source_metadata)), ...rawUpcoming]
         .filter((event) => !isDiscoveryDuplicate(event.source_metadata))
         .map((event) => [event.id, event]),
     ).values()].sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));

@@ -10,7 +10,7 @@ import { Calendar, MapPin, Users, Clock } from "lucide-react";
 import { useTranslations, useFormatter } from "next-intl";
 import { EventDefaultImage } from "@/components/events/event-default-image";
 import { SeriesBadge } from "@/components/events/series-badge";
-import { hasLamVienTbdSchedule } from "@/lib/activity-graph/lam-vien-tbd";
+import { formatEventClockLabel } from "@/lib/events/schedule-time-display";
 import { isVideoUrl, isDefaultImageUrl } from "@/lib/media-utils";
 import { triggerHaptic } from "@/lib/haptics";
 import { cloudflareLoader } from "@/lib/image-cdn";
@@ -104,7 +104,15 @@ export const EventCard = memo(function EventCard({
   const imageIsVideo = isVideoUrl(event.image_url);
   const displayTitle = translatedTitle || event.title;
   const isSponsored = (event.sponsor_tier ?? 0) > 0;
-  const timeTbd = hasLamVienTbdSchedule(event.source_metadata);
+  const clockLabel = formatEventClockLabel(
+    event.source_metadata,
+    event.starts_at,
+    format.dateTime(new Date(event.starts_at), {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: "Asia/Ho_Chi_Minh",
+    }),
+  );
 
   return (
     <div
@@ -294,13 +302,12 @@ export const EventCard = memo(function EventCard({
               <div className="flex items-center gap-2.5">
                 <Clock className="w-4 h-4 flex-shrink-0 text-white/70" />
                 <span>
-                  {timeTbd
-                    ? "TBD"
-                    : format.dateTime(new Date(event.starts_at), {
-                        hour: "numeric",
-                        minute: "2-digit",
-                        timeZone: "Asia/Ho_Chi_Minh",
-                      })}
+                  {clockLabel ??
+                    format.dateTime(new Date(event.starts_at), {
+                      month: "short",
+                      day: "numeric",
+                      timeZone: "Asia/Ho_Chi_Minh",
+                    })}
                 </span>
               </div>
 

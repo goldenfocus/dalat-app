@@ -5,7 +5,7 @@ import { Link } from "@/lib/i18n/routing";
 import type { CalendarEvent } from "@/lib/calendar";
 import { OriginalText } from "@/components/ui/original-text";
 import { formatInDaLat } from "@/lib/timezone";
-import { hasLamVienTbdSchedule } from "@/lib/activity-graph/lam-vien-tbd";
+import { formatEventClockLabel, startTimeMode } from "@/lib/events/schedule-time-display";
 import { cn, decodeUnicodeEscapes } from "@/lib/utils";
 import { MapPin, Clock } from "lucide-react";
 import { cloudflareLoader } from "@/lib/image-cdn";
@@ -16,9 +16,16 @@ interface EventCardFullProps {
 }
 
 export function EventCardFull({ event, isPast }: EventCardFullProps) {
-  const timeTbd = hasLamVienTbdSchedule(event.source_metadata);
-  const startTime = timeTbd ? "TBD" : formatInDaLat(event.starts_at, "h:mm a");
-  const endTime = !timeTbd && event.ends_at ? formatInDaLat(event.ends_at, "h:mm a") : null;
+  const timeMode = startTimeMode(event.source_metadata, event.starts_at);
+  const startTime = formatEventClockLabel(
+    event.source_metadata,
+    event.starts_at,
+    formatInDaLat(event.starts_at, "h:mm a"),
+  );
+  const endTime =
+    timeMode === "clock" && event.ends_at
+      ? formatInDaLat(event.ends_at, "h:mm a")
+      : null;
 
   return (
     <div>
