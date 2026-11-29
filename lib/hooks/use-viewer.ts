@@ -3,11 +3,18 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import type { AuthChangeEvent } from "@supabase/supabase-js";
-import { createClient } from "@/lib/supabase/client";
+import {
+  hasSessionCookie,
+  loadBrowserClient,
+  whenBrowserClient,
+} from "@/lib/supabase/session-hint";
 import type { Profile } from "@/lib/types";
 
 type Viewer = { profile: Profile | null; isGodMode: boolean };
+/** Not yet known: the header reserves space instead of showing a state. */
 const empty: Viewer = { profile: null, isGodMode: false };
+/** Known guest. A distinct object, so `isLoading` is false. */
+const guest: Viewer = { profile: null, isGodMode: false };
 let viewer = empty;
 let adminProfile: Profile | null = null;
 let revision = 0;
@@ -66,19 +73,38 @@ export function useViewer() {
     () => empty,
   );
   useEffect(() => {
-    if (!loading) loading = refreshViewer().finally(() => { loading = null; });
-    const supabase = createClient();
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event: AuthChangeEvent) => {
-      // Every new subscriber is replayed the current session; the request
-      // above already covers it, so this would only repeat it per component.
-      if (event === "INITIAL_SESSION") return;
-      // Do not call Supabase methods inside its auth callback/lock.
-      setTimeout(() => { void refreshViewer(); }, 0);
+    // A guest is known from the cookie alone: no identity request and no
+    // Supabase client on a signed-out page view.
+    const mayBeSignedIn = hasSessionCookie();
+    if (!mayBeSignedIn) {
+      // Also covers a session that ended in another tab.
+      if (viewer === empty || viewer.profile) publish(guest);
+    } else if (!loading) {
+      loading = refreshViewer().finally(() => { loading = null; });
+    }
+    // Attach when a client exists, including one a sign-in form creates later.
+    let unsubscribe = () => {};
+    const cancel = whenBrowserClient((supabase) => {
+      // While a new client restores the stored session it announces SIGNED_IN
+      // for the member the request above is already reading.
+      let restoring = true;
+      void supabase.auth.initialize().finally(() => { restoring = false; });
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((event: AuthChangeEvent) => {
+        // Every new subscriber is replayed the current session; the request
+        // above already covers it, so this would only repeat it per component.
+        if (event === "INITIAL_SESSION" || (restoring && event === "SIGNED_IN")) return;
+        // Do not call Supabase methods inside its auth callback/lock.
+        setTimeout(() => { void refreshViewer(); }, 0);
+      });
+      unsubscribe = () => subscription.unsubscribe();
     });
-    const onFocus = () => { void refreshViewer(); };
+    if (mayBeSignedIn) void loadBrowserClient().catch(() => {});
+    // Only a possible member has an identity worth re-reading on focus.
+    const onFocus = () => { if (hasSessionCookie() || viewer.profile) void refreshViewer(); };
     window.addEventListener("focus", onFocus);
     return () => {
-      subscription.unsubscribe();
+      cancel();
+      unsubscribe();
       window.removeEventListener("focus", onFocus);
     };
   }, [pathname]);

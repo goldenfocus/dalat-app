@@ -4,7 +4,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { Link, usePathname } from "@/lib/i18n/routing";
 import { useLocale, useTranslations } from "next-intl";
-import { createClient } from "@/lib/supabase/client";
+import { loadBrowserClient } from "@/lib/supabase/session-hint";
 import { cn } from "@/lib/utils";
 import { CONTENT_LOCALES, LOCALE_FLAGS, type ContentLocale } from "@/lib/types";
 
@@ -107,14 +107,14 @@ export function LocalePicker({ variant = "default", className, userId }: LocaleP
 
     // Update profile in database if user is logged in
     if (userId) {
-      const supabase = createClient();
-      supabase
-        .from("profiles")
-        .update({ locale: newLocale })
-        .eq("id", userId)
-        .then(() => {
-          // Silent update - navigation already happened via Link
-        });
+      // The picker is on every page; only a member's change needs the client
+      // (already loaded for them), so guests do not download it for this.
+      void loadBrowserClient()
+        .then((supabase) =>
+          supabase.from("profiles").update({ locale: newLocale }).eq("id", userId),
+        )
+        // Silent update - navigation already happened via Link
+        .catch(() => {});
     }
   };
 

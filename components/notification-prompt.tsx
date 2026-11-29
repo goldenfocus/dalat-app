@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { usePushNotifications } from '@/lib/hooks/use-push-notifications';
-import { createClient } from '@/lib/supabase/client';
+import { hasSessionCookie, loadBrowserClient } from '@/lib/supabase/session-hint';
 
 const PROMPTED_KEY = 'notification-prompted';
 
@@ -31,7 +31,9 @@ export function NotificationPrompt() {
 
     // Check if user is logged in
     async function checkAndPrompt() {
-      const supabase = createClient();
+      // Guests are never prompted, so they never load the client for this.
+      if (!hasSessionCookie()) return;
+      const supabase = await loadBrowserClient();
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.user) return;
       if (hasPrompted.current) return;

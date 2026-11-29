@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { formatDistanceToNow, format } from "date-fns";
 import { cloudflareLoader } from "@/lib/image-cdn";
 import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
+import { loadBrowserClient } from "@/lib/supabase/session-hint";
 import type { MomentStripItem, MomentStripSort } from "@/lib/types";
 
 const SORT_STORAGE_KEY = 'moments-strip-sort';
@@ -50,7 +50,8 @@ export function MomentsStrip({ initialMoments = [], title, className }: MomentsS
   const fetchMoments = async (sortBy: MomentStripSort) => {
     setIsLoading(true);
     try {
-      const supabase = createClient();
+      // Only a saved non-default sort re-reads; the default comes from the server.
+      const supabase = await loadBrowserClient();
       const { data } = await supabase.rpc('get_homepage_moments_strip', {
         p_user_id: null,
         p_limit: 6,

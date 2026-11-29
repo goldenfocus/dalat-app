@@ -7,7 +7,7 @@ import { FogTimeBoard } from "@/components/home/v3/fog-time-board";
 import { MomentsStripServer } from "@/components/home/moments-strip-server";
 import { RentalsStrip } from "@/components/home/rentals-strip";
 import { TribesStrip } from "@/components/home/tribes-strip";
-import { YourEventsSection } from "@/components/home/your-events-section";
+import { YourEventsGate } from "@/components/home/your-events-gate";
 import { isVideoUrl } from "@/lib/media-utils";
 import { heroImageSources } from "@/lib/events/hero-image";
 import { getHomeFeed } from "@/lib/events/home-feed";
@@ -71,9 +71,7 @@ export default async function Home({ params }: PageProps) {
 
       <div className="flex-1 container max-w-6xl mx-auto px-4 pb-4 lg:pb-6">
         {/* Your Events - personalized section for logged-in users */}
-        <Suspense fallback={null}>
-          <YourEventsSection locale={locale} />
-        </Suspense>
+        <YourEventsGate locale={locale} />
 
         <Suspense fallback={<FogFeedSkeleton />}>
           <FogFeed
