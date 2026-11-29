@@ -1,4 +1,5 @@
 import { createBrowserClient } from "@supabase/ssr";
+import { announceBrowserClient } from "./session-hint";
 
 // Singleton pattern for browser client - avoids creating multiple instances
 // when multiple components call createClient()
@@ -18,6 +19,8 @@ export function createClient() {
   // Cache for browser reuse
   if (typeof window !== "undefined") {
     browserClient = client;
+    // Guest-rendered chrome waits for this instead of loading the client.
+    announceBrowserClient(client);
   }
 
   return client;
