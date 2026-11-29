@@ -4947,5 +4947,50 @@
     "onRequest": "Frage beim Vermieter nach einem Besichtigungstermin.",
     "ageRule": "Kinder ab {age} Jahren",
     "adultsOnly": "Nur Erwachsene"
+  },
+  "go": {
+    "city": "Đà Lạt",
+    "search": "Wohin heute?",
+    "join": "Mitmachen",
+    "free": "Kostenlos",
+    "live": "Läuft gerade",
+    "seeAll": "Alle ansehen",
+    "nowOn": "Jetzt live",
+    "thisWeek": "Diese Woche",
+    "count": "{count, plural, one {# Event} other {# Events}}",
+    "shortcuts": "Kurzbefehle",
+    "hot": "Heute beliebt",
+    "weekendTitle": "Dieses Wochenende",
+    "musicTitle": "Musik",
+    "comingUp": "Demnächst",
+    "empty": "Noch nichts da.",
+    "tiles": {
+      "today": "Heute",
+      "weekend": "Wochenende",
+      "music": "Musik",
+      "cafe": "Cafés",
+      "map": "Karte",
+      "calendar": "Kalender",
+      "venues": "Orte",
+      "stays": "Homestays"
+    },
+    "cats": {
+      "all": "Alle",
+      "today": "Heute",
+      "weekend": "Wochenende",
+      "music": "Musik",
+      "cafe": "Cafés",
+      "outdoor": "Draußen",
+      "learn": "Lernen",
+      "social": "Treffen",
+      "food": "Essen"
+    },
+    "tabs": {
+      "home": "Start",
+      "categories": "Kategorien",
+      "calendar": "Kalender",
+      "map": "Karte",
+      "account": "Konto"
+    }
   }
 }

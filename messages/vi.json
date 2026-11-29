@@ -4947,5 +4947,50 @@
     "onRequest": "Hỏi chủ nhà về giờ xem nhà.",
     "ageRule": "Trẻ em từ {age} tuổi trở lên",
     "adultsOnly": "Chỉ dành cho người lớn"
+  },
+  "go": {
+    "city": "Đà Lạt",
+    "search": "Hôm nay bạn muốn đi đâu?",
+    "join": "Tham gia",
+    "free": "Miễn phí",
+    "live": "Đang diễn ra",
+    "seeAll": "Xem tất cả",
+    "nowOn": "Đang diễn ra",
+    "thisWeek": "Trong tuần",
+    "count": "{count, plural, other {# sự kiện}}",
+    "shortcuts": "Lối tắt",
+    "hot": "Nổi bật hôm nay",
+    "weekendTitle": "Cuối tuần này",
+    "musicTitle": "Âm nhạc",
+    "comingUp": "Sắp diễn ra",
+    "empty": "Chưa có sự kiện nào.",
+    "tiles": {
+      "today": "Hôm nay",
+      "weekend": "Cuối tuần",
+      "music": "Âm nhạc",
+      "cafe": "Cà phê",
+      "map": "Bản đồ",
+      "calendar": "Lịch",
+      "venues": "Địa điểm",
+      "stays": "Homestay"
+    },
+    "cats": {
+      "all": "Tất cả",
+      "today": "Hôm nay",
+      "weekend": "Cuối tuần",
+      "music": "Âm nhạc",
+      "cafe": "Cà phê",
+      "outdoor": "Ngoài trời",
+      "learn": "Học hỏi",
+      "social": "Gặp gỡ",
+      "food": "Ẩm thực"
+    },
+    "tabs": {
+      "home": "Trang chủ",
+      "categories": "Danh mục",
+      "calendar": "Lịch",
+      "map": "Bản đồ",
+      "account": "Tài khoản"
+    }
   }
 }

@@ -4947,5 +4947,50 @@
     "onRequest": "向房东询问看房时间。",
     "ageRule": "儿童须年满 {age} 岁",
     "adultsOnly": "仅限成人"
+  },
+  "go": {
+    "city": "大叻",
+    "search": "今天去哪里？",
+    "join": "参加",
+    "free": "免费",
+    "live": "进行中",
+    "seeAll": "查看全部",
+    "nowOn": "正在进行",
+    "thisWeek": "本周",
+    "count": "{count, plural, other {# 场活动}}",
+    "shortcuts": "快捷入口",
+    "hot": "今日热门",
+    "weekendTitle": "本周末",
+    "musicTitle": "音乐",
+    "comingUp": "即将开始",
+    "empty": "暂无内容。",
+    "tiles": {
+      "today": "今天",
+      "weekend": "周末",
+      "music": "音乐",
+      "cafe": "咖啡馆",
+      "map": "地图",
+      "calendar": "日历",
+      "venues": "地点",
+      "stays": "民宿"
+    },
+    "cats": {
+      "all": "全部",
+      "today": "今天",
+      "weekend": "周末",
+      "music": "音乐",
+      "cafe": "咖啡馆",
+      "outdoor": "户外",
+      "learn": "学习",
+      "social": "聚会",
+      "food": "美食"
+    },
+    "tabs": {
+      "home": "首页",
+      "categories": "分类",
+      "calendar": "日历",
+      "map": "地图",
+      "account": "账户"
+    }
   }
 }

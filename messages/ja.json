@@ -4947,5 +4947,50 @@
     "onRequest": "内見の時間を貸主にお問い合わせください。",
     "ageRule": "{age}歳以上の子ども可",
     "adultsOnly": "成人のみ"
+  },
+  "go": {
+    "city": "ダラット",
+    "search": "今日はどこへ行く？",
+    "join": "参加",
+    "free": "無料",
+    "live": "開催中",
+    "seeAll": "すべて見る",
+    "nowOn": "開催中",
+    "thisWeek": "今週",
+    "count": "{count, plural, other {#件のイベント}}",
+    "shortcuts": "ショートカット",
+    "hot": "今日の注目",
+    "weekendTitle": "今週末",
+    "musicTitle": "音楽",
+    "comingUp": "もうすぐ",
+    "empty": "まだありません。",
+    "tiles": {
+      "today": "今日",
+      "weekend": "週末",
+      "music": "音楽",
+      "cafe": "カフェ",
+      "map": "地図",
+      "calendar": "カレンダー",
+      "venues": "スポット",
+      "stays": "ホームステイ"
+    },
+    "cats": {
+      "all": "すべて",
+      "today": "今日",
+      "weekend": "週末",
+      "music": "音楽",
+      "cafe": "カフェ",
+      "outdoor": "アウトドア",
+      "learn": "学ぶ",
+      "social": "交流",
+      "food": "グルメ"
+    },
+    "tabs": {
+      "home": "ホーム",
+      "categories": "カテゴリ",
+      "calendar": "カレンダー",
+      "map": "地図",
+      "account": "アカウント"
+    }
   }
 }

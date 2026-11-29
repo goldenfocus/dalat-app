@@ -4947,5 +4947,50 @@
     "onRequest": "Ask the host for a viewing time.",
     "ageRule": "Children ages {age} and up",
     "adultsOnly": "Adults only"
+  },
+  "go": {
+    "city": "Da Lat",
+    "search": "Where to today?",
+    "join": "Join",
+    "free": "Free",
+    "live": "Live now",
+    "seeAll": "See all",
+    "nowOn": "Happening now",
+    "thisWeek": "This week",
+    "count": "{count, plural, one {# event} other {# events}}",
+    "shortcuts": "Shortcuts",
+    "hot": "Hot today",
+    "weekendTitle": "This weekend",
+    "musicTitle": "Music",
+    "comingUp": "Coming up",
+    "empty": "Nothing here yet.",
+    "tiles": {
+      "today": "Today",
+      "weekend": "Weekend",
+      "music": "Music",
+      "cafe": "Cafés",
+      "map": "Map",
+      "calendar": "Calendar",
+      "venues": "Places",
+      "stays": "Homestays"
+    },
+    "cats": {
+      "all": "All",
+      "today": "Today",
+      "weekend": "Weekend",
+      "music": "Music",
+      "cafe": "Cafés",
+      "outdoor": "Outdoors",
+      "learn": "Learn",
+      "social": "Meetups",
+      "food": "Food"
+    },
+    "tabs": {
+      "home": "Home",
+      "categories": "Browse",
+      "calendar": "Calendar",
+      "map": "Map",
+      "account": "Account"
+    }
   }
 }

@@ -4947,5 +4947,50 @@
     "onRequest": "Demandez un créneau de visite au propriétaire.",
     "ageRule": "Enfants à partir de {age} ans",
     "adultsOnly": "Adultes uniquement"
+  },
+  "go": {
+    "city": "Đà Lạt",
+    "search": "Où aller aujourd'hui ?",
+    "join": "Participer",
+    "free": "Gratuit",
+    "live": "En cours",
+    "seeAll": "Tout voir",
+    "nowOn": "En ce moment",
+    "thisWeek": "Cette semaine",
+    "count": "{count, plural, one {# événement} other {# événements}}",
+    "shortcuts": "Raccourcis",
+    "hot": "À la une",
+    "weekendTitle": "Ce week-end",
+    "musicTitle": "Musique",
+    "comingUp": "À venir",
+    "empty": "Rien pour l'instant.",
+    "tiles": {
+      "today": "Aujourd'hui",
+      "weekend": "Week-end",
+      "music": "Musique",
+      "cafe": "Cafés",
+      "map": "Carte",
+      "calendar": "Agenda",
+      "venues": "Lieux",
+      "stays": "Homestays"
+    },
+    "cats": {
+      "all": "Tout",
+      "today": "Aujourd'hui",
+      "weekend": "Week-end",
+      "music": "Musique",
+      "cafe": "Cafés",
+      "outdoor": "Plein air",
+      "learn": "Apprendre",
+      "social": "Rencontres",
+      "food": "Cuisine"
+    },
+    "tabs": {
+      "home": "Accueil",
+      "categories": "Catégories",
+      "calendar": "Agenda",
+      "map": "Carte",
+      "account": "Compte"
+    }
   }
 }

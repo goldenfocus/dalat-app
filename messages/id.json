@@ -4947,5 +4947,50 @@
     "onRequest": "Tanyakan jadwal kunjungan kepada pemilik.",
     "ageRule": "Anak usia {age} tahun ke atas",
     "adultsOnly": "Khusus dewasa"
+  },
+  "go": {
+    "city": "Đà Lạt",
+    "search": "Mau ke mana hari ini?",
+    "join": "Ikut",
+    "free": "Gratis",
+    "live": "Sedang berlangsung",
+    "seeAll": "Lihat semua",
+    "nowOn": "Sedang berlangsung",
+    "thisWeek": "Minggu ini",
+    "count": "{count, plural, other {# acara}}",
+    "shortcuts": "Pintasan",
+    "hot": "Populer hari ini",
+    "weekendTitle": "Akhir pekan ini",
+    "musicTitle": "Musik",
+    "comingUp": "Segera hadir",
+    "empty": "Belum ada apa-apa.",
+    "tiles": {
+      "today": "Hari ini",
+      "weekend": "Akhir pekan",
+      "music": "Musik",
+      "cafe": "Kafe",
+      "map": "Peta",
+      "calendar": "Kalender",
+      "venues": "Tempat",
+      "stays": "Homestay"
+    },
+    "cats": {
+      "all": "Semua",
+      "today": "Hari ini",
+      "weekend": "Akhir pekan",
+      "music": "Musik",
+      "cafe": "Kafe",
+      "outdoor": "Luar ruang",
+      "learn": "Belajar",
+      "social": "Kumpul",
+      "food": "Kuliner"
+    },
+    "tabs": {
+      "home": "Beranda",
+      "categories": "Kategori",
+      "calendar": "Kalender",
+      "map": "Peta",
+      "account": "Akun"
+    }
   }
 }

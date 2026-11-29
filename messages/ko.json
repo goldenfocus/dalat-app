@@ -4947,5 +4947,50 @@
     "onRequest": "호스트에게 방문 가능 시간을 문의하세요.",
     "ageRule": "만 {age}세 이상 어린이",
     "adultsOnly": "성인만 가능"
+  },
+  "go": {
+    "city": "달랏",
+    "search": "오늘 어디 갈까요?",
+    "join": "참여",
+    "free": "무료",
+    "live": "진행 중",
+    "seeAll": "모두 보기",
+    "nowOn": "진행 중",
+    "thisWeek": "이번 주",
+    "count": "{count, plural, other {#개 이벤트}}",
+    "shortcuts": "바로가기",
+    "hot": "오늘의 인기",
+    "weekendTitle": "이번 주말",
+    "musicTitle": "음악",
+    "comingUp": "곧 시작",
+    "empty": "아직 없습니다.",
+    "tiles": {
+      "today": "오늘",
+      "weekend": "주말",
+      "music": "음악",
+      "cafe": "카페",
+      "map": "지도",
+      "calendar": "캘린더",
+      "venues": "장소",
+      "stays": "홈스테이"
+    },
+    "cats": {
+      "all": "전체",
+      "today": "오늘",
+      "weekend": "주말",
+      "music": "음악",
+      "cafe": "카페",
+      "outdoor": "야외",
+      "learn": "배우기",
+      "social": "모임",
+      "food": "맛집"
+    },
+    "tabs": {
+      "home": "홈",
+      "categories": "카테고리",
+      "calendar": "캘린더",
+      "map": "지도",
+      "account": "계정"
+    }
   }
 }
