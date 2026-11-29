@@ -13,10 +13,10 @@ export default async function GoLayout({
   params,
 }: {
   children: React.ReactNode;
-  params: Promise<{ locale: Locale }>;
+  params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  setRequestLocale(locale);
+  setRequestLocale(locale as Locale);
   const t = await getTranslations("go.tabs");
   return (
     // Full-screen shell above the regular site chrome (z-50 nav, z-100 dialogs
