@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl";
 import { Building2, Search, X } from "lucide-react";
 import { VenueCard } from "@/components/venues/venue-card";
 import { VenueTypeFilter } from "@/components/venues/venue-type-filter";
+import { VenueRatingFilter } from "@/components/venues/venue-rating-filter";
+import { venueDisplayRating, venueRatingThreshold } from "@/lib/venues/ratings";
 import { venueMatchesSearch } from "@/lib/venues/search";
 import type { VenueListItem, VenueType } from "@/lib/types";
 
@@ -38,12 +40,15 @@ export function VenuesDirectory({ venues, typeCounts }: VenuesDirectoryProps) {
   const type = searchParams?.get("type");
   const selectedType = type && VALID_TYPES.includes(type) ? (type as VenueType) : null;
 
+  const minimumRating = venueRatingThreshold(searchParams?.get("stars"));
+
   // Filter by type and canonical venue data. Names are never machine-translated.
   const typeFilteredVenues = selectedType
     ? venues.filter((v) => v.venue_type === selectedType)
     : venues;
   const filteredVenues = typeFilteredVenues.filter((venue) =>
     venueMatchesSearch(venue, query)
+    && (minimumRating === null || (venueDisplayRating(venue)?.average ?? 0) >= minimumRating)
   );
   const hasQuery = query.trim().length > 0;
 
@@ -77,15 +82,16 @@ export function VenuesDirectory({ venues, typeCounts }: VenuesDirectoryProps) {
           </button>
         )}
       </div>
-      {hasQuery && (
+      {(hasQuery || minimumRating !== null) && (
         <p className="sr-only" role="status" aria-live="polite">
           {t("searchResults", { count: filteredVenues.length })}
         </p>
       )}
 
       {/* Type filter - only shows types with venues */}
-      <div className="mb-6">
+      <div className="mb-6 flex flex-wrap items-center gap-2">
         <VenueTypeFilter selectedType={selectedType} typeCounts={typeCounts} />
+        <VenueRatingFilter value={minimumRating} />
       </div>
 
       {/* Venues grid */}
@@ -105,7 +111,7 @@ export function VenuesDirectory({ venues, typeCounts }: VenuesDirectoryProps) {
                 {homeT("search.clearSearch")}
               </button>
             ) : (
-              t("noVenuesDescription")
+              minimumRating !== null ? t("rating.noMatches") : t("noVenuesDescription")
             )}
           </p>
         </div>

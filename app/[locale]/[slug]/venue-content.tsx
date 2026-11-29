@@ -43,6 +43,9 @@ import { TikTokIcon } from "@/components/venues/tiktok-icon";
 import { safeVenueUrl, splitVenueLinks } from "@/lib/venues/social-links";
 import { venueEditor } from "@/lib/venues/access";
 import { VenuePhotoManager } from "@/components/venues/venue-photo-manager";
+import { Suspense } from "react";
+import { GANEYA_SLUG, GaneyaDetails, GaneyaHero } from "@/components/venues/ganeya-showcase";
+import { VenueRatingSection } from "@/components/venues/venue-rating-section";
 import { VenueShareButton } from "@/components/venues/venue-share-button";
 import { VenueCopyAddress } from "@/components/venues/venue-copy-address";
 import { JsonLd, generateVenuePageSchema } from "@/lib/structured-data";
@@ -266,6 +269,8 @@ export async function VenueContent({ venueId, locale }: VenueContentProps) {
   const tMenu = await getTranslations("venueMenu");
   const menuUrl = localeUrl(locale as Locale, venueMenuPath(venue.slug));
 
+  const isGaneya = venue.slug === GANEYA_SLUG;
+
   // Own photos first, then Google Places photos (proxied, attributed, never stored).
   const placePhoto = (name: string, w: number) =>
     `/api/places/photo?w=${w}&name=${encodeURIComponent(name)}`;
@@ -297,7 +302,7 @@ export async function VenueContent({ venueId, locale }: VenueContentProps) {
         originalCaption:
           venue.photos?.find((photo) => photo.url === p.url)?.caption || null,
       })),
-    ...(venue.google_photos || []).slice(0, 8).map((p, i) => ({
+    ...(isGaneya ? [] : venue.google_photos || []).slice(0, 8).map((p, i) => ({
       id: `g-${i}`,
       src: placePhoto(p.name, 1600),
       thumb: placePhoto(p.name, 640),
@@ -437,6 +442,18 @@ export async function VenueContent({ venueId, locale }: VenueContentProps) {
         <span aria-current="page">{venue.name}</span>
       </nav>
 
+      {isGaneya ? (
+        <GaneyaHero
+          name={venue.name}
+          address={translatedAddress}
+          phone={venue.phone}
+          directionsUrl={directionsUrl}
+          shareUrl={localeUrl(locale as Locale, `/${venue.slug}`)}
+          facebook={facebook}
+          photos={gallery}
+          rating={rating}
+        />
+      ) : (
       <section className={`mx-auto mb-8 grid w-[calc(100%_-_2rem)] max-w-5xl overflow-hidden rounded-3xl border bg-card shadow-sm ${hero ? "md:grid-cols-2" : ""}`}>
         {hero && <VenueGallery photos={gallery} venueName={venue.name} hero />}
 
@@ -526,8 +543,12 @@ export async function VenueContent({ venueId, locale }: VenueContentProps) {
         </div>
       </section>
 
+      )}
+
       <div className="container max-w-4xl mx-auto px-4">
         {gallery.length > 1 && <VenueGallery photos={gallery} venueName={venue.name} skipCover />}
+
+        {isGaneya && <GaneyaDetails locale={locale} mapsUrl={mapsUrl} website={website} menuUrl={safeVenueUrl(venue.menu_url)?.href} />}
 
         {/* About section */}
         {translatedDescription && (
@@ -545,6 +566,10 @@ export async function VenueContent({ venueId, locale }: VenueContentProps) {
               )}
           </section>
         )}
+
+        <Suspense>
+          <VenueRatingSection venueId={venue.id} slug={venue.slug} />
+        </Suspense>
 
         {/* Happening now */}
         {happening_now.length > 0 && (

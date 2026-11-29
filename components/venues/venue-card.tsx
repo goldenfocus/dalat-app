@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { Link } from "@/lib/i18n/routing";
-import { BadgeCheck, Calendar } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { BadgeCheck, Calendar, Star } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { getVenueTypeConfig } from "@/lib/constants/venue-types";
 import { triggerHaptic } from "@/lib/haptics";
+import { venueDisplayRating } from "@/lib/venues/ratings";
 import type { VenueListItem } from "@/lib/types";
 
 interface VenueCardProps {
@@ -17,6 +18,8 @@ interface VenueCardProps {
 
 export function VenueCard({ venue, className }: VenueCardProps) {
   const t = useTranslations("venues");
+  const format = useFormatter();
+  const rating = venueDisplayRating(venue);
   const typeConfig = getVenueTypeConfig(venue.venue_type);
   const TypeIcon = typeConfig.icon;
   const [imageError, setImageError] = useState(false);
@@ -106,9 +109,16 @@ export function VenueCard({ venue, className }: VenueCardProps) {
           </h3>
 
           {/* Type - subtle, muted text only */}
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {t(`types.${venue.venue_type}`)}
-          </p>
+          <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-3 text-sm text-muted-foreground">
+            <span>{t(`types.${venue.venue_type ?? "other"}`)}</span>
+            {rating && (
+              <span className="inline-flex items-center gap-1">
+                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                <span className="font-medium text-foreground">{format.number(rating.average, { minimumFractionDigits: 1 })}</span>
+                <span>{rating.source}</span>
+              </span>
+            )}
+          </div>
         </CardContent>
       </Card>
     </Link>

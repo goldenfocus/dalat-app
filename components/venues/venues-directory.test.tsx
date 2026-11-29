@@ -3,11 +3,16 @@ import { describe, expect, it, vi } from "vitest";
 import { VenuesDirectory } from "./venues-directory";
 import type { VenueListItem, VenueType } from "@/lib/types";
 
+const nav = vi.hoisted(() => ({ query: "", push: vi.fn() }));
+
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(nav.query),
+  usePathname: () => "/venues",
+  useRouter: () => ({ push: nav.push }),
 }));
 
 vi.mock("next-intl", () => ({
+  useFormatter: () => ({ number: String }),
   useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
 }));
 
@@ -81,5 +86,35 @@ describe("VenuesDirectory search", () => {
     expect(screen.getByRole("searchbox")).toHaveValue("");
     expect(screen.getByText("PHỐ BÊN ĐỒI")).toBeInTheDocument();
     expect(screen.getByText("ThomWork Coworking")).toBeInTheDocument();
+  });
+});
+
+describe("Venue ratings filter", () => {
+  it("combines the minimum rating with venue type and search", () => {
+    nav.query = "type=community_center&stars=4.5";
+    try {
+      render(<VenuesDirectory
+        venues={[
+          { ...venues[0], google_rating: 4.6 },
+          { ...venues[1], google_rating: 4.9, community_rating: { venue_id: "2", average: 4.2, rating_count: 3 } },
+          { ...venue("3", "Other venue", "other-venue"), venue_type: "restaurant", google_rating: 4.8 },
+          venue("4", "Unrated venue", "unrated-venue"),
+        ]}
+        typeCounts={{ community_center: 3, restaurant: 1 } as Record<VenueType, number>}
+      />);
+
+      expect(screen.getByText("PHỐ BÊN ĐỒI")).toBeInTheDocument();
+      expect(screen.queryByText("ThomWork Coworking")).not.toBeInTheDocument();
+      expect(screen.queryByText("Other venue")).not.toBeInTheDocument();
+      expect(screen.queryByText("Unrated venue")).not.toBeInTheDocument();
+
+      fireEvent.change(screen.getByRole("searchbox"), { target: { value: "ThomWork" } });
+      expect(screen.queryByText("PHỐ BÊN ĐỒI")).not.toBeInTheDocument();
+
+      fireEvent.change(screen.getByRole("combobox"), { target: { value: "" } });
+      expect(nav.push).toHaveBeenCalledWith("/venues?type=community_center", { scroll: false });
+    } finally {
+      nav.query = "";
+    }
   });
 });

@@ -396,6 +396,8 @@ export interface VenueListItem {
   operating_hours: OperatingHours | null;
   upcoming_event_count: number;
   has_happening_now: boolean;
+  google_rating?: number | null;
+  community_rating?: import("@/lib/venues/ratings").VenueRatingSummary | null;
 }
 
 // AI Persona for image generation @mentions
