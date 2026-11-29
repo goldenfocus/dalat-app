@@ -101,22 +101,23 @@ with `DOTENV_PATH`). See `env.example`.
 | `WHATSAPP_GROUP_JIDS` | Comma-separated group JID allowlist. **Empty = discovery mode**: logs every group message with its JID, ingests nothing. |
 | `REVIEW_HOOK_URL` | Optional notify URL after a draft upsert. Do **not** point this at `/api/import/review`. |
 | `REVIEW_INGEST_KEY` | Optional Bearer for `REVIEW_HOOK_URL` |
-| `OPENAI_API_KEY` | Vision/text extraction. Same key as `lib/ai/provider.ts`. Tried first. |
-| `ANTHROPIC_API_KEY` | Fallback vision/text provider (`claude-sonnet-4-20250514`). |
-| `OPENROUTER_API_KEY` | Fallback vision/text provider (`google/gemini-2.5-flash-lite`). |
-| `WHATSAPP_EVENT_MODEL` | Optional model override for whichever provider answers. |
-| `WHATSAPP_EVENT_LLM` | Optional `openai`, `anthropic`, `openrouter`, or `off`. Default: try the three keys above. |
+| `WHATSAPP_EVENT_CLIS` | Model CLI chain for vision/text extraction. Default `grok,kimi,codex,claude`. Each CLI uses its own signed-in session on the host; **no LLM API key is read**, and `OPENAI_*`/`ANTHROPIC_*`/`OPENROUTER_*`/`XAI_*`/`MOONSHOT_*` keys are stripped from the CLI environment. A failure (timeout, bad JSON, logged out, quota) falls to the next CLI; auth/quota failures sit out `WHATSAPP_EVENT_CLI_COOLDOWN` (default 20m). Kimi is text-only; grok, codex and claude also read flyer images. |
+| `WHATSAPP_EVENT_CLI_TIMEOUT` | Per-CLI timeout, default `120s`. |
+| `WHATSAPP_EVENT_<NAME>_BIN` | Optional absolute path for a CLI, e.g. `WHATSAPP_EVENT_CODEX_BIN`. |
+| `WHATSAPP_EVENT_LLM` | Optional `off` to skip models (heuristics only). |
 | `CLOUDFLARE_R2_ACCESS_KEY_ID` | Flyer upload. Same R2 token Scout uses. Required for a hero. |
 | `CLOUDFLARE_R2_SECRET_ACCESS_KEY` | R2 secret for that token. |
 | `CLOUDFLARE_R2_ENDPOINT` | R2 S3 endpoint. |
 | `CLOUDFLARE_R2_PUBLIC_URL` | Public CDN origin, `https://cdn.dalat.app`. |
 | `CLOUDFLARE_R2_BUCKET_NAME` | Optional. Default `dalat-app-media`. |
 
-The daemon reads `../.env.local`. An `OPENAI_API_KEY` the app already has is
-enough for vision. Flyer bytes are stored at
+The daemon reads `../.env.local`. Vision/text extraction uses the model CLIs
+signed in on the host (launchd must set `HOME` and a `PATH` that includes
+`~/.local/bin` and `/opt/homebrew/bin`). `source_metadata.extraction_model`
+records which CLI answered. Flyer bytes are stored at
 `{CLOUDFLARE_R2_PUBLIC_URL}/event-media/{slug}/{timestamp}.ext`, the same path
 Scout writes, with `source_metadata.visual_provenance=owner_authorized_source`.
-Without R2, a message that needs a hero is skipped. Without an LLM key, text
+Without R2, a message that needs a hero is skipped. Without a working model CLI, text
 dates still parse and flyer images that do not contain a date in the caption
 are skipped.
 

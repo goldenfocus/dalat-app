@@ -268,8 +268,10 @@ func decide(in inbound, history []memMsg, ex extractor, now time.Time) (*eventDr
 	switch {
 	case in.HasImage && llmOK:
 		draft.Extraction = "vision"
+		draft.ExtractModel = llm.Provider
 	case llmOK:
 		draft.Extraction = "llm"
+		draft.ExtractModel = llm.Provider
 	default:
 		if draft.Extraction == "" {
 			draft.Extraction = "heuristic"

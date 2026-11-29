@@ -1,13 +1,9 @@
 package main
 
 import (
-	"bytes"
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"io"
-	"net/http"
 	"os"
 	"strings"
 	"time"
@@ -51,6 +47,9 @@ type extractResult struct {
 	LocationEvidence  string `json:"location_evidence"`
 	PriceEvidence     string `json:"price_evidence"`
 	OrganizerEvidence string `json:"organizer_evidence"`
+
+	// Provider names the CLI/model that answered (not part of the model JSON).
+	Provider string `json:"-"`
 }
 
 // extractor is the vision/text client. Tests substitute a fake.
@@ -58,55 +57,14 @@ type extractor interface {
 	Extract(ctx context.Context, req extractRequest) (extractResult, error)
 }
 
-type llmClient struct {
-	http            *http.Client
-	openAIKey       string
-	anthropicKey    string
-	openRouterKey   string
-	openAIBase      string
-	anthropicBase   string
-	openRouterBase  string
-	openAIModel     string
-	anthropicModel  string
-	openRouterModel string
-	force           string
-}
-
+// newExtractorFromEnv returns the CLI model chain (grok → kimi → codex →
+// claude). It never reads OPENAI/ANTHROPIC/OPENROUTER API keys: each CLI uses
+// its own signed-in session. WHATSAPP_EVENT_LLM=off disables it.
 func newExtractorFromEnv() extractor {
 	if strings.EqualFold(strings.TrimSpace(os.Getenv("WHATSAPP_EVENT_LLM")), "off") {
 		return nil
 	}
-	client := &llmClient{
-		http:            &http.Client{Timeout: 45 * time.Second},
-		openAIKey:       firstEnv("OPENAI_API_KEY", "OPENAI_KEY"),
-		anthropicKey:    os.Getenv("ANTHROPIC_API_KEY"),
-		openRouterKey:   os.Getenv("OPENROUTER_API_KEY"),
-		openAIBase:      "https://api.openai.com/v1",
-		anthropicBase:   "https://api.anthropic.com/v1",
-		openRouterBase:  "https://openrouter.ai/api/v1",
-		openAIModel:     "gpt-4.1-mini",
-		anthropicModel:  "claude-sonnet-4-20250514",
-		openRouterModel: "google/gemini-2.5-flash-lite",
-		force:           strings.ToLower(strings.TrimSpace(os.Getenv("WHATSAPP_EVENT_LLM"))),
-	}
-	if model := strings.TrimSpace(os.Getenv("WHATSAPP_EVENT_MODEL")); model != "" {
-		client.openAIModel = model
-		client.anthropicModel = model
-		client.openRouterModel = model
-	}
-	if client.openAIKey == "" && client.anthropicKey == "" && client.openRouterKey == "" {
-		return nil
-	}
-	return client
-}
-
-func firstEnv(keys ...string) string {
-	for _, key := range keys {
-		if v := strings.TrimSpace(os.Getenv(key)); v != "" {
-			return v
-		}
-	}
-	return ""
+	return newCLIExtractorFromEnv()
 }
 
 const extractSystem = `You extract public event announcements from a Đà Lạt WhatsApp group. Return one JSON object and nothing else.
@@ -126,64 +84,6 @@ Rules:
 - street_address is the house number and street (plus ward/city when written) copied from the caption or readable_text, for example "305 Đ. Tô Ngọc Vân, Xuân Hương, Đà Lạt". "" when no street address is written. Do not put the venue name in it.
 - location_evidence is the exact substring that names the venue or address.
 - JSON keys: is_event, is_event_flyer, image_kind, readable_text, title, date, time, end_date, end_time, venue_name, street_address, price, organizer, cancelled, updates_message_id, from_image, date_evidence, time_evidence, location_evidence, price_evidence, organizer_evidence.`
-
-func (c *llmClient) Extract(ctx context.Context, req extractRequest) (extractResult, error) {
-	for _, img := range requestImages(req) {
-		if len(img) > 8<<20 {
-			return extractResult{}, fmt.Errorf("image too large")
-		}
-	}
-	prompt := buildExtractPrompt(req)
-	var errs []string
-	for _, provider := range c.order() {
-		raw, err := provider(ctx, prompt, req)
-		if err != nil {
-			errs = append(errs, err.Error())
-			continue
-		}
-		parsed, err := parseExtractJSON(raw)
-		if err != nil {
-			errs = append(errs, err.Error())
-			continue
-		}
-		return parsed, nil
-	}
-	if len(errs) == 0 {
-		return extractResult{}, fmt.Errorf("no vision provider configured")
-	}
-	return extractResult{}, fmt.Errorf("event extraction failed: %s", strings.Join(errs, " | "))
-}
-
-func (c *llmClient) order() []func(context.Context, string, extractRequest) (string, error) {
-	openAI := func(ctx context.Context, prompt string, req extractRequest) (string, error) {
-		if c.openAIKey == "" {
-			return "", fmt.Errorf("openai not configured")
-		}
-		return c.openAIChat(ctx, c.openAIBase, c.openAIKey, c.openAIModel, prompt, req, false)
-	}
-	anthropic := func(ctx context.Context, prompt string, req extractRequest) (string, error) {
-		if c.anthropicKey == "" {
-			return "", fmt.Errorf("anthropic not configured")
-		}
-		return c.anthropicChat(ctx, prompt, req)
-	}
-	openRouter := func(ctx context.Context, prompt string, req extractRequest) (string, error) {
-		if c.openRouterKey == "" {
-			return "", fmt.Errorf("openrouter not configured")
-		}
-		return c.openAIChat(ctx, c.openRouterBase, c.openRouterKey, c.openRouterModel, prompt, req, true)
-	}
-	switch c.force {
-	case "openai":
-		return []func(context.Context, string, extractRequest) (string, error){openAI}
-	case "anthropic":
-		return []func(context.Context, string, extractRequest) (string, error){anthropic}
-	case "openrouter":
-		return []func(context.Context, string, extractRequest) (string, error){openRouter}
-	default:
-		return []func(context.Context, string, extractRequest) (string, error){openAI, anthropic, openRouter}
-	}
-}
 
 func buildExtractPrompt(req extractRequest) string {
 	now := req.Now
@@ -224,132 +124,6 @@ func mustLoc() *time.Location {
 		return time.FixedZone("ICT", 7*3600)
 	}
 	return loc
-}
-
-func (c *llmClient) openAIChat(ctx context.Context, base, key, model, prompt string, req extractRequest, openRouter bool) (string, error) {
-	content := []map[string]any{{"type": "text", "text": prompt}}
-	mime := req.MIME
-	if mime == "" {
-		mime = "image/jpeg"
-	}
-	for _, img := range requestImages(req) {
-		content = append(content, map[string]any{
-			"type": "image_url",
-			"image_url": map[string]string{
-				"url": "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(img),
-			},
-		})
-	}
-	body := map[string]any{
-		"model": model,
-		"messages": []map[string]any{
-			{"role": "system", "content": extractSystem},
-			{"role": "user", "content": content},
-		},
-		"temperature":     0,
-		"max_tokens":      1200,
-		"response_format": map[string]string{"type": "json_object"},
-	}
-	raw, err := json.Marshal(body)
-	if err != nil {
-		return "", err
-	}
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(base, "/")+"/chat/completions", bytes.NewReader(raw))
-	if err != nil {
-		return "", err
-	}
-	httpReq.Header.Set("Authorization", "Bearer "+key)
-	httpReq.Header.Set("Content-Type", "application/json")
-	if openRouter {
-		httpReq.Header.Set("HTTP-Referer", "https://dalat.app")
-		httpReq.Header.Set("X-Title", "Dalat WhatsApp ingest")
-	}
-	resp, err := c.http.Do(httpReq)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-	payload, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	if resp.StatusCode/100 != 2 {
-		return "", fmt.Errorf("openai chat: %s: %s", resp.Status, truncate(string(payload), 180))
-	}
-	var parsed struct {
-		Choices []struct {
-			Message struct {
-				Content string `json:"content"`
-			} `json:"message"`
-		} `json:"choices"`
-	}
-	if err := json.Unmarshal(payload, &parsed); err != nil {
-		return "", err
-	}
-	if len(parsed.Choices) == 0 || strings.TrimSpace(parsed.Choices[0].Message.Content) == "" {
-		return "", fmt.Errorf("openai chat: empty content")
-	}
-	return parsed.Choices[0].Message.Content, nil
-}
-
-func (c *llmClient) anthropicChat(ctx context.Context, prompt string, req extractRequest) (string, error) {
-	content := []map[string]any{}
-	mime := req.MIME
-	if mime == "" {
-		mime = "image/jpeg"
-	}
-	for _, img := range requestImages(req) {
-		content = append(content, map[string]any{
-			"type": "image",
-			"source": map[string]string{
-				"type":       "base64",
-				"media_type": mime,
-				"data":       base64.StdEncoding.EncodeToString(img),
-			},
-		})
-	}
-	content = append(content, map[string]any{"type": "text", "text": prompt})
-	body := map[string]any{
-		"model":       c.anthropicModel,
-		"max_tokens":  1200,
-		"temperature": 0,
-		"system":      extractSystem,
-		"messages": []map[string]any{
-			{"role": "user", "content": content},
-		},
-	}
-	raw, err := json.Marshal(body)
-	if err != nil {
-		return "", err
-	}
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(c.anthropicBase, "/")+"/messages", bytes.NewReader(raw))
-	if err != nil {
-		return "", err
-	}
-	httpReq.Header.Set("x-api-key", c.anthropicKey)
-	httpReq.Header.Set("anthropic-version", "2023-06-01")
-	httpReq.Header.Set("Content-Type", "application/json")
-	resp, err := c.http.Do(httpReq)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-	payload, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	if resp.StatusCode/100 != 2 {
-		return "", fmt.Errorf("anthropic: %s: %s", resp.Status, truncate(string(payload), 180))
-	}
-	var parsed struct {
-		Content []struct {
-			Type string `json:"type"`
-			Text string `json:"text"`
-		} `json:"content"`
-	}
-	if err := json.Unmarshal(payload, &parsed); err != nil {
-		return "", err
-	}
-	for _, block := range parsed.Content {
-		if block.Type == "text" && strings.TrimSpace(block.Text) != "" {
-			return block.Text, nil
-		}
-	}
-	return "", fmt.Errorf("anthropic: empty content")
 }
 
 func parseExtractJSON(raw string) (extractResult, error) {
