@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { DEFAULT_LANGUAGE_PREFERENCES, languagePreferencesSchema, type LanguagePreferences } from "@/lib/arrival/languages";
@@ -10,10 +10,13 @@ import { LanguageSetup } from "./language-setup";
 /** Collect preferences before RSVP, without creating an arrival or an order. */
 export function useRsvpLanguages(slug?: string) {
   const t = useTranslations("arrival");
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const [value, setValue] = useState<LanguagePreferences>(DEFAULT_LANGUAGE_PREFERENCES);
+  const [value, setValue] = useState<LanguagePreferences>(() => locale.split("-")[0] === "vi"
+    ? { ...DEFAULT_LANGUAGE_PREFERENCES, learning: { language: "en", level: "new" } }
+    : DEFAULT_LANGUAGE_PREFERENCES);
   const pending = useRef(false);
   const continuation = useRef<() => Promise<unknown>>(async () => {});
   const endpoint = "/api/arrival/languages";
@@ -62,12 +65,18 @@ export function useRsvpLanguages(slug?: string) {
   }
 
   const languageSheet = slug ? <Sheet open={open} onOpenChange={next => { if (!busy) setOpen(next); }}>
-    <SheetContent side="bottom" className="mx-auto max-h-[90dvh] max-w-lg overflow-y-auto rounded-t-xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-      <SheetHeader className="mb-5 text-left"><SheetTitle className="pr-6 text-xl">{t("languageTitle")}</SheetTitle></SheetHeader>
-      <form onSubmit={save} className="space-y-5">
-        <LanguageSetup value={value} onChange={setValue} disabled={busy} />
-        {error && <p role="alert" className="text-sm text-destructive">{t("errorGeneric")}</p>}
-        <Button type="submit" loading={busy} disabled={busy || !languagePreferencesSchema.safeParse(value).success} className="min-h-12 w-full">{t("confirmRsvp")}</Button>
+    <SheetContent side="bottom" className="mx-auto flex max-h-[90dvh] max-w-lg flex-col gap-0 overflow-hidden rounded-t-xl p-0">
+      <SheetHeader className="shrink-0 border-b px-5 py-4 text-left">
+        <SheetTitle className="pr-7 text-xl">{t("languageTitle")}</SheetTitle>
+      </SheetHeader>
+      <form onSubmit={save} className="flex min-h-0 flex-col">
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-4">
+          <LanguageSetup value={value} onChange={setValue} disabled={busy} />
+        </div>
+        <div className="shrink-0 space-y-2 border-t bg-background px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+          {error && <p role="alert" className="text-sm text-destructive">{t("errorGeneric")}</p>}
+          <Button type="submit" loading={busy} disabled={busy || !languagePreferencesSchema.safeParse(value).success} className="min-h-12 w-full">{t("confirmRsvp")}</Button>
+        </div>
       </form>
     </SheetContent>
   </Sheet> : null;
