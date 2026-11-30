@@ -27,6 +27,7 @@ type extractResult struct {
 	IsEvent           bool   `json:"is_event"`
 	IsEventFlyer      bool   `json:"is_event_flyer"`
 	ImageKind         string `json:"image_kind"`
+	HeroKind          string `json:"hero_kind"`
 	ReadableText      string `json:"readable_text"`
 	Title             string `json:"title"`
 	Date              string `json:"date"`
@@ -78,12 +79,13 @@ Rules:
 - When the fact is visible only on a flyer, set from_image true, set is_event_flyer true, and copy only text that appears in readable_text. Evidence fields must be exact substrings of readable_text.
 - If this message only adds details to an earlier announcement, set updates_message_id to that transcript message id. Otherwise "".
 - cancelled is true only when the source says the event is cancelled.
-- title is the event name read from the caption or readable_text. When the flyer shows a headline (e.g. "ACOUSTIC MUSIC NIGHT" with performer names) prefer it over promotional caption copy ("Bring your favourite people…") or emoji lines; keep performer names, e.g. "Acoustic Music Night: Peter & Ernest". Do not invent a name for a photo of people.
+- hero_kind describes an attached image that is not a flyer: activity_photo (people doing the event's activity, the artworks/equipment, or the session itself), venue_photo (the venue or space itself), personal_portrait (a selfie, portrait or profile picture where a private person is the subject with no activity context), unrelated (stock, meme, screenshot or an image unrelated to the event), or flyer. "" when there is no image.
+- title is the event name read from the caption or readable_text. Prefer the headline over slogans and call-to-action lines ("FREE COMMUNITY WORKSHOP — Limited spots!", "Register now", "Book now", "Don't miss"). Write an ALL-CAPS headline in Title Case and drop a trailing "!". When the flyer shows a headline (e.g. "ACOUSTIC MUSIC NIGHT" with performer names) prefer it over promotional caption copy ("Bring your favourite people…") or emoji lines; keep performer names, e.g. "Acoustic Music Night: Peter & Ernest". Do not invent a name for a photo of people.
 - When the flyer or caption shows a time range such as "7PM–9PM", time is the start and end_time is the end.
 - venue_name is only the place's own name exactly as written in the caption or readable_text (for example "Q Coffee Roastery Dalat" or "Socialhouse"): no street, no "at the", no emoji. Never copy a phrase or sentence from the description into venue_name. "" when no place is named.
 - street_address is the house number and street (plus ward/city when written) copied from the caption or readable_text, for example "305 Đ. Tô Ngọc Vân, Xuân Hương, Đà Lạt". "" when no street address is written. Do not put the venue name in it.
 - location_evidence is the exact substring that names the venue or address.
-- JSON keys: is_event, is_event_flyer, image_kind, readable_text, title, date, time, end_date, end_time, venue_name, street_address, price, organizer, cancelled, updates_message_id, from_image, date_evidence, time_evidence, location_evidence, price_evidence, organizer_evidence.`
+- JSON keys: is_event, is_event_flyer, image_kind, hero_kind, readable_text, title, date, time, end_date, end_time, venue_name, street_address, price, organizer, cancelled, updates_message_id, from_image, date_evidence, time_evidence, location_evidence, price_evidence, organizer_evidence.`
 
 func buildExtractPrompt(req extractRequest) string {
 	now := req.Now

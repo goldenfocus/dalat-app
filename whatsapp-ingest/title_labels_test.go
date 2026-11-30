@@ -47,7 +47,7 @@ func TestVuiVaTitlesNeverLabelsOrMidWord(t *testing.T) {
 		}
 	}
 	// With the flyer headline, it wins.
-	if got := chooseTitle(sketchCaption, "", "WEEKEND SKETCH CLUB\nSun 18 Oct 10:30", true); got != "WEEKEND SKETCH CLUB" {
+	if got := chooseTitle(sketchCaption, "", "WEEKEND SKETCH CLUB\nSun 18 Oct 10:30", true); got != "Weekend Sketch Club" {
 		t.Fatalf("flyer headline: %q", got)
 	}
 }
@@ -58,7 +58,7 @@ func TestPrefersShortHeadlineCaseLine(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 	c = "Come hang out with us, bring your friends and your best moves, it is going to be fun\nSALSA SOCIAL\nTime: 8pm"
-	if got := chooseTitle(c, "", "", false); got != "SALSA SOCIAL" {
+	if got := chooseTitle(c, "", "", false); got != "Salsa Social" {
 		t.Fatalf("got %q", got)
 	}
 }

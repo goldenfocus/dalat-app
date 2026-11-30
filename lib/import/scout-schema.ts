@@ -117,16 +117,32 @@ export const scoutIngestSchema = z
 export type ScoutIngestInput = z.infer<typeof scoutIngestSchema>;
 
 export const reviewIngestSchema = z.object({
-  action: z.enum(["evaluate", "publish", "qa", "reject"]),
+  action: z.enum(["evaluate", "publish", "qa", "reject", "override"]),
   id: z.string().uuid().optional(),
   slug: z.string().trim().min(1).max(80).optional(),
   reasons: z.array(z.string().trim().min(1).max(400)).max(20).optional(),
+  overrides: z
+    .array(
+      z.object({
+        code: z.enum(["personal_photo_hero"]),
+        reason: z.string().trim().min(3).max(400),
+      }),
+    )
+    .max(5)
+    .optional(),
 }).superRefine((value, context) => {
   if (!value.id && !value.slug) {
     context.addIssue({
       code: "custom",
       path: ["id"],
       message: "Provide id or slug",
+    });
+  }
+  if (value.action === "override" && (value.overrides?.length ?? 0) === 0) {
+    context.addIssue({
+      code: "custom",
+      path: ["overrides"],
+      message: "Override requires at least one { code, reason }",
     });
   }
   if (value.action === "reject" && (value.reasons?.length ?? 0) === 0) {

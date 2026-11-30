@@ -4,6 +4,7 @@ import { authorizeBearerSecret } from "@/lib/import/bearer-authorization";
 import {
   evaluateReviewEvent,
   loadReviewEvent,
+  overrideReviewEvent,
   publishReviewEvent,
   qaReviewEvent,
   rejectReviewEvent,
@@ -57,6 +58,15 @@ export async function POST(request: Request) {
     if (parsed.data.action === "evaluate") {
       const evaluation = await evaluateReviewEvent(supabase, event);
       return NextResponse.json({ action: "evaluate", ...evaluation });
+    }
+
+    if (parsed.data.action === "override") {
+      const evaluation = await overrideReviewEvent(
+        supabase,
+        event,
+        parsed.data.overrides ?? [],
+      );
+      return NextResponse.json({ action: "override", ...evaluation });
     }
 
     if (parsed.data.action === "reject") {

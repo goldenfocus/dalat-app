@@ -22,6 +22,8 @@ import {
   isScheduleLine,
   isSectionHeaderLine,
   isUrlOrCtaTitle,
+  personalPhotoHeroWaiver,
+  readReviewOverrides,
   type ReviewEventSnapshot,
   whatsappPmTimeMismatch,
 } from "./review-gate";
@@ -833,5 +835,100 @@ describe("isScheduleLine", () => {
     "Open Mic Night: Vol. 3",
   ])("keeps %s", (title) => {
     expect(isScheduleLine(title)).toBe(false);
+  });
+});
+
+describe("personal_photo_hero waiver", () => {
+  const evidence =
+    "A FREE COMMUNITY ART WORKSHOP — PAINT WITH ARTIST HÀ MINH!\n📍 Location: Loisongdep, 71 Hùng Vương, Đà Lạt\n🗓️ Date: 28 December 2026\n⏰ Time: 9 AM – 8 PM";
+  const photoDraft = (meta: Record<string, unknown> = {}, extra: Partial<ReviewEventSnapshot> = {}) =>
+    event({
+      source_platform: "whatsapp",
+      title: "Free Community Art Workshop — Paint with Artist Hà Minh",
+      external_chat_url: "whatsapp:120363@g.us/PAINT",
+      spam_score: 0,
+      source_metadata: {
+        message_id: "PAINT",
+        extraction: "vision",
+        is_event_flyer: false,
+        image_kind: "photo_of_people",
+        personal_photo_hero: true,
+        time_inferred: false,
+        price_inferred: false,
+        source_text_evidence: evidence,
+        ...meta,
+      },
+      ...extra,
+    });
+  const codes = (e: ReviewEventSnapshot) =>
+    evaluateDraftQuality(e, qualityOptions()).map((r) => r.code);
+
+  it("still blocks a personal photo with no structured signal or override", () => {
+    expect(codes(photoDraft())).toContain("personal_photo_hero");
+  });
+
+  it("waives an activity photo when every detail is backed by source text", () => {
+    const draft = photoDraft({ hero_kind: "activity_photo" });
+    expect(codes(draft)).not.toContain("personal_photo_hero");
+    expect(personalPhotoHeroWaiver(draft)?.via).toBe("hero_kind");
+  });
+
+  it("keeps blocking portraits/selfies and unbacked details", () => {
+    expect(codes(photoDraft({ hero_kind: "personal_portrait" }))).toContain("personal_photo_hero");
+    expect(codes(photoDraft({ hero_kind: "activity_photo", time_inferred: true }))).toContain("personal_photo_hero");
+    expect(codes(photoDraft({ hero_kind: "activity_photo", price_inferred: true }))).toContain("personal_photo_hero");
+    expect(codes(photoDraft({ hero_kind: "activity_photo" }, { spam_score: 0.6 }))).toContain("personal_photo_hero");
+    expect(codes(photoDraft({ hero_kind: "activity_photo", source_text_evidence: "" }, { description: "" }))).toContain("personal_photo_hero");
+  });
+
+  it("honors a reviewer override with a reason", () => {
+    const draft = photoDraft({
+      review_overrides: [
+        { code: "personal_photo_hero", reason: "Source photo of people painting the mural canvases" },
+      ],
+    });
+    expect(codes(draft)).not.toContain("personal_photo_hero");
+    expect(personalPhotoHeroWaiver(draft)?.via).toBe("review_override");
+  });
+
+  it("ignores overrides without a reason or for non-overridable codes", () => {
+    expect(
+      readReviewOverrides({
+        review_overrides: [
+          { code: "personal_photo_hero", reason: "" },
+          { code: "inferred_time", reason: "looks fine" },
+        ],
+      }),
+    ).toEqual([]);
+    expect(
+      codes(photoDraft({ review_overrides: [{ code: "personal_photo_hero" }] })),
+    ).toContain("personal_photo_hero");
+  });
+
+  it("accepts the override action only with code + reason", () => {
+    expect(
+      reviewIngestSchema.safeParse({
+        action: "override",
+        id: "7c7c92a7-68e6-4b92-9beb-9ff54f896b7f",
+        overrides: [{ code: "personal_photo_hero", reason: "activity photo" }],
+      }).success,
+    ).toBe(true);
+    expect(
+      reviewIngestSchema.safeParse({
+        action: "override",
+        id: "7c7c92a7-68e6-4b92-9beb-9ff54f896b7f",
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("CTA urgency titles", () => {
+  it("flags slogan/CTA lines as titles", () => {
+    expect(isUrlOrCtaTitle("FREE COMMUNITY WORKSHOP — Limited spots!")).toBe(true);
+    expect(isUrlOrCtaTitle("Salsa Night — Register now")).toBe(true);
+    expect(isUrlOrCtaTitle("Don't miss it!")).toBe(true);
+    expect(
+      isUrlOrCtaTitle("Free Community Art Workshop — Paint with Artist Hà Minh"),
+    ).toBe(false);
   });
 });
