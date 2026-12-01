@@ -554,6 +554,7 @@ export interface InviteResult {
 export interface Event {
   /** Opt-in guest arrival and venue ordering workspace. */
   arrival_enabled?: boolean;
+  planned_game_modes?: string[];
   id: string;
   slug: string;
   previous_slugs: string[];
