@@ -1,4 +1,4 @@
-import { Activity, Building2, Calendar, MapPin, Newspaper, Trophy, Users } from "lucide-react";
+import { Activity, Building2, Calendar, Gamepad2, MapPin, Newspaper, Trophy, Users } from "lucide-react";
 import { isPeopleEnabled } from "@/lib/people/constants";
 
 export const cityLinks = [
@@ -7,6 +7,7 @@ export const cityLinks = [
   { key: "venues", href: "/venues", icon: Building2 },
   { key: "news", href: "/news", icon: Newspaper },
   ...(isPeopleEnabled() ? [{ key: "people", href: "/people", icon: Users } as const] : []),
+  { key: "games", href: "/games", icon: Gamepad2 },
   { key: "activity", href: "/activity", icon: Activity },
   { key: "loyalty", href: "/loyalty", icon: Trophy },
 ] as const;

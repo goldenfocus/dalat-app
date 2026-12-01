@@ -61,6 +61,7 @@ import {
 } from "@/components/events/rsvp-button";
 import { FeedbackBadge } from "@/components/events/event-feedback";
 import { EventActions } from "@/components/events/event-actions";
+import { EventGamePlan } from "@/components/events/event-game-plan";
 import { EventSettingsSheet } from "@/components/events/event-settings-sheet";
 import { InviteModal } from "@/components/events/invite-modal";
 import { EventShareButton } from "@/components/events/event-share-button";
@@ -1443,6 +1444,10 @@ export default async function EventPage({ params, searchParams }: PageProps) {
             prepareRegistration={!!event.arrival_enabled}
           />
         </RsvpCardObserver>
+
+        {event.status === "published" && (
+          <EventGamePlan slug={event.slug} modes={event.planned_game_modes} />
+        )}
 
         {/* Check-in is the one thing to do on the night: show it here, only while arrival is open. */}
         {event.arrival_enabled && participation.arrival && arrivalOpen && <Suspense fallback={null}>
