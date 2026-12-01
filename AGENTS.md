@@ -1,5 +1,18 @@
 # Golden Focus DaLat App — Agent Instructions
 
+## Design work: inventory first, never copy a reference
+
+Read `docs/design/README.md` before changing what any page shows first, the order of its sections, who can see what, or removing or hiding anything. For the event page (`app/[locale]/events/[slug]`), also read `docs/design/event-page/README.md` (the contract) and `docs/design/event-page/decisions.md`. These are hard owner requirements.
+
+- Write the inventory before you move anything. Every row of `docs/design/event-page/feature-inventory.md` keeps a home in any new layout; retiring a feature needs the owner's recorded yes. "Simplify" is never a reason to drop a function without listing it.
+- A reference site is a feeling, never a template. Do not copy another product's structure, palette, theme or assets; express the idea in Fog Hour tokens on real ĐàLạt.app content.
+- The poster is first and whole. The event page must pass the first-screen contract for a signed-out stranger arriving from Zalo: poster, name, when, where, price, who, one yellow action.
+- Who is going follows the tier model. Anonymous visitors get counts, the host and real photos; attendee identities, attendance history and anything from dating never reach an audience the person did not choose. Changing that needs an owner decision, a migration and updated privacy tests.
+- Layout changes go through the Design Ritual, then the Prototype Ritual (`docs/design/rituals.md`): options as live mocks on a real page, the owner picks, then build by composing existing components behind a switch. Never replace a page with an early return to a new component.
+- Look at the result on a phone, signed out and signed in, in English and Vietnamese, before calling it done. Put the reason and the list of what moved in the commit body.
+
+`scripts/check-design-contract.mjs` runs before every build and fails if these documents or this section are removed.
+
 ## Venue search quality
 
 Read `docs/seo/venue-search.md` before changing venue discovery, metadata, structured data, sitemap or crawler policy. Keep official names/slugs and sourced facts intact. Verify raw server HTML for Google and AI search crawlers; a robots allow rule or llms.txt is not proof of indexing, ranking, or citations. Preserve translation readiness, canonical entity IDs and privacy gates.

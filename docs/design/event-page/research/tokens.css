@@ -1,0 +1,1131 @@
+/* ==========================================================================
+ * dalat.app design tokens: "Fog Hour", resolved.
+ *
+ * Source of truth: app/globals.css (read at commit 5a06260)
+ * and tailwind.config.ts. Checked against the stylesheet
+ * production served on 2026-12-01 (deployment dpl_6ELHyaz9H9n8CbDKTt9KWSmBPgN1).
+ *
+ * In the app the theme lives on <html class="fog dark"> or <html class="fog light">.
+ * Here the same values hang off [data-theme="dark"] ("Pine Night") and
+ * [data-theme="light"] ("Morning Mist"), so a mockup needs no html.fog prefix:
+ *
+ *   <html data-theme="dark"> ... </html>      or any wrapper element
+ *
+ * Inside a shadow root whose HOST carries data-theme (the ritual kit mounts
+ * directions that way), an attribute selector cannot see the host. Either
+ * wrap the fragment in <div data-theme="dark"> (simplest, nothing to edit),
+ * or rewrite the token blocks as :host([data-theme="dark"]) { ... } and the
+ * scoped rules ([data-theme] h1, ...) as :host h1, ...
+ *
+ * Colour tokens are HSL triples, exactly as in the app, so alpha works the
+ * same way:  background: hsl(var(--primary) / 0.16);
+ * Each theme also carries --color-* copies resolved to hex.
+ *
+ * Display font. The app loads Bricolage Grotesque through next/font (variable
+ * weight 200 to 800, optical-size axis on, latin + vietnamese subsets,
+ * display: swap, not preloaded). In a standalone mockup, load it yourself:
+ *
+ *   <link rel="preconnect" href="https://fonts.googleapis.com">
+ *   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+ *   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap">
+ *
+ * File map
+ *   1. Theme-independent tokens
+ *   2. Pine Night (dark)
+ *   3. Morning Mist (light)
+ *   4. Base element rules (what html.fog and Tailwind's base layer do)
+ *   5. .fog-* utilities, copied from globals.css
+ *   6. Shared-control rules that globals.css scopes to html.fog
+ *   7. Radius, shadow and motion helpers (same names as the Tailwind classes)
+ *   8. dl-* component recipes: NOT classes in the repo. They are the app's
+ *      Tailwind class lists flattened to plain CSS so a mockup can use them.
+ * ========================================================================== */
+
+/* --------------------------------------------------------------------------
+ * 1. Theme-independent tokens
+ * -------------------------------------------------------------------------- */
+[data-theme="dark"],
+[data-theme="light"] {
+  /* Type */
+  --font-display: "Bricolage Grotesque", "Bricolage Grotesque Fallback", system-ui,
+    -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+
+  /* "Timetable corners: 3px everywhere, in every theme" (globals.css:542) */
+  --radius: 0.1875rem;          /* 3px  rounded-lg                          */
+  --fog-radius: 0.1875rem;      /* 3px  rounded, rounded-md, rounded-pill   */
+  --fog-radius-sm: 0.125rem;    /* 2px  rounded-sm                          */
+  --fog-radius-xl: 0.25rem;     /* 4px  rounded-xl  (cards)                 */
+  --fog-radius-2xl: 0.375rem;   /* 6px  rounded-2xl (bottom sheets)         */
+  --fog-radius-3xl: 0.5rem;     /* 8px  rounded-3xl                         */
+  --radius-chip: 2px;           /* .fog-chip, hard-coded in globals.css     */
+  --radius-full: 9999px;        /* avatars, dots, spinners, form toggles    */
+  /* Aliases under the names the ritual kit (kit/base.css) uses */
+  --radius-sm: var(--fog-radius-sm);
+  --radius-xl: var(--fog-radius-xl);
+  --radius-2xl: var(--fog-radius-2xl);
+  --radius-3xl: var(--fog-radius-3xl);
+
+  /* Fixed colours that do not change with the theme. globals.css hard-codes
+   * these inside the utilities; the names below are this file's, not the app's. */
+  --fog-ink: 6 16 14;           /* #06100E  rgb triple: photo scrim, glass  */
+  --fog-live: 358 71% 56%;      /* #DE3F44  LIVE chip                       */
+  --live: 358 71% 56%;          /* same, under the name the ritual kit uses */
+  --fog-photo-bed: 169 35% 6%;  /* #0A1513  behind featured photos          */
+
+  /* Fine static grain laid over photo scrims */
+  --fog-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* Tailwind 3.4 default shadows, as used by Card, Button, Popover, Sheet */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+
+  /* Layout constants read off the components */
+  --page-gutter: 1rem;          /* px-4 on every page container             */
+  --page-max: 56rem;            /* max-w-4xl, the event page                */
+  --site-max: 72rem;            /* max-w-6xl, header, home, footer          */
+  --header-row: 3.5rem;         /* h-14  wordmark row                       */
+  --header-tabs: 2.75rem;       /* min-h-11 section rail                    */
+  --bottom-nav: 4rem;           /* h-16 (+ safe-area inset)                 */
+  --tap-min: 2.75rem;           /* 44px, the app's stated touch minimum     */
+  --tap-primary: 3rem;          /* 48px, the sun button                     */
+
+  /* Motion constants read off the components (names are this file's) */
+  --ease-ui: cubic-bezier(0.4, 0, 0.2, 1); /* Tailwind's default transition curve */
+  --dur-press: 150ms;           /* Button, .fog-cta transform               */
+  --dur-card: 200ms;            /* event cards                              */
+  --dur-glow: 250ms;            /* .fog-cta box-shadow                      */
+  --dur-theme: 300ms;           /* colour cross-fade while switching theme  */
+  --dur-sheet-in: 500ms;        /* Sheet opening                            */
+  --dur-sheet-out: 300ms;       /* Sheet closing                            */
+  --press-scale: 0.97;          /* Button :active                           */
+}
+
+/* --------------------------------------------------------------------------
+ * 2. "Pine Night": the hills after the fog rolls in   (html.fog.dark)
+ * -------------------------------------------------------------------------- */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --background: 169 35% 6%;           /* #0A1513  from html.fog.dark  | page */
+  --foreground: 146 19% 93%;          /* #EAF1ED  from html.fog.dark  | ink */
+  --card: 167 30% 9%;                 /* #101E1B  from html.fog.dark  | raised surface */
+  --card-foreground: 146 19% 93%;     /* #EAF1ED  from html.fog.dark */
+  --popover: 166 27% 12%;             /* #162723  from html.fog.dark  | menus, popovers */
+  --popover-foreground: 146 19% 93%;  /* #EAF1ED  from html.fog.dark */
+  --primary: 156 41% 56%;             /* #61BD98  from html.fog.dark  | pine: links, default buttons, focus */
+  --primary-foreground: 159 54% 5%;   /* #06140F  from html.fog.dark */
+  --secondary: 166 22% 14%;           /* #1C2C28  from html.fog.dark  | quiet fill */
+  --secondary-foreground: 146 15% 88%;/* #DCE5E0  from html.fog.dark */
+  --muted: 166 20% 13%;               /* #1B2825  from html.fog.dark  | chips, skeletons, +N tiles */
+  --muted-foreground: 157 11% 67%;    /* #A2B4AD  from html.fog.dark  | secondary text, icons */
+  --accent: 160 37% 14%;              /* #163128  from html.fog.dark  | hover fill */
+  --accent-foreground: 156 41% 72%;   /* #9AD5BD  from html.fog.dark */
+  --destructive: 0 50% 45%;           /* #AC3939  from .dark  | errors (inherited, not re-tuned for Fog Hour) */
+  --destructive-foreground: 0 0% 95%; /* #F2F2F2  from .dark */
+  --border: 164 18% 16%;              /* #21302C  from html.fog.dark  | hairlines */
+  --input: 164 18% 16%;               /* #21302C  from html.fog.dark  | field borders */
+  --ring: 156 41% 56%;                /* #61BD98  from html.fog.dark  | focus ring */
+  --sun: 43 91% 60%;                  /* #F6C13C  from html.fog.dark  | dã quỳ yellow: the ONE primary action per screen */
+  --sun-foreground: 45 100% 7%;       /* #241B00  from :root (fog block)  | text on sun */
+  --chart-1: 156 41% 56%;             /* #61BD98  from html.fog.dark */
+  --chart-2: 43 85% 58%;              /* #EFBB39  from html.fog.dark */
+  --chart-3: 230 70% 72%;             /* #8696EA  from html.fog.dark */
+  --chart-4: 25 50% 50%;              /* #BF7540  from .dark */
+  --chart-5: 280 25% 55%;             /* #9670A9  from .dark */
+  --dalat-pine: 156 41% 56%;          /* #61BD98  from html.fog.dark */
+  --dalat-pine-light: 160 37% 14%;    /* #163128  from html.fog.dark */
+  --dalat-gold: 43 91% 60%;           /* #F6C13C  from html.fog.dark */
+  --dalat-gold-light: 42 45% 14%;     /* #342A14  from html.fog.dark */
+  --dalat-coffee: 25 50% 50%;         /* #BF7540  from .dark */
+  --dalat-coffee-light: 25 30% 15%;   /* #32241B  from .dark */
+  --dalat-hydrangea: 230 78% 77%;     /* #97A6F2  from html.fog.dark */
+  --dalat-hydrangea-light: 229 40% 19%;/* #1D2444  from html.fog.dark */
+  --dalat-mist: 260 20% 55%;          /* #8575A3  from .dark */
+  --dalat-mist-light: 260 15% 18%;    /* #2C2735  from .dark */
+
+  /* The same values resolved to hex, for tools that cannot take an HSL triple. */
+  --color-background: #0A1513;
+  --color-foreground: #EAF1ED;
+  --color-card: #101E1B;
+  --color-card-foreground: #EAF1ED;
+  --color-popover: #162723;
+  --color-popover-foreground: #EAF1ED;
+  --color-primary: #61BD98;
+  --color-primary-foreground: #06140F;
+  --color-secondary: #1C2C28;
+  --color-secondary-foreground: #DCE5E0;
+  --color-muted: #1B2825;
+  --color-muted-foreground: #A2B4AD;
+  --color-accent: #163128;
+  --color-accent-foreground: #9AD5BD;
+  --color-destructive: #AC3939;
+  --color-destructive-foreground: #F2F2F2;
+  --color-border: #21302C;
+  --color-input: #21302C;
+  --color-ring: #61BD98;
+  --color-sun: #F6C13C;
+  --color-sun-foreground: #241B00;
+  --color-chart-1: #61BD98;
+  --color-chart-2: #EFBB39;
+  --color-chart-3: #8696EA;
+  --color-chart-4: #BF7540;
+  --color-chart-5: #9670A9;
+  --color-dalat-pine: #61BD98;
+  --color-dalat-pine-light: #163128;
+  --color-dalat-gold: #F6C13C;
+  --color-dalat-gold-light: #342A14;
+  --color-dalat-coffee: #BF7540;
+  --color-dalat-coffee-light: #32241B;
+  --color-dalat-hydrangea: #97A6F2;
+  --color-dalat-hydrangea-light: #1D2444;
+  --color-dalat-mist: #8575A3;
+  --color-dalat-mist-light: #2C2735;
+
+  --fog-shadow: 0 1px 1px rgb(0 0 0 / 0.3), 0 6px 14px -4px rgb(0 0 0 / 0.4),
+    0 26px 50px -18px rgb(0 0 0 / 0.7);
+  --fog-glow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 0 0 1px hsl(var(--sun) / 0.5),
+    0 8px 30px -6px hsl(var(--sun) / 0.6), 0 0 80px -8px hsl(var(--sun) / 0.42);
+}
+
+/* --------------------------------------------------------------------------
+ * 3. "Morning Mist": cool fog over pine, pine ink, one warm yellow
+ *    (html.fog.light)
+ * -------------------------------------------------------------------------- */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --background: 135 12% 93%;          /* #EBEFEC  from html.fog.light  | page */
+  --foreground: 167 37% 10%;          /* #10231F  from html.fog.light  | ink */
+  --card: 120 12% 97%;                /* #F6F8F6  from html.fog.light  | raised surface */
+  --card-foreground: 167 37% 10%;     /* #10231F  from html.fog.light */
+  --popover: 0 0% 100%;               /* #FFFFFF  from html.fog.light  | menus, popovers */
+  --popover-foreground: 167 37% 10%;  /* #10231F  from html.fog.light */
+  --primary: 161 50% 25%;             /* #20604B  from html.fog.light  | pine: links, default buttons, focus */
+  --primary-foreground: 146 41% 97%;  /* #F4FAF7  from html.fog.light */
+  --secondary: 144 12% 88%;           /* #DDE4E0  from html.fog.light  | quiet fill */
+  --secondary-foreground: 167 30% 16%;/* #1D3530  from html.fog.light */
+  --muted: 140 10% 89%;               /* #E0E6E2  from html.fog.light  | chips, skeletons, +N tiles */
+  --muted-foreground: 162 12% 34%;    /* #4C615B  from html.fog.light  | secondary text, icons */
+  --accent: 150 23% 88%;              /* #D9E7E0  from html.fog.light  | hover fill */
+  --accent-foreground: 161 50% 22%;   /* #1C5442  from html.fog.light */
+  --destructive: 0 60% 50%;           /* #CC3333  from :root  | errors (inherited, not re-tuned for Fog Hour) */
+  --destructive-foreground: 0 0% 100%;/* #FFFFFF  from :root */
+  --border: 143 10% 84%;              /* #D2DAD5  from html.fog.light  | hairlines */
+  --input: 143 10% 84%;               /* #D2DAD5  from html.fog.light  | field borders */
+  --ring: 161 50% 25%;                /* #20604B  from html.fog.light  | focus ring */
+  --sun: 42 89% 53%;                  /* #F2B21C  from :root (fog block)  | dã quỳ yellow: the ONE primary action per screen */
+  --sun-foreground: 45 100% 7%;       /* #241B00  from :root (fog block)  | text on sun */
+  --chart-1: 161 50% 30%;             /* #26735B  from html.fog.light */
+  --chart-2: 42 80% 52%;              /* #E7AC23  from html.fog.light */
+  --chart-3: 231 58% 58%;             /* #5668D2  from html.fog.light */
+  --chart-4: 25 55% 45%;              /* #B26834  from :root */
+  --chart-5: 280 25% 55%;             /* #9670A9  from :root */
+  --dalat-pine: 161 50% 25%;          /* #20604B  from html.fog.light */
+  --dalat-pine-light: 150 23% 88%;    /* #D9E7E0  from html.fog.light */
+  --dalat-gold: 42 89% 53%;           /* #F2B21C  from html.fog.light */
+  --dalat-gold-light: 44 80% 90%;     /* #FAEFD1  from html.fog.light */
+  --dalat-coffee: 25 55% 35%;         /* #8A5128  from :root */
+  --dalat-coffee-light: 30 40% 90%;   /* #F0E6DB  from :root */
+  --dalat-hydrangea: 231 58% 58%;     /* #5668D2  from html.fog.light */
+  --dalat-hydrangea-light: 230 71% 93%;/* #E0E5FA  from html.fog.light */
+  --dalat-mist: 260 20% 65%;          /* #A094B8  from :root */
+  --dalat-mist-light: 260 15% 95%;    /* #F2F0F4  from :root */
+
+  /* The same values resolved to hex, for tools that cannot take an HSL triple. */
+  --color-background: #EBEFEC;
+  --color-foreground: #10231F;
+  --color-card: #F6F8F6;
+  --color-card-foreground: #10231F;
+  --color-popover: #FFFFFF;
+  --color-popover-foreground: #10231F;
+  --color-primary: #20604B;
+  --color-primary-foreground: #F4FAF7;
+  --color-secondary: #DDE4E0;
+  --color-secondary-foreground: #1D3530;
+  --color-muted: #E0E6E2;
+  --color-muted-foreground: #4C615B;
+  --color-accent: #D9E7E0;
+  --color-accent-foreground: #1C5442;
+  --color-destructive: #CC3333;
+  --color-destructive-foreground: #FFFFFF;
+  --color-border: #D2DAD5;
+  --color-input: #D2DAD5;
+  --color-ring: #20604B;
+  --color-sun: #F2B21C;
+  --color-sun-foreground: #241B00;
+  --color-chart-1: #26735B;
+  --color-chart-2: #E7AC23;
+  --color-chart-3: #5668D2;
+  --color-chart-4: #B26834;
+  --color-chart-5: #9670A9;
+  --color-dalat-pine: #20604B;
+  --color-dalat-pine-light: #D9E7E0;
+  --color-dalat-gold: #F2B21C;
+  --color-dalat-gold-light: #FAEFD1;
+  --color-dalat-coffee: #8A5128;
+  --color-dalat-coffee-light: #F0E6DB;
+  --color-dalat-hydrangea: #5668D2;
+  --color-dalat-hydrangea-light: #E0E5FA;
+  --color-dalat-mist: #A094B8;
+  --color-dalat-mist-light: #F2F0F4;
+
+  --fog-shadow: 0 1px 1px rgb(16 35 31 / 0.05), 0 4px 10px -2px rgb(16 35 31 / 0.08),
+    0 22px 44px -18px rgb(16 35 31 / 0.28);
+  --fog-glow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 10px 26px -10px hsl(var(--sun) / 0.8);
+}
+
+/* --------------------------------------------------------------------------
+ * 4. Base element rules
+ *    What globals.css + Tailwind's base layer give every page.
+ * -------------------------------------------------------------------------- */
+[data-theme="dark"],
+[data-theme="light"] {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: var(--font-body);   /* system stack: zero webfont bytes for body copy */
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeSpeed;   /* headings switch back to optimizeLegibility below */
+}
+
+/* `* { @apply border-border }`: any border with no colour of its own is a hairline.
+ * :where() keeps this at zero specificity, like the app's bare `*` rule. */
+:where([data-theme]) *,
+:where([data-theme]) *::before,
+:where([data-theme]) *::after {
+  box-sizing: border-box;
+  border-color: hsl(var(--border));
+}
+
+/* Display face for headlines only; body stays on the system stack.
+ * App selector: html.fog h1, html.fog h2, html.fog h3, html.fog [data-fog-wordmark]
+ * (specificity 0,1,2). That beats any single utility class, so on a real h1/h2/h3
+ * `tracking-tight` and `tracking-[-0.04em]` do nothing: the tracking is -0.02em.
+ * Tailwind's preflight also resets headings to font-size/weight: inherit, so a
+ * heading with no size or weight class is 16px / 400. */
+[data-theme] :is(h1, h2, h3),
+[data-theme] [data-fog-wordmark] {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  text-rendering: optimizeLegibility;
+}
+
+/* Header: wordmark only ("ĐàLạt.app"), theme choice lives in Settings */
+[data-theme] [data-fog-wordmark] {
+  font-size: 1.25rem;       /* 20px */
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+/* --------------------------------------------------------------------------
+ * 5. .fog-* utilities
+ *    Copied from the @layer components block of globals.css (lines 706-804).
+ *    They never had the html.fog prefix; only the tokens they read did.
+ * -------------------------------------------------------------------------- */
+
+/* Small caps label: timetable headers, chips, tabs. 11px / 600 / +0.1em. */
+.fog-cap {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Square corner today; a concave "ticket scoop" where the browser can draw it. */
+.fog-scoop,
+.fog-scoop-lg {
+  border-radius: 0.1875rem;
+}
+
+.fog-shadow {
+  box-shadow: var(--fog-shadow);
+}
+
+/* 26px tall label chip. 10.5px / 700 / +0.09em, 2px corners. Not a tap target. */
+.fog-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 1.625rem;
+  padding: 0 0.5625rem;
+  border-radius: 2px;
+  font-size: 0.65625rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Chip on a photo */
+.fog-chip-glass {
+  background: rgb(6 16 14 / 0.55);
+  color: #fff;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+
+/* LIVE chip; the app pairs it with a 6px pulsing dot (animate-pulse) */
+.fog-chip-live {
+  background: hsl(358 71% 56%);
+  color: #fff;
+  box-shadow: 0 0 22px -2px hsl(358 71% 56%);
+}
+
+/* The one primary action: dã quỳ yellow with a lamp glow.
+ * 48px tall, 12.5px / 700 / +0.11em. It has no radius of its own: the app
+ * always writes class="fog-cta fog-scoop". */
+.fog-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1.5rem;
+  background: hsl(var(--sun));
+  color: hsl(var(--sun-foreground));
+  font-size: 0.78125rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: var(--fog-glow);
+  transition: transform 150ms ease, box-shadow 250ms ease;
+}
+
+/* The CTA is a <span> inside a card-sized link carrying class="group" */
+.group:hover .fog-cta {
+  transform: translateY(-1px);
+}
+
+.group:active .fog-cta {
+  transform: translateY(1px) scale(0.98);
+}
+
+/* Photo scrim with a fine static grain, like a mounted print */
+.fog-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--fog-grain),
+    linear-gradient(
+      180deg,
+      rgb(6 16 14 / 0.5) 0%,
+      rgb(6 16 14 / 0) 26%,
+      rgb(6 16 14 / 0.2) 52%,
+      rgb(6 16 14 / 0.94) 100%
+    );
+}
+
+/* Inset hairline frame on photos */
+.fog-frame-line {
+  position: absolute;
+  inset: 8px;
+  z-index: 3;
+  pointer-events: none;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 1px;
+}
+
+/* Ticket scoop where the browser can draw it (Chromium 139+); everything else,
+ * Safari and every iOS in-app browser included, keeps the crisp 3px corner. */
+@supports (corner-shape: scoop) {
+  .fog-scoop {
+    border-radius: 9px;
+    corner-shape: scoop;
+  }
+  .fog-scoop-lg {
+    border-radius: 18px;
+    corner-shape: scoop;
+  }
+  .fog-frame-line {
+    border-radius: 11px;
+    corner-shape: scoop;
+  }
+}
+
+/* The featured photo sinks behind its frame as the page scrolls.
+ * Compositor-only (transform), and off entirely under reduced motion. */
+@keyframes fog-drift {
+  to {
+    transform: scale(1.12) translateY(4%);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .fog-drift {
+      animation: fog-drift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 700px;
+    }
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 6. Shared-control rules
+ *    In globals.css these are written `html.fog <selector>` (lines 642-704) and
+ *    restyle stock shadcn/Tailwind markup. Here the html.fog prefix is replaced
+ *    by [data-theme] so the cascade behaves the same way inside a mockup.
+ * -------------------------------------------------------------------------- */
+
+/* Tabs and view switches read as a timetable board */
+[data-theme] [role="tablist"] {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  border: 1px solid hsl(var(--foreground));
+  border-radius: var(--radius);
+}
+[data-theme] [role="tablist"] > [role="tab"] {
+  align-self: stretch;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+[data-theme] [role="tablist"] > [role="tab"] + [role="tab"] {
+  border-left: 1px solid hsl(var(--border));
+}
+[data-theme] [role="tablist"] > [role="tab"][aria-selected="true"] {
+  background: hsl(var(--foreground));
+  color: hsl(var(--background));
+}
+
+/* Section navigation under the header: ruled timetable tabs */
+[data-theme] [data-fog-sections] :is(a, button) {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+[data-theme] [data-fog-sections] a[aria-current="page"] {
+  border-color: hsl(var(--foreground));
+}
+
+/* The one primary action on an event: dã quỳ yellow with a lamp glow.
+ * In the app this class sits on a shadcn <Button> that also carries
+ * `min-h-12 w-full text-base`; see .dl-btn--sun in section 8 for the whole thing.
+ * Known defect carried over faithfully: this box-shadow outranks Tailwind's
+ * focus ring (which is also a box-shadow), so the button shows no keyboard
+ * focus indicator. Give a new design an outline-based focus style instead. */
+[data-theme] .event-join-action {
+  background: hsl(var(--sun));
+  color: hsl(var(--sun-foreground));
+  box-shadow: var(--fog-glow);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+[data-theme] .event-join-action:hover {
+  background: hsl(var(--sun) / 0.92);
+}
+
+/* The card that holds date, counts and the join button (globals.css:1176).
+ * "Event joining: restrained light, clear hierarchy, no moving decoration." */
+.event-join-card {
+  border-color: hsl(var(--primary) / 0.16);
+  background: linear-gradient(135deg, hsl(var(--primary) / 0.055), transparent 65%),
+    hsl(var(--card));
+  box-shadow: 0 8px 32px -20px hsl(var(--primary) / 0.3);
+}
+
+/* Interactive pills and round icon buttons become timetable cells too.
+ * Avatars, dots and form toggles keep their circle. */
+[data-theme] :is(a, button, [role="button"]).rounded-full:not([role="switch"], [role="radio"], [role="checkbox"]) {
+  border-radius: var(--radius);
+}
+
+/* Small chips and filters read as timetable labels.
+ * Side effect to know about: attendee name chips use `rounded-pill text-sm`,
+ * so people's names render in capitals ("the owner's account"). */
+[data-theme] .rounded-pill:is(.text-xs, .text-sm, [class*="text-[1"]) {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* --------------------------------------------------------------------------
+ * 7. Helpers with the same names as the app's Tailwind classes
+ * -------------------------------------------------------------------------- */
+
+/* Radius scale as tailwind.config.ts resolves it under Fog Hour */
+.rounded-sm   { border-radius: var(--fog-radius-sm); }   /* 2px */
+.rounded      { border-radius: var(--fog-radius); }      /* 3px */
+.rounded-md   { border-radius: var(--fog-radius); }      /* 3px */
+.rounded-lg   { border-radius: var(--radius); }          /* 3px */
+.rounded-xl   { border-radius: var(--fog-radius-xl); }   /* 4px */
+.rounded-2xl  { border-radius: var(--fog-radius-2xl); }  /* 6px */
+.rounded-3xl  { border-radius: var(--fog-radius-3xl); }  /* 8px */
+.rounded-pill { border-radius: var(--fog-radius); }      /* 3px: a text chip or filter */
+.rounded-full { border-radius: 9999px; }                 /* avatars, dots, spinners */
+
+.shadow-sm  { box-shadow: var(--shadow-sm); }
+.shadow     { box-shadow: var(--shadow); }
+.shadow-md  { box-shadow: var(--shadow-md); }
+.shadow-lg  { box-shadow: var(--shadow-lg); }
+.shadow-2xl { box-shadow: var(--shadow-2xl); }
+
+/* Tailwind's pulse, used by the LIVE dot and by skeletons */
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+.animate-pulse {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* The app only switches off its own named animations under reduced motion
+ * (hero, cinema, fog-drift, the WebGL fog). Pulse, press scaling and sheet
+ * slides keep running. A new design should do better; this guard is offered
+ * for mockups and is NOT in globals.css. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse {
+    animation: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 8. dl-* component recipes
+ *    NOT classes in the repo. Each one is the Tailwind class list of a real
+ *    component, flattened and resolved under Fog Hour, so a mockup without
+ *    Tailwind can reproduce today's controls exactly. Source file in each note.
+ * -------------------------------------------------------------------------- */
+
+/* --- Type roles used on the event page --- */
+.dl-event-title {            /* h1: text-3xl sm:text-4xl font-bold leading-tight mb-3 */
+  font-family: var(--font-display);
+  font-size: 1.875rem;       /* 30px */
+  line-height: 1.25;         /* 37.5px */
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.75rem;
+}
+@media (min-width: 640px) {
+  .dl-event-title {
+    font-size: 2.25rem;      /* 36px, line-height 45px */
+  }
+}
+.dl-section-title {          /* h2 in Comments: text-lg font-semibold */
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.dl-card-title {             /* h3 "Who's going (11)": font-semibold, 16px inherited */
+  font-family: var(--font-display);
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.dl-body {                   /* description: 16/24, muted ink */
+  font-size: 1rem;
+  line-height: 1.5rem;
+  color: hsl(var(--muted-foreground));
+  white-space: pre-wrap;
+}
+.dl-strong {                 /* venue name, date line, organizer name: font-medium */
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 500;
+}
+.dl-meta {                   /* text-sm text-muted-foreground: times, addresses, labels */
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: hsl(var(--muted-foreground));
+}
+.dl-caption {                /* text-xs text-muted-foreground: credits, divider labels */
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--muted-foreground));
+}
+
+/* --- Button (components/ui/button.tsx) --- */
+.dl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.25rem;                       /* h-9 = 36px. Below the 44px minimum. */
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: var(--fog-radius);      /* rounded-md = 3px */
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  box-shadow: var(--shadow);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.dl-btn:hover { background: hsl(var(--primary) / 0.9); }
+.dl-btn:active { transform: scale(0.97); opacity: 0.9; }
+.dl-btn:focus-visible { outline: none; box-shadow: 0 0 0 1px hsl(var(--ring)); }
+.dl-btn:disabled,
+.dl-btn[aria-disabled="true"] { pointer-events: none; opacity: 0.5; }
+.dl-btn svg { width: 1rem; height: 1rem; flex-shrink: 0; pointer-events: none; }
+
+.dl-btn--outline {                       /* "Sign in", "Add to calendar", "Cancel RSVP" */
+  border: 1px solid hsl(var(--input));
+  background: hsl(var(--background));
+  color: inherit;
+  box-shadow: var(--shadow-sm);
+}
+.dl-btn--outline:hover { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
+.dl-btn--secondary {
+  background: hsl(var(--secondary));
+  color: hsl(var(--secondary-foreground));
+  box-shadow: var(--shadow-sm);
+}
+.dl-btn--secondary:hover { background: hsl(var(--secondary) / 0.8); }
+.dl-btn--ghost { background: transparent; color: inherit; box-shadow: none; }
+.dl-btn--ghost:hover { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
+.dl-btn--link {
+  background: transparent;
+  color: hsl(var(--primary));
+  box-shadow: none;
+  text-underline-offset: 4px;
+}
+.dl-btn--link:hover { background: transparent; text-decoration: underline; }
+.dl-btn--destructive {
+  background: hsl(var(--destructive));
+  color: hsl(var(--destructive-foreground));
+  box-shadow: var(--shadow-sm);
+}
+.dl-btn--destructive:hover { background: hsl(var(--destructive) / 0.9); }
+
+.dl-btn--sm { height: 2rem; padding: 0 0.75rem; font-size: 0.75rem; line-height: 1rem; }  /* 32px */
+.dl-btn--lg { height: 2.5rem; padding: 0 2rem; }                                          /* 40px */
+.dl-btn--icon { width: 2.25rem; height: 2.25rem; padding: 0; }                            /* 36px */
+.dl-btn--tap { min-height: 2.75rem; }    /* the `min-h-11` the app adds by hand where it remembers */
+.dl-btn--block { width: 100%; }
+
+/* The sun button exactly as the event page renders "SIGN IN TO JOIN":
+ * <Button className="event-join-action min-h-12 w-full text-base">
+ * (components/events/rsvp-button.tsx:517). 48px tall, full width. */
+.dl-btn--sun {
+  width: 100%;
+  height: auto;
+  min-height: 3rem;
+  background: hsl(var(--sun));
+  color: hsl(var(--sun-foreground));
+  box-shadow: var(--fog-glow);
+  font-size: 0.8125rem;                  /* 13px */
+  line-height: 1.5rem;                   /* left over from text-base */
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+.dl-btn--sun:hover { background: hsl(var(--sun) / 0.92); }
+.dl-btn--sun:focus-visible {             /* improvement over production, see section 6 */
+  outline: 2px solid hsl(var(--foreground));
+  outline-offset: 2px;
+  box-shadow: var(--fog-glow);
+}
+
+/* --- Card (components/ui/card.tsx): rounded-xl border bg-card shadow --- */
+.dl-card {
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--fog-radius-xl);   /* 4px */
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  box-shadow: var(--shadow);
+}
+.dl-card__body { padding: 1rem; }        /* every card on the event page uses p-4 */
+.dl-card__header { padding: 1.5rem 1.5rem 0.75rem; }   /* CardHeader + pb-3 (More at venue) */
+.dl-card__title {                        /* CardTitle is a <div>: system font, not Bricolage */
+  font-size: 1rem;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.dl-card--join {                         /* + .event-join-card */
+  border-color: hsl(var(--primary) / 0.16);
+  background: linear-gradient(135deg, hsl(var(--primary) / 0.055), transparent 65%),
+    hsl(var(--card));
+  box-shadow: 0 8px 32px -20px hsl(var(--primary) / 0.3);
+}
+
+/* --- Tappable row card: the venue/address block (components/events/event-location.tsx) --- */
+.dl-row-link {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.75rem;
+  border: 1px solid hsl(var(--border) / 0.6);
+  border-radius: var(--fog-radius-xl);
+  background: hsl(var(--card) / 0.5);
+  color: inherit;
+  text-decoration: none;
+  transition: color 150ms, background-color 150ms, border-color 150ms;
+}
+.dl-row-link:hover { border-color: hsl(var(--primary) / 0.3); background: hsl(var(--primary) / 0.05); }
+.dl-row-link:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--ring)); }
+
+/* --- Outline link chip: contact links, game chips (min-h-11 rounded-lg border px-3) --- */
+.dl-link-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  color: hsl(var(--primary));
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.dl-link-chip:hover { background: hsl(var(--muted)); }
+
+/* --- Tag chip (components/events/clickable-tag-list.tsx). 38px tall in practice. --- */
+.dl-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid hsl(var(--border) / 0.5);
+  border-radius: var(--radius);
+  color: hsl(var(--muted-foreground));
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-decoration: none;
+  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.dl-tag:hover { color: hsl(var(--foreground)); background: hsl(var(--muted) / 0.5); }
+.dl-tag:active { transform: scale(0.95); }
+.dl-tag svg { width: 1rem; height: 1rem; }
+
+/* --- Attendee chip (components/events/attendee-list.tsx). 32px tall in practice. --- */
+.dl-attendee {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--fog-radius);      /* rounded-pill */
+  background: hsl(var(--muted));
+  color: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  letter-spacing: 0.06em;                /* from the .rounded-pill.text-sm rule */
+  text-transform: uppercase;             /* ditto: names are capitalised today */
+  text-decoration: none;
+  transition: color 150ms, background-color 150ms, border-color 150ms;
+}
+.dl-attendee:hover { background: hsl(var(--muted) / 0.8); }
+.dl-attendee__name { max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-attendee--followed {                 /* someone the viewer follows */
+  background: hsl(var(--primary) / 0.1);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.3);
+}
+.dl-attendee--soft {                     /* waitlist and "interested" */
+  background: transparent;
+  border: 1px dashed hsl(var(--muted-foreground) / 0.4);
+  color: hsl(var(--muted-foreground));
+}
+
+/* --- Avatar (components/ui/avatar.tsx, user-avatar.tsx). Always a circle. --- */
+.dl-avatar {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;                        /* md = 40px */
+  overflow: hidden;
+  border-radius: 9999px;
+  background: hsl(var(--primary) / 0.2); /* fallback: up to two initials, or a User icon at 50% */
+}
+.dl-avatar > img { width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover; }
+.dl-avatar--xs { width: 1.25rem; height: 1.25rem; }   /* 20px: attendee chips */
+.dl-avatar--sm { width: 2rem; height: 2rem; }         /* 32px */
+.dl-avatar--lg { width: 3rem; height: 3rem; }         /* 48px */
+.dl-avatar--xl { width: 6rem; height: 6rem; }         /* 96px: profile header */
+.dl-avatar--ring { box-shadow: 0 0 0 2px hsl(var(--background)); }   /* stacked faces: ring-2 ring-background, -space-x-2 */
+
+/* --- Badge (components/ui/badge.tsx) --- */
+.dl-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid transparent;
+  border-radius: var(--fog-radius);
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+}
+.dl-badge--secondary { background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); }
+.dl-badge--outline { background: transparent; border-color: hsl(var(--border)); color: hsl(var(--foreground)); }
+
+/* --- Overlay chip on an event-card photo (px-2 py-0.5 text-xs font-medium rounded-pill) --- */
+.dl-photo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--fog-radius);
+  background: rgb(0 0 0 / 0.6);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* --- Tabs (components/ui/tabs.tsx); section 6 supplies the timetable look --- */
+.dl-tabs { display: inline-flex; align-items: center; justify-content: center; height: 2.25rem; }
+.dl-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* --- Home time board cell (components/home/v3/fog-time-board.tsx) --- */
+.dl-timeboard {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  overflow: hidden;
+  border: 1px solid hsl(var(--foreground));
+  border-radius: 0.1875rem;
+}
+.dl-timeboard > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1rem;
+  border-left: 1px solid hsl(var(--border));
+  color: hsl(var(--muted-foreground));
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.25;
+  text-align: center;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: color 150ms, background-color 150ms;
+}
+.dl-timeboard > a:first-child { border-left: 0; }
+.dl-timeboard > a:hover,
+.dl-timeboard > a:active { background: hsl(var(--foreground)); color: hsl(var(--background)); }
+
+/* --- Site header (components/site-header.tsx) ---
+ * Sticky everywhere EXCEPT event pages, where event-page.css makes all
+ * floating chrome position: static so nothing covers the event. */
+.dl-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  width: 100%;
+  border-bottom: 1px solid hsl(var(--border) / 0.4);
+  background: hsl(var(--background) / 0.8);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.dl-header--static { position: static; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.dl-header__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 3.5rem;                        /* 56px */
+  padding: 0 1rem;
+}
+.dl-header__rail {                       /* <div data-fog-sections> */
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  padding: 0 0.5rem;
+  border-top: 1px solid hsl(var(--border) / 0.4);
+}
+.dl-header__rail > a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;                   /* 44px */
+  padding: 0 0.5rem;
+  border-bottom: 2px solid transparent;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.dl-header__rail > a[aria-current="page"] { color: hsl(var(--foreground)); border-color: hsl(var(--foreground)); }
+.dl-icon-btn {                           /* header search (40px) / create (44px) */
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: var(--fog-radius);
+  background: none;
+  color: hsl(var(--muted-foreground));
+  cursor: pointer;
+}
+.dl-icon-btn:hover { color: hsl(var(--foreground)); }
+.dl-icon-btn svg { width: 1.25rem; height: 1.25rem; }
+
+/* --- Breadcrumbs (components/navigation/breadcrumbs.tsx) --- */
+.dl-crumbs {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.dl-crumbs [aria-current="page"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: hsl(var(--foreground));
+  font-weight: 500;
+}
+
+/* --- Mobile bottom nav (components/navigation/mobile-bottom-nav.tsx) ---
+ * Fixed to the viewport bottom below 1024px; in-flow at the end of event pages.
+ * "Deliberately no backdrop blur or transform": either makes iOS re-composite
+ * the bar while the address bar collapses. Height is fixed, never vh. */
+.dl-bottom-nav {
+  border-top: 1px solid hsl(var(--border) / 0.6);
+  background: hsl(var(--background));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.dl-bottom-nav__row {
+  display: flex;
+  align-items: stretch;
+  height: 4rem;                          /* 64px */
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 0 0.5rem;
+}
+.dl-bottom-nav__tab {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.6875rem;                  /* .fog-cap */
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.25;
+  text-align: center;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.dl-bottom-nav__tab[aria-current="page"] { color: hsl(var(--foreground)); }
+.dl-bottom-nav__tab svg { width: 1.25rem; height: 1.25rem; }
+.dl-bottom-nav__tab[aria-current="page"] svg { stroke-width: 2.5; }
+.dl-bottom-nav__tab:active { transform: scale(0.95); }
+
+/* --- Input and comment box (components/ui/input.tsx) --- */
+.dl-input {
+  display: flex;
+  width: 100%;
+  height: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid hsl(var(--input));
+  border-radius: var(--fog-radius);
+  background: transparent;
+  color: inherit;
+  box-shadow: var(--shadow-sm);
+  font: inherit;
+  font-size: 1rem;                       /* 16px on phones so iOS does not zoom; 14px from 768px */
+}
+.dl-input::placeholder { color: hsl(var(--muted-foreground)); }
+.dl-input:focus-visible { outline: none; box-shadow: 0 0 0 1px hsl(var(--ring)); }
+
+/* --- Bottom sheet (components/ui/sheet.tsx, side="bottom") --- */
+.dl-sheet-overlay { position: absolute; inset: 0; z-index: 50; background: rgb(0 0 0 / 0.8); }
+.dl-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  padding: 1.5rem;
+  border-top: 1px solid hsl(var(--border));
+  background: hsl(var(--background));
+  box-shadow: var(--shadow-lg);
+  /* The RSVP questionnaire adds rounded-t-2xl (6px), h-[90vh] and p-0 */
+}
+
+/* --- Skeleton --- */
+.dl-skeleton {
+  border-radius: var(--fog-radius);
+  background: hsl(var(--muted));
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* --- Rule with a centred label ("Interested (1)") --- */
+.dl-rule {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.dl-rule::before,
+.dl-rule::after { content: ""; flex: 1; height: 1px; background: hsl(var(--border)); }
