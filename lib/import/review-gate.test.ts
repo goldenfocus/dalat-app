@@ -22,6 +22,8 @@ import {
   isScheduleLine,
   isSectionHeaderLine,
   isUrlOrCtaTitle,
+  implausibleSingleNightDuration,
+  hasMultiDayEvidence,
   personalPhotoHeroWaiver,
   readReviewOverrides,
   type ReviewEventSnapshot,
@@ -930,5 +932,52 @@ describe("CTA urgency titles", () => {
     expect(
       isUrlOrCtaTitle("Free Community Art Workshop — Paint with Artist Hà Minh"),
     ).toBe(false);
+  });
+});
+
+
+describe("implausible single-night duration", () => {
+  it("flags a 17-hour overnight end (1am stored as 1pm)", () => {
+    const ev = event({
+      source_platform: "whatsapp",
+      title: "D.L.T. × Phonolith",
+      starts_at: "2026-12-05T13:00:00.000Z", // 20:00 ICT
+      ends_at: "2026-12-06T06:00:00.000Z", // 13:00 ICT — 17h
+      source_metadata: {
+        time_inferred: false,
+        source_text_evidence: "DECEMBER 5\n20:00 – 01:00\n📍 CÙ RÚ",
+      },
+    });
+    const reasons = evaluateDraftQuality(ev, qualityOptions());
+    expect(reasons.map((r) => r.code)).toContain("implausible_duration");
+    expect(implausibleSingleNightDuration(ev)).toBe(true);
+  });
+
+  it("does not flag a correct 20:00–01:00 range", () => {
+    const ev = event({
+      source_platform: "whatsapp",
+      title: "D.L.T. × Phonolith",
+      starts_at: "2026-12-05T13:00:00.000Z",
+      ends_at: "2026-12-05T18:00:00.000Z", // 01:00 ICT Dec 6, 5h
+      source_metadata: {
+        time_inferred: false,
+        source_text_evidence: "DECEMBER 5\n20:00 – 01:00\n📍 CÙ RÚ",
+      },
+    });
+    expect(implausibleSingleNightDuration(ev)).toBe(false);
+    expect(
+      evaluateDraftQuality(ev, qualityOptions()).map((r) => r.code),
+    ).not.toContain("implausible_duration");
+  });
+
+  it("does not flag a multi-day festival with date-span evidence", () => {
+    const ev = event({
+      title: "Flower Festival",
+      starts_at: "2026-12-19T13:00:00.000Z",
+      ends_at: "2026-12-21T15:00:00.000Z",
+      description: "Official programme 19–21 December 2026 in Đà Lạt.",
+    });
+    expect(hasMultiDayEvidence(ev.description ?? "")).toBe(true);
+    expect(implausibleSingleNightDuration(ev)).toBe(false);
   });
 });

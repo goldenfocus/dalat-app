@@ -11,16 +11,17 @@ import (
 
 // clockHit is one clock time (and optional range end) found in text.
 type clockHit struct {
-	pos          int
-	hour, minute int
-	hasEnd       bool
-	endHour      int
-	endMinute    int
-	rank         int  // -1 labeled Time:/When: line, 0 main act, 1 neutral, 2 bar/promo
-	ambiguous    bool // 8-11 without am/pm and no morning/evening hint
-	meridian     bool // am/pm (or an evening/morning word) was written next to the clock
-	paddedHour   bool // "07:30" is already 24-hour; do not shift to 19:30
-	hostArrival  bool // "I will be there from 09:30", setup, host doors — not the invite time
+	pos           int
+	hour, minute  int
+	hasEnd        bool
+	endHour       int
+	endMinute     int
+	rank          int  // -1 labeled Time:/When: line, 0 main act, 1 neutral, 2 bar/promo
+	ambiguous     bool // 8-11 without am/pm and no morning/evening hint
+	meridian      bool // am/pm (or an evening/morning word) was written next to the clock
+	paddedHour    bool // "07:30" is already 24-hour; do not shift to 19:30
+	paddedEndHour bool // "20:00–01:00": the end is 24-hour 01:00, not 13:00
+	hostArrival   bool // "I will be there from 09:30", setup, host doors — not the invite time
 }
 
 const clockPart = `(\d{1,2})(?:(:)([0-5]\d)|([hH])([0-5]\d)?)?\s*(am\b|pm\b|a\.m\.|p\.m\.)?`
@@ -142,7 +143,7 @@ func findClock(text string) (clockHit, bool) {
 		if sh > 23 || eh > 23 {
 			continue
 		}
-		hits = append(hits, clockHit{pos: m[0], hour: sh, minute: sm, hasEnd: true, endHour: eh, endMinute: em, meridian: startMer != "" || endMer != "", paddedHour: hourTokenPadded(g(1))})
+		hits = append(hits, clockHit{pos: m[0], hour: sh, minute: sm, hasEnd: true, endHour: eh, endMinute: em, meridian: startMer != "" || endMer != "", paddedHour: hourTokenPadded(g(1)), paddedEndHour: hourTokenPadded(g(7))})
 	}
 	for _, m := range clockColonRe.FindAllStringSubmatchIndex(text, -1) {
 		if dateSeparatorBefore(text, m[0]) {
@@ -289,7 +290,11 @@ var timeLabelLineRe = regexp.MustCompile(`(?i)^(?:time|times|when|schedule|hours
 
 // applyBareClock defaults a 1-7 hour with no am/pm to the afternoon (14:00
 // for "2:00") and flags 8-11 without am/pm as ambiguous unless the line
-// itself says morning or evening.
+// itself says morning or evening. An end clock in a range is different:
+// if shifting it to PM still leaves it earlier than or equal to the start
+// ("20:00–01:00", "22:00–4:00"), keep the stated hour; extractSchedule will
+// roll that end to the next day. Do not treat 01:00 as 13:00 just because
+// 1–7 usually means PM.
 func applyBareClock(c *clockHit, line string) {
 	if c.meridian {
 		return
@@ -320,10 +325,15 @@ func applyBareClock(c *clockHit, line string) {
 	}
 	c.hour, c.ambiguous = h, amb
 	if c.hasEnd {
-		eh, eamb, eok := shift(c.endHour, c.paddedHour)
-		if eok {
-			c.endHour = eh
+		stated := c.endHour
+		shifted, eamb, eok := shift(c.endHour, c.paddedEndHour)
+		startMin := c.hour*60 + c.minute
+		if eok && shifted*60+c.endMinute > startMin {
+			c.endHour = shifted
 			c.ambiguous = c.ambiguous || eamb
+		} else {
+			// Overnight (or equal): keep the hour as written (01:00, 4:00).
+			c.endHour = stated
 		}
 	}
 }
@@ -576,6 +586,8 @@ func extractSchedule(sources []string, loc *time.Location, ref time.Time) (time.
 	var end *time.Time
 	if clock != nil && clock.hasEnd {
 		e := time.Date(start.Year(), start.Month(), start.Day(), clock.endHour, clock.endMinute, 0, 0, loc)
+		// Explicit end earlier than or equal to start (20:00–01:00) is the
+		// next morning, at the stated hour — already decided by applyBareClock.
 		if !e.After(start) {
 			e = e.AddDate(0, 0, 1)
 		}

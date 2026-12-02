@@ -272,6 +272,10 @@ function parseFlipDescription(description: string | null): {
 
     if (endHour !== null && endMinute !== null) {
       const endLocal = new Date(year, month, day, endHour, endMinute);
+      // 20:00–01:00 stays 01:00 and rolls to the next calendar day.
+      if (endLocal.getTime() <= startLocal.getTime()) {
+        endLocal.setDate(endLocal.getDate() + 1);
+      }
       const endUtc = new Date(endLocal.getTime() - 7 * 60 * 60 * 1000);
       endDate = endUtc.toISOString();
     }

@@ -36,6 +36,7 @@ export type ReviewReasonCode =
   | "venue_section_header"
   | "ambiguous_time"
   | "personal_photo_hero"
+  | "implausible_duration"
   | "not_a_draft"
   | "not_found";
 
@@ -257,7 +258,51 @@ export function evaluateDraftQuality(
   if (event.source_platform === "whatsapp") {
     reasons.push(...evaluateWhatsAppDraftEvidence(event));
   }
+  if (implausibleSingleNightDuration(event)) {
+    reasons.push({
+      code: "implausible_duration",
+      message:
+        "End is more than 14 hours after start for a single-night event, with no multi-day evidence in the source; the end clock may have been shifted 12 hours",
+    });
+  }
   return reasons;
+}
+
+/** Single-night events longer than this are flagged unless the text shows a multi-day span. */
+export const IMPLAUSIBLE_SINGLE_NIGHT_HOURS = 14;
+
+const MULTI_DAY_EVIDENCE_RE =
+  /\b(multi-?day|two-?day|three-?day|2-?day|3-?day|all weekend|whole weekend|both days|several days|over \d+ days|lasting \d+ days|24-?hours?|all night and day|throughout the weekend|cả tuần|cuối tuần|nhiều ngày|kéo dài|liên tục)\b/i;
+
+/** "5–6 December", "December 5-6", "5/12–6/12", "2026-12-05 to 2026-12-06". */
+const DATE_SPAN_RE =
+  /(?:\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|tháng)\s+\d{1,2}\s*[-–—]\s*\d{1,2}\b|\b\d{1,2}\s*[-–—]\s*\d{1,2}\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|tháng)\b|\b\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?\s*[-–—]\s*\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?\b|\b\d{4}-\d{2}-\d{2}\s*(?:[-–—]|to|until|đến)\s*\d{4}-\d{2}-\d{2}\b)/i;
+
+export function hasMultiDayEvidence(text: string): boolean {
+  const t = text.trim();
+  if (!t) return false;
+  return MULTI_DAY_EVIDENCE_RE.test(t) || DATE_SPAN_RE.test(t);
+}
+
+/** True when ends_at is >14h after starts_at and the source does not describe a multi-day event. */
+export function implausibleSingleNightDuration(
+  event: ReviewEventSnapshot,
+): boolean {
+  if (!event.starts_at || !event.ends_at) return false;
+  const start = Date.parse(event.starts_at);
+  const end = Date.parse(event.ends_at);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return false;
+  if (end - start <= IMPLAUSIBLE_SINGLE_NIGHT_HOURS * 60 * 60 * 1000) {
+    return false;
+  }
+  const meta = event.source_metadata ?? {};
+  const evidence = [
+    event.title ?? "",
+    event.description ?? "",
+    typeof meta.source_text_evidence === "string" ? meta.source_text_evidence : "",
+    typeof meta.readable_text === "string" ? meta.readable_text : "",
+  ].join("\n");
+  return !hasMultiDayEvidence(evidence);
 }
 
 /** WhatsApp drafts must carry real source text and literal times — never invented flyer vision. */

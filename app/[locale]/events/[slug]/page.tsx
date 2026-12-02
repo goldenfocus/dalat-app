@@ -139,6 +139,10 @@ export async function generateMetadata({
       title: "Event not found",
     };
   }
+  if (canonicalSlug !== slug) {
+    const localePrefix = locale === "en" ? "" : `/${locale}`;
+    permanentRedirect(`${localePrefix}/events/${canonicalSlug}`);
+  }
 
   const { data: rows } = await supabase
     .from("events")
@@ -318,8 +322,15 @@ type GetEventResult =
 
 async function getEvent(slug: string): Promise<GetEventResult> {
   const supabase = await createClient();
-
-  const canonicalSlug = await resolveCanonicalEventSlug(supabase, slug);
+  // Resolve aliases with the cookie-less client too: createClient() can miss
+  // previous_slugs for a logged-out request, which used to render a dateless
+  // "Event not found" page on the old slug while generateMetadata still found
+  // the event. Crawler middleware already 308s; browsers must too.
+  const staticClient = createStaticClient();
+  const canonicalSlug = await resolveCanonicalEventSlug(
+    staticClient ?? supabase,
+    slug,
+  );
   if (!canonicalSlug) {
     return { type: "not_found" };
   }
