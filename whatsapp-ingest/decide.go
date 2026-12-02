@@ -398,6 +398,9 @@ func applyLLM(draft *eventDraft, llm extractResult, corpus string, hasImage bool
 	}
 	if llm.EndTime != "" {
 		if end, ok := groundedWhen(firstNonEmpty(llm.EndDate, llm.Date), llm.EndTime, llm.DateEvidence, evidenceCorpus, imageFact, readable, loc); ok {
+			if !draft.StartsAt.IsZero() && !end.After(draft.StartsAt) {
+				end = end.AddDate(0, 0, 1)
+			}
 			draft.EndsAt = &end
 		}
 	}
