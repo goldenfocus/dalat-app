@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import messages from "@/messages/en.json";
+import vietnameseMessages from "@/messages/vi.json";
 import { GuestArrival } from "./guest-arrival";
 import { useRsvpLanguages } from "./use-rsvp-languages";
 
@@ -57,14 +58,49 @@ describe("compact language exchange flow", () => {
   });
 });
 
-function RsvpHarness({ proceed }: { proceed: () => Promise<void> }) {
-  const { beforeRsvp, languageSheet } = useRsvpLanguages("social-house");
+function RsvpHarness({ proceed, slug = "social-house" }: { proceed: () => Promise<void>; slug?: string }) {
+  const { beforeRsvp, languageSheet } = useRsvpLanguages(slug);
   return <><button onClick={() => void beforeRsvp(proceed)}>RSVP</button>{languageSheet}</>;
 }
 
 const richPreferences = { speaks: [{ language: "en", level: "native" }], learning: { language: "vi", level: "new" } };
 
 describe("RSVP language capture", () => {
+  it("shows a spoken-language prompt in Vietnamese and reuses the saved choices at another event", async () => {
+    let saved: unknown = null;
+    const fetcher = vi.fn(async (_url: string, options?: RequestInit) => {
+      if (options?.method === "PUT") saved = JSON.parse(String(options.body));
+      return json({ preferences: saved });
+    });
+    vi.stubGlobal("fetch", fetcher);
+    const confirm = vi.fn().mockResolvedValue(undefined);
+    const renderEvent = (slug: string, proceed: () => Promise<void>) =>
+      render(<NextIntlClientProvider locale="vi" messages={vietnameseMessages}>
+        <RsvpHarness slug={slug} proceed={proceed} />
+      </NextIntlClientProvider>);
+
+    const first = renderEvent("ganeya", confirm);
+    fireEvent.click(screen.getByText("RSVP"));
+    const chooseSpoken = await screen.findByRole("button", { name: vietnameseMessages.arrival.languageSetup.chooseSpoken });
+    expect(chooseSpoken).toHaveTextContent(vietnameseMessages.arrival.languageSetup.chooseSpoken);
+    expect(screen.getByRole("button", { name: "Tiếng Anh" })).toBeVisible();
+    const confirmButton = screen.getByRole("button", { name: vietnameseMessages.arrival.confirmRsvp });
+    expect(confirmButton).toBeDisabled();
+    fireEvent.click(chooseSpoken);
+    fireEvent.click(screen.getByRole("button", { name: "Tiếng Việt" }));
+    fireEvent.click(confirmButton);
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    expect(saved).toEqual({ speaks: [{ language: "vi", level: "native" }], learning: { language: "en", level: "new" } });
+
+    first.unmount();
+    const confirmNext = vi.fn().mockResolvedValue(undefined);
+    renderEvent("next-language-exchange", confirmNext);
+    fireEvent.click(screen.getByText("RSVP"));
+    await waitFor(() => expect(confirmNext).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(fetcher.mock.calls.filter(([, options]) => options?.method === "PUT")).toHaveLength(1);
+  });
+
   it("saves rich preferences before RSVP and preserves answers on a failed save", async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(json({ preferences: null })).mockResolvedValueOnce(json({}, false)).mockResolvedValueOnce(json({ preferences: richPreferences }));
     vi.stubGlobal("fetch", fetcher);

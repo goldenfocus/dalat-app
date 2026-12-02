@@ -5,7 +5,7 @@ import { FloatingRsvpBar } from './floating-rsvp-bar';
 vi.mock('@/components/arrival/event-drink-action', () => ({ EventDrinkAction: () => null }));
 
 const { startSignupIntent, rpc, router } = vi.hoisted(() => ({ startSignupIntent: vi.fn().mockResolvedValue(undefined), rpc: vi.fn(), router: { refresh: vi.fn() } }));
-vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
+vi.mock('next-intl', () => ({ useLocale: () => 'en', useTranslations: () => (key: string) => key }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 vi.mock('@/lib/auth/start-intent', () => ({ startSignupIntent }));
 vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({ rpc }) }));

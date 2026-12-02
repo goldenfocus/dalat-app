@@ -44,6 +44,25 @@ export interface ReviewReason {
   message: string;
 }
 
+/** Gate codes a reviewer may waive with review_overrides. */
+export const OVERRIDABLE_REVIEW_CODES = ["personal_photo_hero"] as const;
+export type OverridableReviewCode = (typeof OVERRIDABLE_REVIEW_CODES)[number];
+
+export interface ReviewOverride {
+  code: OverridableReviewCode;
+  reason: string;
+  at?: string;
+}
+
+export interface ReviewWaiver {
+  code: ReviewReasonCode;
+  via: "hero_kind" | "review_override";
+  reason: string;
+}
+
+/** Spam confidence (0–1) at or above which nothing is waived. */
+export const WAIVER_MAX_SPAM_SCORE = 0.3;
+
 export interface ReviewEventSnapshot {
   id: string;
   slug: string;
@@ -66,11 +85,14 @@ export interface ReviewEventSnapshot {
   source_metadata: Record<string, unknown> | null;
   status: string;
   updated_at: string;
+  spam_score?: number | null;
 }
 
 export interface EvaluateResult {
   passed: boolean;
   reasons: ReviewReason[];
+  /** Gate codes waived for this draft (structured hero signal or reviewer override). */
+  waived?: ReviewWaiver[];
   event: { id: string; slug: string; status: string };
 }
 
@@ -117,7 +139,7 @@ export interface QaResult {
 }
 
 const EVENT_SELECT =
-  "id, slug, title, description, starts_at, ends_at, location_name, address, venue_id, is_online, online_link, image_url, image_alt, external_chat_url, tribe_id, tribe_visibility, source_locale, source_platform, source_metadata, status, updated_at";
+  "id, slug, title, description, starts_at, ends_at, location_name, address, venue_id, is_online, online_link, image_url, image_alt, external_chat_url, tribe_id, tribe_visibility, source_locale, source_platform, source_metadata, status, updated_at, spam_score";
 
 export async function loadReviewEvent(
   supabase: SupabaseClient,
@@ -327,13 +349,98 @@ export function evaluateWhatsAppDraftEvidence(
       meta.extraction === "vision" &&
       Boolean(event.image_url?.trim()))
   ) {
-    reasons.push({
-      code: "personal_photo_hero",
-      message:
-        "Hero looks like a personal photo of people or scenery, not an organizer flyer",
-    });
+    if (!personalPhotoHeroWaiver(event)) {
+      reasons.push({
+        code: "personal_photo_hero",
+        message:
+          "Hero looks like a personal photo of people or scenery, not an organizer flyer",
+      });
+    }
   }
   return reasons;
+}
+
+/** Hero kinds that are a source-posted picture of the activity or venue. */
+const ACTIVITY_HERO_KINDS = new Set(["activity_photo", "venue_photo"]);
+/** Hero kinds that always block: a private person as the subject, or an unrelated image. */
+const BLOCKING_HERO_KINDS = new Set(["personal_portrait", "selfie", "unrelated", "stock"]);
+
+/** review_overrides entries that name an overridable code and carry a reason. */
+export function readReviewOverrides(
+  meta: Record<string, unknown> | null | undefined,
+): ReviewOverride[] {
+  const raw = meta?.review_overrides;
+  if (!Array.isArray(raw)) return [];
+  const out: ReviewOverride[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const { code, reason, at } = item as Record<string, unknown>;
+    if (
+      typeof code === "string" &&
+      (OVERRIDABLE_REVIEW_CODES as readonly string[]).includes(code) &&
+      typeof reason === "string" &&
+      reason.trim().length >= 3
+    ) {
+      out.push({
+        code: code as OverridableReviewCode,
+        reason: reason.trim(),
+        ...(typeof at === "string" ? { at } : {}),
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Every fact is read from source text: caption/flyer evidence present, no
+ * inferred or ambiguous time, no inferred price, low spam. Only then may a
+ * hero-photo concern be waived.
+ */
+export function whatsappDetailsFullyBacked(event: ReviewEventSnapshot): boolean {
+  const meta = event.source_metadata ?? {};
+  return (
+    whatsappHasSourceTextEvidence(event) &&
+    meta.time_inferred !== true &&
+    meta.ambiguous_time !== true &&
+    meta.price_inferred !== true &&
+    (event.spam_score ?? 0) < WAIVER_MAX_SPAM_SCORE
+  );
+}
+
+/**
+ * personal_photo_hero is non-blocking when the details are fully backed by
+ * source text AND either the vision/CLI classifier marked the hero as an
+ * activity/venue photo, or a reviewer recorded an override with a reason.
+ * A hero classified as a personal portrait, selfie or unrelated image only
+ * passes with an explicit reviewer override.
+ */
+export function personalPhotoHeroWaiver(
+  event: ReviewEventSnapshot,
+): ReviewWaiver | null {
+  if (!whatsappDetailsFullyBacked(event)) return null;
+  const meta = event.source_metadata ?? {};
+  const override = readReviewOverrides(meta).find(
+    (o) => o.code === "personal_photo_hero",
+  );
+  if (override) {
+    return { code: "personal_photo_hero", via: "review_override", reason: override.reason };
+  }
+  const heroKind = typeof meta.hero_kind === "string" ? meta.hero_kind : "";
+  if (ACTIVITY_HERO_KINDS.has(heroKind) && !BLOCKING_HERO_KINDS.has(heroKind)) {
+    return {
+      code: "personal_photo_hero",
+      via: "hero_kind",
+      reason: `hero_kind=${heroKind}: source-posted photo of the activity/venue; details fully backed by source text`,
+    };
+  }
+  return null;
+}
+
+/** Waivers applied to this draft, for the evaluate/publish response and logs. */
+export function draftWaivers(event: ReviewEventSnapshot): ReviewWaiver[] {
+  if (event.source_platform !== "whatsapp") return [];
+  const waiver = personalPhotoHeroWaiver(event);
+  return waiver ? [waiver] : [];
 }
 
 const CHAT_CLAUSE_CUES = [
@@ -517,6 +624,10 @@ const TITLE_URL_RE =
 const CTA_TITLE_RE =
   /^(details here|detail here|see more|see here|more (info|information|details)|click here|tap here|link|sign up here|book here|info here|full (info|details)|xem (thêm|chi tiết|thông tin)|đăng ký tại đây)\b/i;
 
+/** Urgency/CTA phrases that make a line a slogan, not the event's name. */
+export const CTA_URGENCY_RE =
+  /\b(limited (spots|seats|places|space|slots|tickets)|spots? (are )?limited|few (spots|seats|places) left|register now|sign up now|book now|reserve now|rsvp now|buy (your )?tickets? now|get (your )?tickets? now|grab your (spot|seat|ticket)s?|don'?t miss( out| it)?|do not miss|hurry|last chance|first come,? first served|đăng ký ngay|số lượng có hạn|nhanh tay)\b/iu;
+
 /** A title that is a URL or a "Details here:" call-to-action. */
 export function isUrlOrCtaTitle(title: string): boolean {
   const core = title
@@ -525,7 +636,11 @@ export function isUrlOrCtaTitle(title: string): boolean {
     .replace(/^[^\p{L}\p{N}]+/u, "")
     .trim();
   if (!core) return false;
-  return TITLE_URL_RE.test(core) || CTA_TITLE_RE.test(core);
+  return (
+    TITLE_URL_RE.test(core) ||
+    CTA_TITLE_RE.test(core) ||
+    CTA_URGENCY_RE.test(core)
+  );
 }
 
 export function isScheduleLine(title: string): boolean {
@@ -728,11 +843,52 @@ export async function evaluateReviewEvent(
     now: options.now,
     promoCount,
   });
+  const waived = draftWaivers(event);
+  if (waived.length > 0) {
+    console.warn(
+      "[import/review] waived",
+      JSON.stringify({ id: event.id, slug: event.slug, waived }),
+    );
+  }
   return {
     passed: reasons.length === 0,
     reasons,
+    ...(waived.length > 0 ? { waived } : {}),
     event: { id: event.id, slug: event.slug, status: event.status },
   };
+}
+
+/**
+ * Record reviewer overrides (review key only, via /api/import/review
+ * action=override). Evaluate and publish honor them through the same gate.
+ */
+export async function overrideReviewEvent(
+  supabase: SupabaseClient,
+  event: ReviewEventSnapshot,
+  overrides: Array<{ code: string; reason: string }>,
+  options: { now?: Date } = {},
+): Promise<EvaluateResult> {
+  const at = (options.now ?? new Date()).toISOString();
+  const valid = readReviewOverrides({
+    review_overrides: overrides.map((o) => ({ ...o, at })),
+  });
+  const existing = readReviewOverrides(event.source_metadata).filter(
+    (o) => !valid.some((v) => v.code === o.code),
+  );
+  const metadata = {
+    ...(event.source_metadata ?? {}),
+    review_overrides: [...existing, ...valid],
+  };
+  const { error } = await supabase
+    .from("events")
+    .update({ source_metadata: metadata })
+    .eq("id", event.id);
+  if (error) throw new Error(`Override failed: ${error.message}`);
+  console.warn(
+    "[import/review] override",
+    JSON.stringify({ id: event.id, slug: event.slug, overrides: valid }),
+  );
+  return evaluateReviewEvent(supabase, { ...event, source_metadata: metadata }, options);
 }
 
 export async function publishReviewEvent(
@@ -765,6 +921,7 @@ export async function publishReviewEvent(
     needs_review: false,
     reviewed_at: reviewedAt,
     review_result: "published",
+    ...(evaluation.waived?.length ? { review_waivers: evaluation.waived } : {}),
     // Durable sweep signal: Mac mini collectTranslationWork always loads
     // published rows with translation_needed_at, even during a blog-failure
     // loop or when SCAN_LIMIT / created_at would miss this id.

@@ -7,6 +7,9 @@ export const maxDuration = 60;
 import { canEditEvent } from "@/lib/events/editor-access";
 import { getTranslations } from "next-intl/server";
 import { EventForm } from "@/components/events/event-form";
+import { EventGamePlanner } from "@/components/events/event-game-planner";
+import { parsePlannedGameModes } from "@/lib/events/planned-games";
+import { gameModes } from "@/lib/games/catalog";
 import { hasRoleLevel, type Event, type EventPrivateDetails, type Sponsor, type EventSponsor, type EventSettings, type UserRole, type EventMaterial } from "@/lib/types";
 
 interface PlaylistData {
@@ -71,7 +74,8 @@ export default async function EditEventPage({ params }: PageProps) {
   if (!isCreator && !isAdmin && !(await canEditEvent(supabase, event.id))) {
     redirect(`/${locale}/events/${canonicalSlug}`);
   }
-  const t = await getTranslations("eventForm");
+  const [t, tGames] = await Promise.all([getTranslations("eventForm"), getTranslations("games")]);
+  const plannedModes = parsePlannedGameModes(event.planned_game_modes);
 
   // Fetch the real location for secret events (RLS: host/admin only)
   let privateDetails: EventPrivateDetails | null = null;
@@ -138,6 +142,20 @@ export default async function EditEventPage({ params }: PageProps) {
     <main className="min-h-screen">
       <div className="container max-w-2xl mx-auto px-4 py-8">
         <h1 className="text-2xl font-bold mb-8">{t("editEvent")}</h1>
+        {plannedModes && (
+          <EventGamePlanner
+            slug={event.slug}
+            initialModes={plannedModes}
+            choices={gameModes.map(({ id, label }) => ({ id, label: tGames(label) }))}
+            labels={{
+              title: tGames("planTitle"),
+              game: tGames("clueDuel"),
+              save: tGames("savePlan"),
+              saved: tGames("planSaved"),
+              error: tGames("planError"),
+            }}
+          />
+        )}
         <EventForm
           userId={user.id}
           userRole={(profile?.role as UserRole) ?? "user"}

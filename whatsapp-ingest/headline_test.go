@@ -37,7 +37,7 @@ func TestChooseTitlePrefersFlyerHeadlineOverFluff(t *testing.T) {
 	if got := chooseTitle(vcafeCaption, "Acoustic Music Night: Peter O'Rance & Ernest", readable, true); got != "Acoustic Music Night: Peter O'Rance & Ernest" {
 		t.Fatalf("llm title: got %q", got)
 	}
-	if got := chooseTitle(vcafeCaption, "", readable, true); got != "ACOUSTIC MUSIC NIGHT" {
+	if got := chooseTitle(vcafeCaption, "", readable, true); got != "Acoustic Music Night" {
 		t.Fatalf("readable headline: got %q", got)
 	}
 	// No flyer: skip the fluff line, take the next substantive caption line.
@@ -89,7 +89,7 @@ func TestDecideVCafeFlyer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d.Title != "ACOUSTIC MUSIC NIGHT" {
+	if d.Title != "Acoustic Music Night" {
 		t.Fatalf("title=%q", d.Title)
 	}
 	if d.EndsAt == nil || !d.EndsAt.UTC().Equal(time.Date(2026, 10, 14, 14, 0, 0, 0, time.UTC)) {
