@@ -124,7 +124,8 @@ export const reviewIngestSchema = z.object({
   overrides: z
     .array(
       z.object({
-        code: z.enum(["personal_photo_hero"]),
+        // Keep in sync with OVERRIDABLE_REVIEW_CODES in review-gate.ts
+        code: z.enum(["personal_photo_hero", "implausible_duration"]),
         reason: z.string().trim().min(3).max(400),
       }),
     )

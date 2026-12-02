@@ -46,7 +46,10 @@ export interface ReviewReason {
 }
 
 /** Gate codes a reviewer may waive with review_overrides. */
-export const OVERRIDABLE_REVIEW_CODES = ["personal_photo_hero"] as const;
+export const OVERRIDABLE_REVIEW_CODES = [
+  "personal_photo_hero",
+  "implausible_duration",
+] as const;
 export type OverridableReviewCode = (typeof OVERRIDABLE_REVIEW_CODES)[number];
 
 export interface ReviewOverride {
@@ -271,12 +274,86 @@ export function evaluateDraftQuality(
 /** Single-night events longer than this are flagged unless the text shows a multi-day span. */
 export const IMPLAUSIBLE_SINGLE_NIGHT_HOURS = 14;
 
-const MULTI_DAY_EVIDENCE_RE =
-  /\b(multi-?day|two-?day|three-?day|2-?day|3-?day|all weekend|whole weekend|both days|several days|over \d+ days|lasting \d+ days|24-?hours?|all night and day|throughout the weekend|cả tuần|cuối tuần|nhiều ngày|kéo dài|liên tục)\b/i;
+const MONTH_NAMES =
+  "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|tháng";
 
-/** "5–6 December", "December 5-6", "5/12–6/12", "2026-12-05 to 2026-12-06". */
-const DATE_SPAN_RE =
-  /(?:\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|tháng)\s+\d{1,2}\s*[-–—]\s*\d{1,2}\b|\b\d{1,2}\s*[-–—]\s*\d{1,2}\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|tháng)\b|\b\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?\s*[-–—]\s*\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?\b|\b\d{4}-\d{2}-\d{2}\s*(?:[-–—]|to|until|đến)\s*\d{4}-\d{2}-\d{2}\b)/i;
+const MULTI_DAY_EVIDENCE_RE =
+  /\b(multi-?day|two-?day|three-?day|four-?day|five-?day|2-?day|3-?day|4-?day|5-?day|all weekend|whole weekend|both days|several days|over \d+ days|lasting \d+ days|spanning \d+ days|across \d+ days|24-?hours?|all night and day|throughout the weekend|stage race|cả tuần|cuối tuần|nhiều ngày|kéo dài|liên tục|bốn ngày|năm ngày)\b/i;
+
+/**
+ * Date spans: "5–6 December", "December 5-6", "5/12–6/12", "09–13/12",
+ * "from 9 to 13 December", "từ 09/12 đến 13/12", "2026-12-05 to 2026-12-06".
+ */
+const DATE_SPAN_RE = new RegExp(
+  String.raw`(?:` +
+    String.raw`\b(?:${MONTH_NAMES})\s+\d{1,2}\s*[-–—]\s*\d{1,2}\b|` +
+    String.raw`\b\d{1,2}\s*[-–—]\s*\d{1,2}\s+(?:${MONTH_NAMES})\b|` +
+    String.raw`\b(?:(?:from|từ)\s+)?\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?\s*(?:[-–—]|to|until|through|thru|đến)\s*\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?\b|` +
+    String.raw`\b\d{1,2}\s*[-–—]\s*\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?\b|` +
+    String.raw`\b(?:(?:from|từ)\s+)?\d{1,2}\s*(?:[-–—]|to|until|đến)\s*\d{1,2}\s+(?:${MONTH_NAMES})(?:\s+\d{1,2})?\b|` +
+    String.raw`\b(?:from|từ)\s+(?:${MONTH_NAMES})\s+\d{1,2}\s*(?:[-–—]|to|until|đến)\s+(?:${MONTH_NAMES})\s+\d{1,2}\b|` +
+    String.raw`\b\d{4}-\d{2}-\d{2}\s*(?:[-–—]|to|until|đến)\s*\d{4}-\d{2}-\d{2}\b` +
+    String.raw`)`,
+  "i",
+);
+
+/** Metadata keys that often hold source, OCR, or extraction text. */
+const EVIDENCE_TEXT_KEY_RE =
+  /text|ocr|caption|excerpt|schedule|stage|transcript|evidence|alt_text|image_alt/i;
+
+const SKIP_EVIDENCE_KEYS = new Set([
+  "review_overrides",
+  "review_waivers",
+  "source_url",
+  "source_url_hash",
+  "source_image_urls",
+  "promo_image_urls",
+  "image_url",
+  "google_maps_url",
+]);
+
+const MULTI_DAY_FLAG_KEYS = [
+  "multi_day",
+  "is_multi_day",
+  "multiDay",
+  "multiday",
+  "duration_kind",
+  "event_kind",
+  "event_type",
+  "event_category",
+  "category",
+  "format",
+] as const;
+
+const MULTI_DAY_FLAG_VALUE_RE =
+  /^(true|multi-?day|festival|race|trail(?:[_-]?race)?|ultra(?:marathon)?|stage[_-]?race|endurance|stage[_-]?event)$/i;
+
+const MONTH_INDEX: Record<string, number> = {
+  jan: 1,
+  january: 1,
+  feb: 2,
+  february: 2,
+  mar: 3,
+  march: 3,
+  apr: 4,
+  april: 4,
+  may: 5,
+  jun: 6,
+  june: 6,
+  jul: 7,
+  july: 7,
+  aug: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  oct: 10,
+  october: 10,
+  nov: 11,
+  november: 11,
+  dec: 12,
+  december: 12,
+};
 
 export function hasMultiDayEvidence(text: string): boolean {
   const t = text.trim();
@@ -284,25 +361,219 @@ export function hasMultiDayEvidence(text: string): boolean {
   return MULTI_DAY_EVIDENCE_RE.test(t) || DATE_SPAN_RE.test(t);
 }
 
-/** True when ends_at is >14h after starts_at and the source does not describe a multi-day event. */
-export function implausibleSingleNightDuration(
-  event: ReviewEventSnapshot,
+export function durationExceedsSingleNightLimit(
+  event: Pick<ReviewEventSnapshot, "starts_at" | "ends_at">,
 ): boolean {
   if (!event.starts_at || !event.ends_at) return false;
   const start = Date.parse(event.starts_at);
   const end = Date.parse(event.ends_at);
   if (!Number.isFinite(start) || !Number.isFinite(end)) return false;
-  if (end - start <= IMPLAUSIBLE_SINGLE_NIGHT_HOURS * 60 * 60 * 1000) {
-    return false;
+  return end - start > IMPLAUSIBLE_SINGLE_NIGHT_HOURS * 60 * 60 * 1000;
+}
+
+/** Explicit extraction flag: multi-day, festival, or race. */
+export function hasExplicitMultiDayFlag(
+  meta: Record<string, unknown> | null | undefined,
+): boolean {
+  if (!meta) return false;
+  for (const key of MULTI_DAY_FLAG_KEYS) {
+    const value = meta[key];
+    if (value === true) return true;
+    if (typeof value === "string" && MULTI_DAY_FLAG_VALUE_RE.test(value.trim())) {
+      return true;
+    }
   }
-  const meta = event.source_metadata ?? {};
-  const evidence = [
+  return false;
+}
+
+export function collectDurationEvidenceText(event: ReviewEventSnapshot): string {
+  const parts: string[] = [
     event.title ?? "",
     event.description ?? "",
-    typeof meta.source_text_evidence === "string" ? meta.source_text_evidence : "",
-    typeof meta.readable_text === "string" ? meta.readable_text : "",
-  ].join("\n");
-  return !hasMultiDayEvidence(evidence);
+    event.image_alt ?? "",
+  ];
+  collectMetaEvidenceText(event.source_metadata, parts, 0, "");
+  return parts.join("\n");
+}
+
+function collectMetaEvidenceText(
+  value: unknown,
+  parts: string[],
+  depth: number,
+  key: string,
+): void {
+  if (value == null || depth > 6) return;
+  if (SKIP_EVIDENCE_KEYS.has(key)) return;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (
+      trimmed.length >= 3 &&
+      !/^https?:\/\//i.test(trimmed) &&
+      (depth === 0 || EVIDENCE_TEXT_KEY_RE.test(key))
+    ) {
+      parts.push(trimmed);
+    }
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      collectMetaEvidenceText(item, parts, depth + 1, key);
+    }
+    return;
+  }
+  if (typeof value === "object") {
+    for (const [childKey, child] of Object.entries(
+      value as Record<string, unknown>,
+    )) {
+      collectMetaEvidenceText(child, parts, depth + 1, childKey);
+    }
+  }
+}
+
+function ictYmd(iso: string): string | null {
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return null;
+  return new Date(ms).toLocaleDateString("en-CA", {
+    timeZone: "Asia/Ho_Chi_Minh",
+  });
+}
+
+function pad2(n: number): string {
+  return n.toString().padStart(2, "0");
+}
+
+function yearFromDigits(raw: string | undefined, fallback: number): number {
+  if (!raw) return fallback;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return fallback;
+  if (n < 100) return n >= 50 ? 1900 + n : 2000 + n;
+  return n;
+}
+
+function validYmd(year: number, month: number, day: number): string | null {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  if (
+    dt.getUTCFullYear() !== year ||
+    dt.getUTCMonth() !== month - 1 ||
+    dt.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return `${year}-${pad2(month)}-${pad2(day)}`;
+}
+
+/** Parse calendar dates from source text; times like 20:00 are ignored. Prefers D/M in the VN style. */
+export function extractCalendarDates(
+  text: string,
+  fallbackYear: number,
+): string[] {
+  const found: string[] = [];
+  const push = (ymd: string | null) => {
+    if (ymd && !found.includes(ymd)) found.push(ymd);
+  };
+
+  for (const m of text.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) {
+    push(validYmd(Number(m[1]), Number(m[2]), Number(m[3])));
+  }
+  for (const m of text.matchAll(
+    /\b(\d{1,2})[/.](\d{1,2})(?:[/.](\d{2,4}))?\b/g,
+  )) {
+    const a = Number(m[1]);
+    const b = Number(m[2]);
+    const year = yearFromDigits(m[3], fallbackYear);
+    // Vietnam: day/month. If the first number cannot be a day, try month/day.
+    push(validYmd(year, b, a) ?? validYmd(year, a, b));
+  }
+  const monthName = String.raw`(${MONTH_NAMES})`;
+  for (const m of text.matchAll(
+    new RegExp(
+      String.raw`\b${monthName}\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?\b`,
+      "gi",
+    ),
+  )) {
+    const month = MONTH_INDEX[m[1].toLowerCase()];
+    if (month) push(validYmd(yearFromDigits(m[3], fallbackYear), month, Number(m[2])));
+  }
+  for (const m of text.matchAll(
+    new RegExp(
+      String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+${monthName}\.?(?:,?\s*(\d{4}))?\b`,
+      "gi",
+    ),
+  )) {
+    const month = MONTH_INDEX[m[2].toLowerCase()];
+    if (month) push(validYmd(yearFromDigits(m[3], fallbackYear), month, Number(m[1])));
+  }
+  for (const m of text.matchAll(
+    /\b(?:ngày\s+)?(\d{1,2})\s*tháng\s*(\d{1,2})(?:\s*năm\s*(\d{4}))?\b/gi,
+  )) {
+    push(
+      validYmd(
+        yearFromDigits(m[3], fallbackYear),
+        Number(m[2]),
+        Number(m[1]),
+      ),
+    );
+  }
+  return found;
+}
+
+/** Two or more distinct calendar dates that fall inside the event's ICT start–end range. */
+export function hasDistinctDatesInRange(
+  text: string,
+  startsAt: string,
+  endsAt: string,
+): boolean {
+  const startYmd = ictYmd(startsAt);
+  const endYmd = ictYmd(endsAt);
+  if (!startYmd || !endYmd) return false;
+  const year = Number(startYmd.slice(0, 4));
+  const inside = new Set(
+    extractCalendarDates(text, year).filter(
+      (ymd) => ymd >= startYmd && ymd <= endYmd,
+    ),
+  );
+  return inside.size >= 2;
+}
+
+export function hasStoredMultiDayEvidence(event: ReviewEventSnapshot): boolean {
+  if (hasExplicitMultiDayFlag(event.source_metadata)) return true;
+  const evidence = collectDurationEvidenceText(event);
+  if (hasMultiDayEvidence(evidence)) return true;
+  if (
+    event.starts_at &&
+    event.ends_at &&
+    hasDistinctDatesInRange(evidence, event.starts_at, event.ends_at)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function implausibleDurationWaiver(
+  event: ReviewEventSnapshot,
+): ReviewWaiver | null {
+  if (!durationExceedsSingleNightLimit(event)) return null;
+  if (hasStoredMultiDayEvidence(event)) return null;
+  const override = readReviewOverrides(event.source_metadata).find(
+    (item) => item.code === "implausible_duration",
+  );
+  if (!override) return null;
+  return {
+    code: "implausible_duration",
+    via: "review_override",
+    reason: override.reason,
+  };
+}
+
+/** True when ends_at is >14h after starts_at and the source does not describe a multi-day event. */
+export function implausibleSingleNightDuration(
+  event: ReviewEventSnapshot,
+): boolean {
+  if (!durationExceedsSingleNightLimit(event)) return false;
+  if (hasStoredMultiDayEvidence(event)) return false;
+  if (implausibleDurationWaiver(event)) return false;
+  return true;
 }
 
 /** WhatsApp drafts must carry real source text and literal times — never invented flyer vision. */
@@ -483,9 +754,14 @@ export function personalPhotoHeroWaiver(
 
 /** Waivers applied to this draft, for the evaluate/publish response and logs. */
 export function draftWaivers(event: ReviewEventSnapshot): ReviewWaiver[] {
-  if (event.source_platform !== "whatsapp") return [];
-  const waiver = personalPhotoHeroWaiver(event);
-  return waiver ? [waiver] : [];
+  const waived: ReviewWaiver[] = [];
+  if (event.source_platform === "whatsapp") {
+    const hero = personalPhotoHeroWaiver(event);
+    if (hero) waived.push(hero);
+  }
+  const duration = implausibleDurationWaiver(event);
+  if (duration) waived.push(duration);
+  return waived;
 }
 
 const CHAT_CLAUSE_CUES = [
