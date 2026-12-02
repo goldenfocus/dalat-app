@@ -321,14 +321,12 @@ type GetEventResult =
   | { type: "not_found" };
 
 async function getEvent(slug: string): Promise<GetEventResult> {
-  const supabase = await createClient();
-  // Resolve aliases with the cookie-less client too: createClient() can miss
-  // previous_slugs for a logged-out request, which used to render a dateless
-  // "Event not found" page on the old slug while generateMetadata still found
-  // the event. Crawler middleware already 308s; browsers must too.
+  // Resolve the alias before createClient()/cookies() so Next can still
+  // send a 308. Touching cookies first starts a streamed document, and
+  // permanentRedirect then becomes a 200 + meta refresh.
   const staticClient = createStaticClient();
   const canonicalSlug = await resolveCanonicalEventSlug(
-    staticClient ?? supabase,
+    staticClient ?? (await createClient()),
     slug,
   );
   if (!canonicalSlug) {
@@ -337,6 +335,8 @@ async function getEvent(slug: string): Promise<GetEventResult> {
   if (canonicalSlug !== slug) {
     return { type: "redirect", newSlug: canonicalSlug };
   }
+
+  const supabase = await createClient();
 
   // Include organizer's owner profile for avatar fallback when organizer has no logo.
   // Use limit(1), not .single(): a 406 miss would skip the redirect path above.

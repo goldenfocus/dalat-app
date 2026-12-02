@@ -263,7 +263,7 @@ describe('locale routing', () => {
     expect(response.headers.get('location')).toBeNull();
   });
 
-  it('fails open on slug lookup errors and bypasses lookup for non-crawlers', async () => {
+  it('fails open on slug lookup errors for crawlers and browsers', async () => {
     const eq = vi.fn().mockResolvedValue({ data: null, error: new Error('offline') });
     const or = vi.fn(() => ({ eq }));
     const select = vi.fn(() => ({ or }));
@@ -277,10 +277,33 @@ describe('locale routing', () => {
     expect(crawler.headers.get('location')).toBeNull();
 
     vi.mocked(createServerClient).mockClear();
+    vi.mocked(createServerClient).mockReturnValue({ from } as never);
     const browser = await updateSession(request('/events/old-event', {
       userAgent: 'Mozilla/5.0',
     }));
     expect(browser.status).toBe(200);
-    expect(createServerClient).not.toHaveBeenCalled();
+    expect(browser.headers.get('location')).toBeNull();
+    expect(createServerClient).toHaveBeenCalled();
+  });
+
+  it('gives logged-out browsers a permanent redirect for a previous slug', async () => {
+    const eq = vi.fn().mockResolvedValue({
+      data: [{ slug: 'canonical-event' }],
+      error: null,
+    });
+    const or = vi.fn(() => ({ eq }));
+    const select = vi.fn(() => ({ or }));
+    vi.mocked(createServerClient).mockReturnValue({
+      from: vi.fn(() => ({ select })),
+    } as never);
+
+    const response = await updateSession(request(
+      '/events/old-event?utm_source=legacy',
+      { userAgent: 'Mozilla/5.0' },
+    ));
+    expect(response.status).toBe(308);
+    expect(response.headers.get('location')).toBe(
+      'https://dalat.app/events/canonical-event?utm_source=legacy',
+    );
   });
 });
