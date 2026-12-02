@@ -169,6 +169,23 @@ describe("decideStaleConfirmation", () => {
     });
   });
 
+  it("unlists a 200 OK 404 template instead of treating it as a live page", () => {
+    expect(
+      decideStaleConfirmation(CANDIDATE, {
+        ok: true,
+        document: {
+          ...DOCUMENT,
+          text: "<html><head><title>Không tìm thấy trang - 404 | Mây Lang Thang</title></head></html>",
+        },
+        activities: [],
+      }),
+    ).toEqual({
+      type: "unlist",
+      reason:
+        "Automatically unlisted after the source page returned a soft 404 (the page reports it was not found)",
+    });
+  });
+
   it("unlists a clearly cancelled or postponed source page", () => {
     expect(
       decideStaleConfirmation(CANDIDATE, {

@@ -248,7 +248,7 @@ export async function refreshPublishedSourceSchedules(
     const pageState = classifySourcePage(
       sourceUrl,
       page
-        ? { ok: true, finalUrl: page.url }
+        ? { ok: true, finalUrl: page.url, html: page.text }
         : { ok: false, error: fetchError },
     );
     if (pageState.state === "unknown") {
@@ -418,11 +418,11 @@ async function countOtherRemovedConfirmingPages(
   let removed = 0;
   for (const url of otherConfirmingSourceUrls(metadata, knownDeadUrl)) {
     let observation:
-      | { ok: true; finalUrl: string }
+      | { ok: true; finalUrl: string; html?: string }
       | { ok: false; error: unknown };
     try {
       const page = await fetchHtml(url);
-      observation = { ok: true, finalUrl: page.url };
+      observation = { ok: true, finalUrl: page.url, html: page.text };
     } catch (error) {
       observation = { ok: false, error };
     }

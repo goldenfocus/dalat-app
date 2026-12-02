@@ -131,15 +131,6 @@ export async function ingestScoutEvent(
       code: "missing_visual",
     };
   }
-  if (visuals.heroUrl && visuals.promo.length < 2 && !input.visual_gap_reason) {
-    return {
-      ok: false,
-      status: 400,
-      error:
-        "Promo gallery needs 2–4 distinct images after fetch; send more source/promo URLs or visual_gap_reason. Do not invent images.",
-      code: "missing_promo",
-    };
-  }
   if (existing?.status === "published") {
     return refreshPublishedVisuals(supabase, existing, input, sourceUrl, createdBy, visuals);
   }
@@ -517,17 +508,22 @@ async function refreshPublishedVisuals(
   };
 }
 
+const AUTO_SINGLE_IMAGE_PROMO_GAP =
+  "Source provided a single reusable image; promo gallery left for Review to judge the hero";
+
 function resolveVisualGap(
   input: ScoutIngestInput,
   visuals: { heroUrl: string | null; promo: PromoItem[] },
 ): { reason: string; documented_at: string; covers: Array<"hero" | "promo"> } | null {
-  if (!input.visual_gap_reason) return null;
   const covers: Array<"hero" | "promo"> = [];
   if (!visuals.heroUrl) covers.push("hero", "promo");
   else if (visuals.promo.length < 2) covers.push("promo");
   if (covers.length === 0) return null;
+  const reason = input.visual_gap_reason
+    ?? (visuals.heroUrl ? AUTO_SINGLE_IMAGE_PROMO_GAP : null);
+  if (!reason) return null;
   return {
-    reason: input.visual_gap_reason,
+    reason,
     documented_at: new Date().toISOString(),
     covers,
   };

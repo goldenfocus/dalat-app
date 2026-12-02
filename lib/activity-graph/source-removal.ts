@@ -51,6 +51,65 @@ export function isHomepageRedirect(
   return isHomepagePath(final.pathname);
 }
 
+/**
+ * True when a 200 OK body is actually a not-found page (soft 404).
+ * Ticketing/venue sites often keep the requested URL and render a 404
+ * template instead of returning HTTP 404 or redirecting home.
+ */
+const SOFT_NOT_FOUND_TITLE =
+  /(?:không\s+tìm\s+thấy\s+trang|khong\s+tim\s+thay\s+trang|page\s+not\s+found|\b404\b)/i;
+
+function decodeHtmlText(value: string): string {
+  return value
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function pathLooksLikeNotFound(url: string): boolean {
+  try {
+    return /\/404\/?$/i.test(new URL(url).pathname);
+  } catch {
+    return /\/404\/?$/i.test(url);
+  }
+}
+
+function jsonLdLooksLikeNotFound(value: unknown, depth = 0): boolean {
+  if (depth > 4 || value == null) return false;
+  if (Array.isArray(value)) {
+    return value.some((entry) => jsonLdLooksLikeNotFound(entry, depth + 1));
+  }
+  if (typeof value !== "object") return false;
+  const record = value as Record<string, unknown>;
+  const name = typeof record.name === "string" ? record.name : "";
+  const url = typeof record.url === "string" ? record.url : "";
+  if (SOFT_NOT_FOUND_TITLE.test(name) || pathLooksLikeNotFound(url)) {
+    return true;
+  }
+  if (record["@graph"]) return jsonLdLooksLikeNotFound(record["@graph"], depth + 1);
+  return false;
+}
+
+export function isSoftNotFoundPage(html: string | null | undefined): boolean {
+  if (!html) return false;
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const title = titleMatch ? decodeHtmlText(titleMatch[1]) : "";
+  if (title && SOFT_NOT_FOUND_TITLE.test(title)) return true;
+  const scripts = html.matchAll(
+    /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
+  );
+  for (const match of scripts) {
+    try {
+      if (jsonLdLooksLikeNotFound(JSON.parse(match[1]))) return true;
+    } catch {
+      // Ignore malformed JSON-LD; the title check is the primary signal.
+    }
+  }
+  return false;
+}
+
 export function httpStatusFromFetchError(error: unknown): number | null {
   const message = error instanceof Error ? error.message : String(error);
   const match = message.match(/Source returned HTTP (\d{3})\b/);
@@ -71,7 +130,9 @@ export type SourcePageState =
 /** Classify one fetch of an event's own source page. */
 export function classifySourcePage(
   requestedUrl: string,
-  observation: { ok: true; finalUrl: string } | { ok: false; error: unknown },
+  observation:
+    | { ok: true; finalUrl: string; html?: string | null }
+    | { ok: false; error: unknown },
 ): SourcePageState {
   if (!observation.ok) {
     const status = httpStatusFromFetchError(observation.error);
@@ -88,6 +149,12 @@ export function classifySourcePage(
     return {
       state: "removed",
       evidence: `redirects to homepage ${observation.finalUrl}`,
+    };
+  }
+  if (isSoftNotFoundPage(observation.html)) {
+    return {
+      state: "removed",
+      evidence: "soft 404 (page reports it was not found)",
     };
   }
   return { state: "live" };

@@ -7,6 +7,7 @@ import {
   httpStatusFromFetchError,
   isGoneHttpStatus,
   isHomepageRedirect,
+  isSoftNotFoundPage,
   SOURCE_REMOVED_UNLIST_WINDOW_HOURS,
   type SourcePageState,
 } from "./source-removal";
@@ -126,6 +127,17 @@ export function decideStaleConfirmation(
       };
     }
     return { type: "skip", reason: "transient_fetch_error" };
+  }
+
+  if (isSoftNotFoundPage(observation.document.text)) {
+    if (candidate.status !== "published") {
+      return { type: "skip", reason: "already_unlisted_gone" };
+    }
+    return {
+      type: "unlist",
+      reason:
+        "Automatically unlisted after the source page returned a soft 404 (the page reports it was not found)",
+    };
   }
 
   if (isHomepageRedirect(candidate.source_url, observation.document.url)) {
@@ -410,7 +422,11 @@ export async function probeConfirmingSourcePage(
       url,
       { timeoutMs },
     );
-    return classifySourcePage(url, { ok: true, finalUrl: document.url });
+    return classifySourcePage(url, {
+      ok: true,
+      finalUrl: document.url,
+      html: document.text,
+    });
   } catch (error) {
     return classifySourcePage(url, { ok: false, error });
   }
