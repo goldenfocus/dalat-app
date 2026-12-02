@@ -4397,6 +4397,10 @@
     "sponsorStaffNone": "Tanpa minuman yang ditanggung EZViet",
     "sponsorSettleAfterServed": "Pembayaran dapat dicatat setelah minuman disajikan.",
     "registration": {
+      "ganeyaFreeSet": "Paket sushi dan bir gratis",
+      "ganeyaFreeSetAtVenue": "20 tamu pertama yang mengonfirmasi kehadiran mendapat satu paket sushi dan satu bir gratis. Ambil di Ganeya tanpa perlu membeli atau memesan sebelumnya.",
+      "ganeyaOptionalPreorder": "Prapesan berbayar opsional",
+      "ganeyaViewOrder": "Lihat pesanan Anda",
       "prepare": "Bersiap untuk acara pertukaran bahasa",
       "intro": "Beri tahu kami bahasa yang bisa Anda gunakan dan bahasa yang ingin Anda praktikkan. Jawaban Anda akan kami simpan.",
       "complimentary": "Gratis dari EZViet",

@@ -4,6 +4,7 @@ import { Breadcrumbs } from "@/components/navigation/breadcrumbs";
 import { withVenueCredits } from "@/lib/moments/venue-credit";
 import { canEditEvent } from "@/lib/events/editor-access";
 import { eventParticipationVisibility } from "@/lib/events/participation-visibility";
+import { isGaneyaLaunchOffer } from "@/lib/arrival/ganeya-offer";
 import { CommunityRsvpProvider, CommunityActionNotice } from "@/components/events/community-rsvp";
 import { ActivitySourceFooter } from "@/components/events/activity-source-footer";
 import { WhatsAppSourceCredit } from "@/components/events/whatsapp-source-credit";
@@ -1979,7 +1980,7 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 
               {/* Preorder from the venue's menu (only renders when the venue enables it) */}
               {!event.has_private_details && (event.venues || event.organizers) && <Suspense fallback={null}><EventVenueLinks venueId={event.venues?.id} organizerId={event.organizers?.id} /></Suspense>}
-              {event.venues && participation.preorder && (
+              {event.venues && participation.preorder && !(event.arrival_enabled && isGaneyaLaunchOffer(event.slug)) && (
                 <Suspense fallback={null}>
                   <EventPreorderCard
                     eventId={event.id}

@@ -4397,6 +4397,10 @@
     "sponsorStaffNone": "Tiada minuman tajaan",
     "sponsorSettleAfterServed": "Bayaran boleh direkodkan selepas minuman dihidangkan.",
     "registration": {
+      "ganeyaFreeSet": "Set sushi dan bir percuma",
+      "ganeyaFreeSetAtVenue": "20 tetamu pertama yang mengesahkan kehadiran mendapat satu set sushi dan satu bir percuma. Tebus di Ganeya tanpa perlu membeli atau membuat prapesanan.",
+      "ganeyaOptionalPreorder": "Prapesanan berbayar pilihan",
+      "ganeyaViewOrder": "Lihat pesanan anda",
       "prepare": "Bersedia untuk sesi pertukaran bahasa",
       "intro": "Nyatakan bahasa yang anda tuturkan dan bahasa yang ingin anda praktikkan. Kami akan simpan jawapan anda.",
       "complimentary": "Percuma daripada EZViet",

@@ -4397,6 +4397,10 @@
     "sponsorStaffNone": "不选赞助饮品",
     "sponsorSettleAfterServed": "饮品上桌后即可记录结算。",
     "registration": {
+      "ganeyaFreeSet": "免费寿司套餐和啤酒",
+      "ganeyaFreeSetAtVenue": "前20位确认参加的来宾可免费领取一份寿司套餐和一杯啤酒。到 Ganeya 店内领取，无需消费或预订。",
+      "ganeyaOptionalPreorder": "可选付费预订",
+      "ganeyaViewOrder": "查看订单",
       "prepare": "为语言交流做好准备",
       "intro": "告诉我们您会说哪些语言、想练习哪些语言。我们会记住您的选择。",
       "complimentary": "EZViet 免费提供",

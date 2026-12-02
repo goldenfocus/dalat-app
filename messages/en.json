@@ -4397,6 +4397,10 @@
     "sponsorStaffNone": "No sponsored drink",
     "sponsorSettleAfterServed": "Settlement can be recorded after the drink is served.",
     "registration": {
+      "ganeyaFreeSet": "Free sushi set + beer",
+      "ganeyaFreeSetAtVenue": "The first 20 guests who RSVP as Going get one free sushi set and one beer. Claim it at Ganeya; no purchase or preorder is needed.",
+      "ganeyaOptionalPreorder": "Optional paid preorder",
+      "ganeyaViewOrder": "View your order",
       "prepare": "Get ready for the exchange",
       "intro": "Tell us which languages you speak and want to practise. We’ll remember your answers.",
       "complimentary": "Complimentary by EZViet",

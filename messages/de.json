@@ -4397,6 +4397,10 @@
     "sponsorStaffNone": "Kein gesponsertes Getränk",
     "sponsorSettleAfterServed": "Die Zahlung kann erfasst werden, sobald das Getränk serviert wurde.",
     "registration": {
+      "ganeyaFreeSet": "Kostenloses Sushi-Set und Bier",
+      "ganeyaFreeSetAtVenue": "Die ersten 20 Gäste, die ihre Teilnahme zusagen, erhalten je ein kostenloses Sushi-Set und ein Bier. Vor Ort bei Ganeya abholen; kein Kauf und keine Vorbestellung nötig.",
+      "ganeyaOptionalPreorder": "Optionale kostenpflichtige Vorbestellung",
+      "ganeyaViewOrder": "Bestellung ansehen",
       "prepare": "Mach dich bereit für den Sprachaustausch",
       "intro": "Sag uns, welche Sprachen du sprichst und üben möchtest. Wir merken uns deine Angaben.",
       "complimentary": "Von EZViet spendiert",

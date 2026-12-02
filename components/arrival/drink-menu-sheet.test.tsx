@@ -4,6 +4,7 @@ import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { DrinkMenuSheet, reservationQuantities } from "./drink-menu-sheet";
 import type { ArrivalContext } from "@/lib/arrival/types";
+import { GANEYA_LAUNCH_EVENT_SLUG } from "@/lib/arrival/ganeya-offer";
 vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: () => (key: string) => key }));
 const coffee = { id: "coffee", name: "Coffee", description: null, price_vnd: 45000, tags: [], image_url: null, is_sold_out: false };
 const cake = { ...coffee, id: "cake", name: "Cake" };
@@ -56,6 +57,24 @@ it("never offers sponsorship to an ineligible guest", () => {
   expect(screen.queryByText("complimentary")).toBeNull();
   expect(screen.queryByText("free")).toBeNull();
   expect(screen.getByText("paid")).toBeTruthy();
+});
+it("keeps Ganeya's in-venue free offer separate when no in-app sponsorship is configured", () => {
+  const noCampaign = { ...context, event: { ...context.event, slug: GANEYA_LAUNCH_EVENT_SLUG, sponsorship: null }, sponsorEligibility: undefined };
+  const onReserve = vi.fn();
+  render(<DrinkMenuSheet context={noCampaign} open onLater={vi.fn()} busy={false} failed={false} quantities={{}} onChange={vi.fn()} selected={null} onSelect={vi.fn()} note="" onNoteChange={vi.fn()} onReserve={onReserve} />);
+  expect(screen.getByText("ganeyaFreeSetAtVenue")).toBeVisible();
+  expect(screen.getByRole("heading", { name: "ganeyaOptionalPreorder" })).toBeVisible();
+  expect(screen.getAllByRole("button", { name: "add" })).toHaveLength(2);
+  expect(screen.getByRole("button", { name: "reserve" })).toBeDisabled();
+  expect(onReserve).not.toHaveBeenCalled();
+});
+
+it("does not list a configured Ganeya sponsored set as a paid extra for an ineligible guest", () => {
+  const ineligible = { ...context, event: { ...context.event, slug: GANEYA_LAUNCH_EVENT_SLUG }, sponsorEligibility: { eligible: false, position: 21, limit: 20, claimed: false } };
+  render(<DrinkMenuSheet context={ineligible} open onLater={vi.fn()} busy={false} failed={false} quantities={{}} onChange={vi.fn()} selected={null} onSelect={vi.fn()} note="" onNoteChange={vi.fn()} onReserve={vi.fn()} />);
+  expect(screen.queryByText("Coffee")).toBeNull();
+  expect(screen.getByText("Cake")).toBeVisible();
+  expect(screen.getAllByRole("button", { name: "add" })).toHaveLength(1);
 });
 it("shows paid extras separately from the free selection", () => {
   render(<DrinkMenuSheet context={context} open onLater={vi.fn()} busy={false} failed={false} quantities={{ cake: 1 }} onChange={vi.fn()} selected="coffee" onSelect={vi.fn()} note="" onNoteChange={vi.fn()} onReserve={vi.fn()} />);
