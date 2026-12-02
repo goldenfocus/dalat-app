@@ -1,0 +1,50 @@
+:root {
+  color-scheme: dark;
+  --ink: #f1ebda;
+  --muted: #b6b6a6;
+  --surface: #1a221d;
+  --canvas: #131a16;
+  --line: #333d34;
+  --accent: #eac084;
+  --serif: Georgia, 'Times New Roman', serif;
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font: 100% / 1.5 var(--sans);
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-width: 280px; }
+button, input, select, textarea { font: inherit; }
+a { color: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid #d28f38;
+  outline-offset: 3px;
+}
+.shell-width { width: min(1160px, calc(100% - 64px)); margin-inline: auto; }
+.app-header { border-bottom: 1px solid #ffffff14; }
+.app-bar { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.app-brand { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; font-size: 1.5rem; font-weight: 720; letter-spacing: -.065em; white-space: nowrap; }
+.app-brand-dot { color: var(--accent); }
+.app-mark { position: relative; width: 29px; height: 27px; color: var(--accent); }
+.app-mark i { position: absolute; top: 10px; left: 4px; width: 16px; height: 16px; border-top: 2px solid currentColor; border-left: 2px solid currentColor; border-radius: 2px; transform: rotate(45deg); }
+.app-mark i + i { top: 14px; left: 15px; width: 10px; height: 10px; opacity: .7; }
+.app-controls { display: flex; gap: 14px; align-items: center; white-space: nowrap; }
+.rehearsal-label { color: var(--muted); font-size: .875rem; }
+.view-link, .language-link { border: 1px solid #ffffff30; border-radius: 999px; padding: 7px 13px; text-decoration: none; font-size: .875rem; }
+.view-link:hover, .language-link:hover { border-color: var(--accent); color: var(--accent); }
+.language-link { font-weight: 680; }
+#event-app { margin-block: 30px 54px; min-height: 25vh; }
+.shell-status { color: var(--muted); margin: 55px 0; }
+.shell-status button { margin-inline-start: 12px; }
+.app-footer { border-top: 1px solid #ffffff1c; min-height: 72px; display: flex; justify-content: space-between; align-items: center; gap: 14px; color: var(--muted); font-size: .875rem; }
+.app-footer button, .shell-status button { background: transparent; color: var(--accent); border: 0; padding: 3px; text-decoration: underline; cursor: pointer; }
+@media (max-width: 700px) {
+  .shell-width { width: calc(100% - 32px); }
+  .app-bar { min-height: 60px; }
+  .app-controls { gap: 7px; }
+  .rehearsal-label { display: none; }
+  .view-link, .language-link { padding: 6px 9px; }
+  #event-app { margin-block: 17px 33px; }
+}
