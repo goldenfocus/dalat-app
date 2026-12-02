@@ -1,0 +1,1368 @@
+<style>
+/* ============================================================
+ * D · Story Reel — one question per screen, and one pinned bar
+ * that is progress, "next" and the action at once.
+ * Type scale: 30 / 26 / 22 / 18 / 15 / 13 / 11 (+ 88 numeral, 16 quote).
+ * ============================================================ */
+:host{
+  --bar: calc(72px + env(safe-area-inset-bottom, 0px));
+  --peek: 20px;
+  /* The one event tint, taken from the poster's peach type. Laid over --background, so it works in every theme. */
+  --ember-glow: 27 92% 58%;
+  /* The ground behind photographs: dark in every theme, like a lightbox. */
+  --photo-ground: 168 45% 4%;
+  --hair: hsl(var(--foreground) / 0.13);
+}
+:host([data-theme="light"]){ --ember-glow: 26 84% 62%; }
+
+.scroll{ scroll-snap-type: y proximity; background: hsl(var(--background)); }
+@media (prefers-reduced-motion: no-preference){ .scroll{ scroll-behavior: smooth; } }
+.fog-chip{ font-size: 11px; letter-spacing: .08em; }
+
+/* ---------- a card = one screen above the bar ---------- */
+.card{
+  position: relative; display: flex; flex-direction: column; overflow: clip;
+  min-height: calc(100cqh - var(--bar));
+  scroll-snap-align: start;
+}
+/* a photograph that carries text: everything is in flow, so long locales grow the block instead of colliding */
+.shot{
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 14px 16px 16px; overflow: clip; color: #fff; background: hsl(var(--photo-ground));
+}
+.ph{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.shade{
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: var(--fog-grain),
+    linear-gradient(180deg, rgb(6 16 14 / .38) 0%, rgb(6 16 14 / 0) 20%, rgb(6 16 14 / .1) 42%, rgb(6 16 14 / .78) 70%, rgb(6 16 14 / .95) 100%);
+}
+.shot > :not(.ph):not(.shade){ position: relative; z-index: 3; }
+/* the kicker: where you are, and the door to the map */
+.kicker{ margin: -9px 0 -3px -4px; font-family: var(--font-body); line-height: 0; }
+.kicker button{ min-height: 44px; min-width: 44px; padding: 0 4px; display: inline-flex; align-items: center; }
+.kicker .ico{ font-size: 12px; opacity: .8; }
+.kicker .kn{ opacity: .66; }
+.kicker.plain .fog-chip{ background: hsl(var(--muted)); color: hsl(var(--foreground) / .9); }
+.say{
+  font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.028em; line-height: 1.12;
+  color: #fff; text-wrap: balance; text-shadow: 0 2px 24px rgb(6 16 14 / .6);
+}
+.say:lang(vi), .title:lang(vi){ line-height: 1.22; }
+.prov{ display: flex; align-items: flex-start; gap: 6px; margin-top: 10px; color: rgb(255 255 255 / .7); line-height: 1.35; }
+.prov .ico{ font-size: 12px; margin-top: 1px; }
+
+@keyframes reel-drift{ from{ transform: scale(1.07) translateY(-2.2%); } to{ transform: scale(1.07) translateY(2.2%); } }
+@keyframes reel-rise{ from{ opacity: 0; transform: translateY(16px); } to{ opacity: 1; transform: none; } }
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion: no-preference){
+    .shot > .ph{ animation: reel-drift linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
+    .card .say, .who-count{ animation: reel-rise ease-out both; animation-timeline: view(); animation-range: entry 55% cover 42%; }
+  }
+}
+
+/* ---------- 1 · WHAT: the poster, lit from below ---------- */
+.what{ min-height: calc(100cqh - var(--bar) - var(--peek)); background: hsl(var(--background)); }
+.sig{ position: relative; z-index: 2; flex: none; height: 44px; display: flex; align-items: center; padding: 0 6px 0 16px; }
+.wordmark{
+  display: inline-flex; align-items: center; min-height: 44px; padding-right: 10px;
+  font-family: var(--font-display); font-size: 18px; font-weight: 800; letter-spacing: -0.035em;
+}
+.sig-sp{ flex: 1; }
+.icon-btn{
+  position: relative; min-width: 44px; height: 44px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  flex: none; font-size: 18px; color: hsl(var(--foreground) / .82); border-radius: var(--radius);
+}
+.icon-btn .fog-cap{ color: hsl(var(--foreground) / .82); }
+.me{
+  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  background: hsl(var(--primary) / .22); color: hsl(var(--accent-foreground));
+  font: 700 13px/1 var(--font-body); box-shadow: 0 0 0 2px hsl(var(--primary) / .5);
+}
+.badge{
+  position: absolute; top: 3px; right: 2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+  display: grid; place-items: center; background: hsl(var(--primary)); color: hsl(var(--primary-foreground));
+  font: 700 11px/1 var(--font-body); box-shadow: 0 0 0 2px hsl(var(--background));
+}
+.posterbox{
+  position: relative; flex: 1 1 0; min-height: 200px; max-height: calc((100cqw - 32px) * 1.25); margin: 2px 16px 0;
+  container-type: size; display: grid; place-items: end center;
+}
+.posterbox::before{
+  content: ""; position: absolute; left: -16px; right: -16px; top: 34%; bottom: -100px; pointer-events: none;
+  background: radial-gradient(74% 54% at 50% 52%, hsl(var(--ember-glow) / .6), hsl(var(--ember-glow) / .24) 50%, transparent 78%);
+}
+:host([data-theme="light"]) .posterbox::before{ background: radial-gradient(74% 54% at 50% 52%, hsl(var(--ember-glow) / .62), hsl(var(--ember-glow) / .2) 50%, transparent 78%); }
+.frame{ position: relative; z-index: 1; width: min(100cqw, 80cqh); }
+.poster{
+  position: relative; display: block; width: 100%; aspect-ratio: 4 / 5;
+  border-radius: var(--radius); overflow: hidden;
+  box-shadow: var(--fog-shadow), 0 0 0 1px rgb(255 255 255 / .1);
+}
+.poster img{ width: 100%; height: 100%; }
+.poster .zoom{
+  position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; display: grid; place-items: center;
+  border-radius: 2px; background: rgb(6 16 14 / .5); color: #fff; font-size: 13px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16);
+}
+.poster .ai-flag{ position: absolute; left: 8px; top: 8px; }
+/* the page's reply to the poster's own button: a tab that straddles the frame's bottom edge, in the caption's flow */
+.answer{
+  position: relative; z-index: 2; width: fit-content; max-width: 100%; min-height: 26px;
+  margin: -25px auto 10px; padding: 6px 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1px 7px; text-align: center;
+  border-radius: 2px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground));
+  font-weight: 700; line-height: 1.25; box-shadow: 0 8px 18px -8px rgb(0 0 0 / .7); pointer-events: none;
+}
+.answer .ico{ font-size: 13px; }
+.answer .lead::after{ content: "·"; margin-left: 7px; opacity: .7; }
+.cap{ position: relative; z-index: 1; flex: none; padding: 12px 16px 12px; }
+.credit-line{ margin-bottom: 6px; font-size: 13px; color: hsl(var(--muted-foreground)); }
+.title{ font-size: 22px; line-height: 1.16; font-weight: 700; min-height: 2.32em; display: flex; align-items: flex-end; }
+.orig{ margin-top: 2px; display: flex; align-items: center; gap: 4px; font-size: 13px; line-height: 1.35; color: hsl(var(--muted-foreground)); }
+.orig span{ flex: 1; min-width: 0; }
+.orig-btn{ width: 44px; height: 44px; margin: -8px -10px -8px 0; display: grid; place-items: center; flex: none; font-size: 17px; color: hsl(var(--primary)); }
+/* three cells on one line when they fit; a cell drops to a second line before any word breaks.
+   every cell carries a left rule, and the clip hides the rule of whichever cell starts a line */
+.board{ display: flex; flex-wrap: wrap; row-gap: 8px; margin: 11px 0 0 -12px; clip-path: inset(0 0 0 2px); }
+.board > div{ min-width: 0; padding: 0 11px; border-left: 1px solid hsl(var(--foreground) / .2); }
+.board > div:nth-child(2){ flex: 1 1 auto; }
+.board > div:last-child{ padding-right: 0; }
+.board strong{
+  display: block; font-family: var(--font-display); font-size: 18px; font-weight: 700;
+  line-height: 1.2; letter-spacing: -0.015em; overflow-wrap: break-word;
+}
+.board span{ display: block; margin-top: 2px; font-size: 13px; line-height: 1.3; color: hsl(var(--foreground) / .86); }
+.people{
+  margin-top: 11px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+  font-size: 15px; line-height: 1.25; color: hsl(var(--foreground) / .94);
+}
+.people b{ font-weight: 700; }
+.av{ border-radius: 50%; flex: none; }
+.vr{ width: 1px; height: 14px; background: hsl(var(--foreground) / .28); margin: 0 2px; }
+.micro{ margin-top: 6px; font-size: 13px; line-height: 1.35; color: hsl(var(--muted-foreground)); }
+.micro b{ font-weight: 600; color: hsl(var(--foreground) / .94); }
+/* going: the same people line, then the next useful things */
+.people .you{ color: hsl(var(--accent-foreground)); font-weight: 600; }
+.plans-link{ margin-left: auto; min-height: 44px; display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 600; color: hsl(var(--primary)); }
+.ok{ width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-size: 20px; }
+.trio{ margin-top: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.trio > *{
+  min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 6px;
+  border-radius: var(--radius); box-shadow: inset 0 0 0 1px hsl(var(--foreground) / .2);
+  font-size: 13px; font-weight: 600; line-height: 1.15; text-align: center; overflow-wrap: anywhere;
+}
+.trio .ico{ font-size: 15px; color: hsl(var(--primary)); }
+@container (max-height: 670px){
+  .cap{ padding-top: 10px; padding-bottom: 10px; }
+  .board{ margin-top: 9px; }
+  .people{ margin-top: 9px; }
+  .why-hero{ padding-top: 40px; }
+  .who-top{ padding-top: 56px; }
+  .how-top{ padding-top: 16px; }
+}
+@container (min-height: 780px){
+  .title{ font-size: 26px; }
+  .cap{ padding-top: 16px; padding-bottom: 16px; }
+  .board{ margin-top: 13px; }
+  .people{ margin-top: 14px; }
+  .micro{ margin-top: 8px; }
+}
+
+/* ---------- 2 · WHY: one photograph, one sentence ---------- */
+.why{ background: hsl(var(--photo-ground)); }
+.why-hero{ flex: 1 1 0; padding-top: 84px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .12); }
+.why-hero > .ph{ top: -25%; height: 125%; }
+.why-hero .say{ font-size: 30px; }
+.why-sub{ margin-top: 10px; max-width: 32ch; font-size: 15px; line-height: 1.4; color: rgb(255 255 255 / .9); }
+.why-links{ display: flex; flex-wrap: wrap; gap: 0 6px; margin: 8px 0 0 -2px; }
+.glass{
+  min-height: 44px; display: inline-flex; align-items: center; gap: 7px; padding: 0 2px;
+  font-size: 13px; font-weight: 600; color: #fff;
+}
+.glass > span{
+  display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 4px 11px; border-radius: 2px;
+  background: rgb(6 16 14 / .5); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .22); line-height: 1.2;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.glass .ico{ font-size: 13px; opacity: .85; }
+.zoomb{ position: absolute !important; top: 30px; right: 6px; width: 44px; height: 44px; display: grid; place-items: center; color: #fff; }
+.zoomb span{ width: 28px; height: 28px; display: grid; place-items: center; border-radius: 2px; background: rgb(6 16 14 / .5); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); font-size: 13px; }
+
+/* ---------- 3 · WHO ---------- */
+.who, .how{ background: hsl(var(--background)); }
+.who-top{ flex: 1 1 0; padding-top: 96px; }
+.who-count{ display: flex; align-items: flex-end; gap: 12px; margin-top: 4px; }
+.who-n{ font: 800 88px/0.8 var(--font-display); letter-spacing: 0; text-shadow: 0 2px 24px rgb(6 16 14 / .6); }
+.who-l strong{ display: block; font: 700 26px/1.05 var(--font-display); letter-spacing: -0.02em; }
+.who-l span{ display: block; margin-top: 5px; font-size: 13px; line-height: 1.35; color: rgb(255 255 255 / .84); }
+.who-words{ margin-top: 12px; font-size: 15px; line-height: 1.4; color: rgb(255 255 255 / .92); }
+.who-body{ flex: none; padding: 4px 16px 12px; }
+.seats{ width: 100%; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 0; text-align: left; }
+.seats-main{ flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.marks{ display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.marks i{ width: 13px; height: 13px; border-radius: 50%; background: hsl(var(--primary)); }
+.marks i.maybe{ background: none; border: 1.5px dashed hsl(var(--muted-foreground) / .85); }
+.marks .face{ display: none; margin-right: 1px; }
+.marks .face.mono{ width: 24px; height: 24px; font-size: 11px; }
+.faces-on .marks .face{ display: grid; }
+.faces-on .marks img.face{ display: block; }
+.faces-on .marks i.swap{ display: none; }
+.seats-t{ font-size: 13px; line-height: 1.38; color: hsl(var(--muted-foreground)); }
+.seats-t b{ display: block; font-size: 15px; font-weight: 600; color: hsl(var(--foreground)); }
+.seats-t .if-faces, .faces-on .seats-t .if-plain{ display: none; }
+.faces-on .seats-t .if-faces{ display: inline; }
+.chev{ flex: none; font-size: 16px; color: hsl(var(--muted-foreground)); }
+.hostblock{ width: 100%; display: block; padding: 12px 0 0; text-align: left; border-top: 1px solid var(--hair); }
+.hb-head{ display: flex; align-items: center; gap: 12px; }
+.hb-t{ flex: 1; min-width: 0; }
+.hb-t strong{ display: block; font: 700 18px/1.2 var(--font-display); letter-spacing: -0.015em; }
+.hb-t span{ display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: hsl(var(--muted-foreground)); }
+.hb-rows{ display: grid; grid-template-columns: fit-content(34%) minmax(0, 1fr); column-gap: 14px; margin-top: 8px; }
+.hb-rows > span{ display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--hair); }
+.hb-rows .fog-cap{ color: hsl(var(--muted-foreground)); }
+.hb-rows b{ font-size: 15px; font-weight: 600; line-height: 1.3; }
+.mono{
+  width: 28px; height: 28px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  background: hsl(var(--primary) / .2); color: hsl(var(--accent-foreground)); font: 700 13px/1 var(--font-body);
+}
+/* going: the list, by name */
+.who-top.slim{ padding-top: 44px; }
+.who-top.slim .who-n{ font-size: 64px; }
+.who-top.slim .who-l strong{ font-size: 22px; }
+.list-h{ padding: 8px 0 4px; }
+.list-h h3{ font-size: 18px; font-weight: 700; }
+.guests{ display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+.guest{ min-height: 44px; display: flex; align-items: center; gap: 9px; min-width: 0; padding: 3px 0; text-align: left; border-top: 1px solid var(--hair); }
+.guest:nth-child(-n+2){ border-top: 0; }
+.guest .nm{ min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.tag{
+  flex: none; min-height: 18px; padding: 2px 5px; display: inline-flex; align-items: center; border-radius: 2px;
+  background: hsl(var(--primary) / .16); color: hsl(var(--accent-foreground)); line-height: 1.1;
+}
+.guest.maybe .mono{ background: none; border: 1.5px dashed hsl(var(--muted-foreground) / .7); color: hsl(var(--muted-foreground)); }
+.guest.maybe .nm{ color: hsl(var(--muted-foreground)); }
+.maybe-h{ margin-top: 8px; padding-top: 8px; border-top: 1px dashed hsl(var(--muted-foreground) / .45); color: hsl(var(--muted-foreground)); }
+
+/* ---------- 4 · HOW: the timetable ---------- */
+.how-top{ flex: 1 1 0; padding-top: 40px; }
+.kick-row{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.kick-row .prov{ margin-top: 0; }
+.rows{ flex: none; padding: 2px 16px 6px; display: grid; grid-template-columns: fit-content(36%) minmax(0, 1fr) auto; column-gap: 12px; }
+.row{ display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; border-top: 1px solid var(--hair); }
+.row:first-child{ border-top: 0; }
+.row .k{ align-self: start; padding-top: 13px; color: hsl(var(--muted-foreground)); line-height: 1.3; overflow-wrap: anywhere; }
+.row .v{ grid-column: 2 / -1; display: block; padding: 9px 0; min-height: 44px; text-align: left; }
+.row.has-sq .v{ grid-column: 2; }
+.row .v strong{ display: block; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.row .v span{ display: block; margin-top: 1px; font-size: 13px; line-height: 1.38; color: hsl(var(--muted-foreground)); }
+.row .v .go{ display: flex; align-items: center; gap: 5px; margin-top: 3px; color: hsl(var(--primary)); font-weight: 600; }
+.row .v .go .ico{ font-size: 13px; }
+.sq{
+  width: 44px; height: 44px; display: grid; place-items: center; font-size: 17px; border-radius: var(--radius);
+  color: hsl(var(--foreground) / .82); box-shadow: inset 0 0 0 1px hsl(var(--foreground) / .18);
+}
+.sq.done{ color: hsl(var(--primary)); box-shadow: inset 0 0 0 1px hsl(var(--primary) / .6); }
+@supports not (grid-template-columns: subgrid){
+  .rows, .facts, .hb-rows{ display: block; }
+  .row, .facts > div, .hb-rows > span{ display: block; position: relative; }
+  .row .k{ display: block; padding-top: 10px; }
+  .row .v{ padding-top: 2px; }
+  .row .sq{ position: absolute; right: 0; top: 10px; }
+}
+@container (max-height: 670px){
+  .row .v{ padding: 6px 0; }
+  .row .k{ padding-top: 10px; }
+}
+
+/* ---------- 5 · LAST TIME: the wall ---------- */
+.last{ background: hsl(var(--photo-ground)); }
+.wall{ flex: 1 1 0; min-height: 480px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1.3fr 1fr 1fr .86fr; gap: 2px; }
+.wall > *{ position: relative; display: block; overflow: clip; min-width: 0; min-height: 0; }
+.fill{ position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.w-a{ grid-column: 1 / 3; grid-row: 1 / 3; color: #fff; }
+.w-e{ grid-column: 2 / 4; }
+.w-a .shade{ background: var(--fog-grain), linear-gradient(180deg, rgb(6 16 14 / .3) 0%, rgb(6 16 14 / 0) 24%, rgb(6 16 14 / .08) 50%, rgb(6 16 14 / .93) 100%); }
+.last-text{ position: absolute; z-index: 3; left: 16px; right: 14px; bottom: 14px; pointer-events: none; }
+.last-text .kicker button{ pointer-events: auto; }
+.w-all{
+  grid-column: 2 / 4; display: flex !important; align-items: center; gap: 10px; padding: 10px 14px 10px 16px;
+  background: hsl(var(--photo-ground)); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16);
+}
+.w-all-t{ flex: 1; min-width: 0; }
+.w-all b{ display: block; font: 700 18px/1.15 var(--font-display); letter-spacing: -0.02em; }
+.w-all small{ display: block; margin-top: 3px; font-size: 13px; line-height: 1.3; color: rgb(255 255 255 / .74); }
+.w-all > .ico{ flex: none; font-size: 20px; color: rgb(255 255 255 / .9); }
+
+/* ---------- 6 · THE DETAILS: an ordinary page ---------- */
+.fine{
+  scroll-snap-align: start; padding: 22px 16px calc(var(--bar) + 26px);
+  background: hsl(var(--background));
+}
+.fp-title{ margin-top: 6px; font-size: 30px; font-weight: 700; line-height: 1.08; letter-spacing: -0.028em; }
+.quote{ margin-top: 14px; padding-left: 14px; border-left: 2px solid hsl(var(--primary) / .6); }
+.quote p{ font-size: 16px; line-height: 1.55; color: hsl(var(--foreground) / .86); }
+.quote p:first-child{ font-size: 18px; line-height: 1.45; color: hsl(var(--foreground)); }
+.quote p + p{ margin-top: 10px; }
+.by{ margin-top: 6px; width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; text-align: left; font-size: 13px; color: hsl(var(--muted-foreground)); }
+.by b{ display: block; font-size: 15px; font-weight: 600; color: hsl(var(--foreground)); }
+.by .chev{ margin-left: auto; }
+.txt-btn{
+  display: inline-flex; align-items: center; gap: 7px; min-height: 44px; min-width: 44px;
+  font-size: 13px; font-weight: 600; color: hsl(var(--primary)); text-align: left; line-height: 1.3;
+}
+.txt-btn.quiet{ color: hsl(var(--muted-foreground)); font-weight: 500; }
+.fp-sec{ margin-top: 12px; padding: 18px 0 4px; border-top: 1px solid var(--hair); }
+.fp-sec h3{ font-size: 18px; font-weight: 700; }
+.fp-sec > p{ margin-top: 6px; font-size: 15px; line-height: 1.5; color: hsl(var(--muted-foreground)); }
+.fp-sec > p.fine-note{ font-size: 13px; }
+.ask{
+  margin-top: 10px; width: 100%; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  border-radius: var(--radius); background: hsl(var(--card)); box-shadow: inset 0 0 0 1px var(--hair);
+  font-size: 15px; line-height: 1.35; color: hsl(var(--muted-foreground)); text-align: left;
+}
+.ask .ico{ font-size: 18px; color: hsl(var(--primary)); flex: none; }
+.cmt{ margin-top: 10px; display: flex; gap: 8px; }
+.field{
+  flex: 1; min-width: 0; height: 48px; padding: 0 12px; border-radius: var(--radius);
+  background: hsl(var(--card)); border: 1px solid hsl(var(--foreground) / .2); color: inherit; font: inherit;
+}
+.field::placeholder{ color: hsl(var(--muted-foreground)); }
+.send{ width: 48px; height: 48px; display: grid; place-items: center; flex: none; border-radius: var(--radius); background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-size: 18px; }
+.dates{ display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); margin-top: 12px; border-top: 1px solid var(--hair); border-left: 1px solid var(--hair); }
+.dates > *{ min-height: 84px; padding: 10px 10px 9px; display: flex; flex-direction: column; border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+.dates .fog-cap{ color: hsl(var(--muted-foreground)); overflow-wrap: anywhere; line-height: 1.3; }
+.dates strong{ margin-top: auto; padding-top: 4px; font: 700 30px/1 var(--font-display); letter-spacing: -0.03em; }
+.dates .now{ background: hsl(var(--primary) / .14); box-shadow: inset 0 2px 0 hsl(var(--primary)); }
+.dates .now .fog-cap{ color: hsl(var(--accent-foreground)); }
+.linkrow{ width: 100%; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; text-align: left; }
+.linkrow .thumb{ width: 48px; height: 48px; border-radius: var(--radius); flex: none; }
+.linkrow-t{ flex: 1; min-width: 0; }
+.linkrow-t strong{ display: block; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.linkrow-t span{ display: block; font-size: 13px; line-height: 1.38; color: hsl(var(--muted-foreground)); }
+.ai-thumb{ position: relative; width: 84px; height: 56px; flex: none; border-radius: var(--radius); overflow: hidden; }
+.ai-thumb img{ width: 100%; height: 100%; }
+.ai-thumb .fog-chip{ position: absolute; left: 3px; bottom: 3px; height: 20px; padding: 0 5px; gap: 3px; }
+.ai-thumb .ico{ font-size: 11px; }
+.facts{ margin-top: 6px; display: grid; grid-template-columns: fit-content(36%) minmax(0, 1fr); column-gap: 12px; }
+.facts > div{ display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; padding: 9px 0; border-top: 1px solid var(--hair); }
+.facts > div:first-child{ border-top: 0; }
+.facts dt{ padding-top: 3px; color: hsl(var(--muted-foreground)); overflow-wrap: anywhere; }
+.facts dd{ font-size: 15px; line-height: 1.45; }
+.facts dd span{ color: hsl(var(--muted-foreground)); }
+.btn{
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 6px 14px;
+  border-radius: var(--radius); box-shadow: inset 0 0 0 1px hsl(var(--foreground) / .2);
+  font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center;
+}
+.btn .ico{ font-size: 15px; color: hsl(var(--primary)); }
+.btn.wide{ width: 100%; min-height: 48px; }
+.btn.solid{ background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); box-shadow: none; }
+.btn.solid .ico{ color: inherit; }
+.site{ margin-top: 12px; padding: 18px 0 0; border-top: 1px solid var(--hair); }
+.site-h{ display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.site-h b{ font: 800 18px/1.2 var(--font-display); letter-spacing: -0.035em; }
+.site-h span{ font-size: 13px; color: hsl(var(--muted-foreground)); }
+.crumb{ display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 13px; font-weight: 600; color: hsl(var(--primary)); }
+.site-grid{ display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); border-top: 1px solid var(--hair); border-left: 1px solid var(--hair); }
+.site-grid > *{
+  min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 6px;
+  border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair);
+  color: hsl(var(--muted-foreground)); text-align: center; overflow-wrap: anywhere; line-height: 1.25;
+}
+.site-grid a[aria-current]{ color: hsl(var(--foreground)); }
+.site-grid .more-btn{ grid-column: 1 / -1; color: hsl(var(--foreground) / .88); }
+.site-grid .more-btn[aria-expanded="true"] .ico{ transform: rotate(180deg); }
+.foot{ margin-top: 14px; text-align: center; font-size: 13px; color: hsl(var(--muted-foreground)); }
+.foot p .ico{ display: inline-block; vertical-align: -2px; color: hsl(var(--live)); fill: hsl(var(--live)); font-size: 13px; }
+.foot-links{ display: flex; flex-wrap: wrap; justify-content: center; margin-top: 2px; }
+.foot-links a, .foot-links button{ min-height: 44px; min-width: 44px; padding: 0 9px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; color: hsl(var(--muted-foreground)); }
+
+/* ---------- the reel bar: the page's one pinned element ---------- */
+.reelbar{
+  height: var(--bar); padding: 15px 16px calc(9px + env(safe-area-inset-bottom, 0px));
+  display: flex; align-items: center; gap: 12px; background: hsl(var(--background));
+  box-shadow: 0 -1px 0 hsl(var(--foreground) / .1);
+}
+.ticks{ position: absolute; left: 16px; right: 16px; top: 6px; display: flex; gap: 4px; }
+.ticks i{
+  flex: 1; height: 3px; border-radius: 2px;
+  background: linear-gradient(90deg, hsl(var(--foreground)) 0 calc(var(--f, 0) * 100%), hsl(var(--foreground) / .26) 0);
+}
+.ticks i.on{ --f: 1; }
+.notice{
+  position: absolute; left: 0; right: 0; bottom: 100%; min-height: 36px; padding: 8px 16px;
+  display: flex; align-items: center; gap: 8px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground));
+  font-size: 13px; font-weight: 600; line-height: 1.3;
+}
+.notice .ico{ font-size: 15px; }
+.next{ flex: 1 1 0; min-width: 120px; height: 48px; display: flex; align-items: center; gap: 10px; text-align: left; container: nextc / inline-size; overflow: hidden; }
+.next-thumb{ position: relative; width: 44px; height: 44px; flex: none; border-radius: var(--radius); overflow: hidden; background: hsl(var(--muted)); box-shadow: 0 0 0 1px var(--hair); }
+.next-thumb img{ position: absolute; inset: 0; width: 100%; height: 100%; }
+.next-thumb > span{ position: absolute; inset: 0; display: grid; place-items: center; font-size: 19px; color: hsl(var(--primary)); }
+@container nextc (max-width: 156px){ .next-thumb{ display: none; } }
+.next-txt{ min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.next-cap{ display: flex; align-items: center; gap: 5px; min-width: 0; color: hsl(var(--muted-foreground)); white-space: nowrap; }
+.next-cap .ico{ font-size: 13px; flex: none; }
+.next-w{ min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+.next-q{
+  font-size: 15px; font-weight: 600; line-height: 1.12; overflow-wrap: anywhere; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+.bar-cta, .bar-going{
+  flex: 0 1 50%; min-width: 168px; max-width: 60%; padding: 6px 14px;
+  white-space: normal; text-align: center; text-wrap: balance; line-height: 1.15;
+}
+.bar-going{
+  min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: var(--radius); background: hsl(var(--primary) / .14); color: hsl(var(--accent-foreground));
+  box-shadow: inset 0 0 0 1px hsl(var(--primary) / .5);
+  font-size: 13px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
+}
+.bar-going .ico{ font-size: 15px; }
+
+/* ---------- sheets ---------- */
+.ov{ position: absolute; inset: 0; z-index: 60; display: flex; flex-direction: column; justify-content: flex-end; }
+.backdrop{ position: absolute; inset: 0; background: rgb(4 10 9 / .66); }
+.sheet{
+  position: relative; max-height: 92%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  padding: 0 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  background: hsl(var(--card)); color: hsl(var(--card-foreground));
+  border-radius: 6px 6px 0 0; box-shadow: 0 -1px 0 var(--hair), 0 -24px 60px -20px rgb(0 0 0 / .6);
+  animation: rise 260ms cubic-bezier(.2, .8, .2, 1);
+}
+.sheet::-webkit-scrollbar{ display: none; }
+.sheet:focus{ outline: none; }
+@keyframes rise{ from{ transform: translateY(24px); opacity: 0; } to{ transform: none; opacity: 1; } }
+.grab{ height: 22px; display: grid; place-items: center; touch-action: none; cursor: grab; }
+.grab::before{ content: ""; width: 36px; height: 4px; border-radius: 2px; background: hsl(var(--foreground) / .22); }
+.sh-head{ display: flex; align-items: flex-start; gap: 8px; }
+.sh-head > div{ flex: 1; min-width: 0; }
+.sh-head .fog-cap{ color: hsl(var(--muted-foreground)); }
+.sh-head h2{ margin-top: 4px; font-size: 26px; font-weight: 700; line-height: 1.1; }
+.x{ margin: -8px -10px 0 0; }
+.sh-p{ margin-top: 8px; font-size: 15px; line-height: 1.45; color: hsl(var(--muted-foreground)); }
+.grp{ margin-top: 14px; color: hsl(var(--muted-foreground)); }
+.list{ margin-top: 10px; }
+.grp + .list{ margin-top: 2px; }
+.item{ width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 6px 0; text-align: left; border-top: 1px solid var(--hair); }
+.list > .item:first-child, .list > li:first-child .item{ border-top: 0; }
+.item > .ico{ font-size: 18px; color: hsl(var(--primary)); flex: none; width: 22px; }
+.item-t{ flex: 1; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.item-t span{ display: block; font-size: 13px; font-weight: 400; color: hsl(var(--muted-foreground)); }
+.item .end{ flex: none; font-size: 15px; color: hsl(var(--muted-foreground)); }
+.item .count{ flex: none; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; display: grid; place-items: center; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font: 700 13px/1 var(--font-body); }
+.switch{ flex: none; width: 40px; height: 24px; border-radius: 12px; background: hsl(var(--foreground) / .2); position: relative; }
+.switch::after{ content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: hsl(var(--card)); transition: transform 160ms ease; }
+[aria-pressed="true"] .switch{ background: hsl(var(--primary)); }
+[aria-pressed="true"] .switch::after{ transform: translateX(16px); }
+/* map rows */
+.map-row .num{ width: 18px; flex: none; font: 700 15px/1 var(--font-display); color: hsl(var(--muted-foreground)); }
+.map-row .mt{ width: 44px; height: 44px; border-radius: var(--radius); flex: none; overflow: hidden; position: relative; background: hsl(var(--muted)); display: grid; place-items: center; color: hsl(var(--primary)); font-size: 18px; }
+.map-row .mt img{ position: absolute; inset: 0; width: 100%; height: 100%; }
+.map-row .here-tag, .map-row .next-tag{ display: none; }
+.map-row.here .here-tag, .map-row.nxt .next-tag{ display: inline-flex; }
+.next-tag{ background: none; box-shadow: inset 0 0 0 1px hsl(var(--primary) / .5); }
+.map-row.here .num{ color: hsl(var(--primary)); }
+/* join */
+.honest{ margin-top: 12px; display: grid; gap: 7px; }
+.honest li{ display: flex; gap: 9px; font-size: 15px; line-height: 1.35; }
+.honest .ico{ font-size: 16px; color: hsl(var(--primary)); margin-top: 2px; flex: none; }
+.lbl{ display: block; margin-top: 14px; font-size: 13px; font-weight: 600; }
+.lbl small{ font-weight: 400; color: hsl(var(--muted-foreground)); font-size: 13px; }
+.sheet .field{ display: block; width: 100%; margin-top: 6px; background: hsl(var(--background)); }
+.join-cta{ width: 100%; margin-top: 14px; white-space: normal; text-align: center; padding: 6px 14px; line-height: 1.15; }
+.hint{ margin-top: 8px; font-size: 13px; line-height: 1.4; color: hsl(var(--muted-foreground)); }
+.split{ display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; margin-top: 2px; }
+.note{ margin-top: 2px; padding: 9px 12px; border-radius: var(--radius); background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); font-size: 13px; line-height: 1.4; }
+.plus{ margin-top: 12px; display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
+.plus span{ flex: 1; min-width: 0; }
+.plus output{ min-width: 20px; text-align: center; font: 700 18px/1 var(--font-display); }
+/* your plans */
+details.change{ margin-top: 10px; border-top: 1px solid var(--hair); }
+details.change summary{ min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; color: hsl(var(--muted-foreground)); cursor: pointer; list-style: none; }
+details.change summary::-webkit-details-marker{ display: none; }
+details.change[open] summary .ico{ transform: rotate(180deg); }
+/* the public-faces idea: a labelled design proposal, never part of the live page */
+.proposal{ margin-top: 16px; padding: 10px 12px 12px; border: 1px dashed hsl(var(--dalat-hydrangea) / .6); border-radius: var(--radius); }
+.proposal p{ margin-top: 8px; font-size: 13px; line-height: 1.4; color: hsl(var(--muted-foreground)); }
+.proposal p b{ color: hsl(var(--foreground)); }
+.proposal .item{ border-top: 0; min-height: 44px; padding: 4px 0 0; }
+.sample{ background: hsl(var(--dalat-hydrangea-light)); color: hsl(var(--dalat-hydrangea)); }
+.seats .sample{ display: none; align-self: flex-start; }
+.faces-on .seats .sample{ display: inline-flex; }
+/* peek */
+.peek-top{ display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.peek-top .mono, .peek-top .av{ width: 56px; height: 56px; font-size: 22px; }
+.peek-top h2{ font-size: 26px; font-weight: 700; line-height: 1.1; }
+.peek-top p{ margin-top: 5px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: hsl(var(--muted-foreground)); }
+.kv{ margin-top: 14px; display: grid; gap: 10px; }
+.kv .fog-cap{ display: block; color: hsl(var(--muted-foreground)); margin-bottom: 4px; }
+.chips{ display: flex; flex-wrap: wrap; gap: 6px; }
+.chips li{ background: hsl(var(--muted)); color: hsl(var(--foreground) / .9); }
+/* share preview */
+.sharecard{ margin-top: 12px; display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: var(--radius); background: hsl(var(--background)); box-shadow: inset 0 0 0 1px var(--hair); }
+.sharecard img{ width: 48px; height: 60px; border-radius: 2px; flex: none; }
+.sharecard strong{ display: block; font-size: 15px; line-height: 1.25; }
+.sharecard span{ display: block; margin-top: 2px; font-size: 13px; color: hsl(var(--muted-foreground)); }
+/* languages */
+.langs{ margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+.langs button{ min-height: 46px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; text-align: left; border-top: 1px solid var(--hair); }
+.langs button:nth-child(-n+2){ border-top: 0; }
+.langs .ico{ font-size: 15px; color: hsl(var(--primary)); }
+.langs .fog-cap{ width: 22px; color: hsl(var(--muted-foreground)); }
+/* lightbox */
+.lb{ position: absolute; inset: 0; z-index: 70; background: rgb(3 8 7); color: #fff; display: flex; flex-direction: column; }
+.lb-top{ flex: none; height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 4px 0 16px; }
+.lb-top .icon-btn, .lb-nav .icon-btn{ color: #fff; }
+.lb-count{ color: rgb(255 255 255 / .74); }
+.lb-stage{ flex: 1; min-height: 0; display: grid; place-items: center; padding: 0 8px; }
+.lb-stage img{ max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--radius); }
+.lb-end{ text-align: center; padding: 0 24px; }
+.lb-end b{ display: block; font: 700 26px/1.1 var(--font-display); letter-spacing: -0.02em; }
+.lb-end span{ display: block; margin-top: 8px; font-size: 15px; color: rgb(255 255 255 / .78); }
+.lb-end .btn{ margin-top: 16px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .34); color: #fff; }
+.lb-end .btn .ico{ color: inherit; }
+.lb-foot{ flex: none; padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+.lb-cap{ font-size: 15px; line-height: 1.4; color: rgb(255 255 255 / .84); }
+.lb-cap b{ color: #fff; }
+.lb-acts{ display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+.lb-acts .lb-a{ flex: 1; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; color: rgb(255 255 255 / .86); border-radius: var(--radius); text-align: center; }
+.lb-acts .lb-a .ico{ font-size: 18px; }
+.lb-nav{ display: flex; }
+.lb-poster-foot{ margin-top: 12px; }
+.lb-poster-foot .fog-cta{ width: 100%; }
+</style>
+
+<main class="scroll" id="reel">
+
+  <!-- ============ 1 · WHAT IS THIS ============ -->
+  <section class="card what" id="what" data-ch="0" aria-label="What is this">
+    <header class="sig">
+      <a class="wordmark" data-landmark="brand" href="https://dalat.app/" aria-label="ĐàLạt.app home">ĐàLạt.app</a>
+      <span class="sig-sp"></span>
+      <button class="icon-btn" data-open="s-share" aria-label="Share this event"><i data-i="share-2"></i></button>
+      <button class="icon-btn" data-when="guest" data-open="s-menu" aria-label="Menu: language (English), sign in, search, explore"><span class="fog-cap">EN</span><i data-i="menu"></i></button>
+      <button class="icon-btn" data-when="going" data-open="s-menu" aria-label="Your menu, Yan Lovez. 2 unread notifications."><span class="me">Y</span><span class="badge" aria-hidden="true">2</span></button>
+    </header>
+
+    <div class="posterbox">
+      <div class="frame">
+        <button class="poster" data-landmark="poster" data-lb="poster" aria-label="View the poster full screen">
+          <img src="img/poster.jpg" width="1080" height="1350" alt="Event poster: Bonfire Night, an international get-together in central Đà Lạt. Guests sit around a table while one takes a group selfie.">
+          <span class="zoom" aria-hidden="true"><i data-i="maximize-2"></i></span>
+          <!-- slot, sourced events with AI imagery: the disclosure rides on the image itself -->
+          <span class="fog-chip fog-chip-glass ai-flag" hidden><i data-i="sparkles"></i>AI illustration · not an event photo</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="cap">
+      <p class="answer fog-cap" data-when="guest"><i data-i="corner-down-right"></i><span class="lead">No DM needed</span><span>tap I’m in</span></p>
+      <p class="answer fog-cap" data-when="going"><i data-i="check"></i><span class="lead">You’re in</span><span>no DM needed</span></p>
+      <!-- slot, sourced events: image credit (F54) -->
+      <p class="credit-line" hidden>© AI-generated illustrative image by DaLat.app</p>
+      <h1 class="title" data-landmark="title">Bonfire Night + Language Exchange and Games</h1>
+      <!-- slot, translated locales: the original title and its control (F21, F47) -->
+      <p class="orig" hidden><span lang="en">Bonfire Night + Language Exchange and Games</span><button class="orig-btn" data-open="s-lang" aria-label="Translated from English. Show original."><i data-i="languages"></i></button></p>
+      <div class="board">
+        <div data-landmark="when"><strong><time datetime="2026-12-02T18:00:00+07:00" data-rel="Tonight">Wed, Dec 2</time></strong><span>6–9 PM</span></div>
+        <div data-landmark="where"><strong>Tiệm Ăn Nhà Làm</strong><span>central Đà Lạt</span></div>
+        <div data-landmark="price"><strong>Free</strong><span>entry</span></div>
+      </div>
+      <p class="people" data-when="guest">
+        <img class="av" src="img/avatar-ami.svg" width="24" height="24" alt="">
+        <span data-landmark="host"><b>Ami</b> hosts</span>
+        <span class="vr" aria-hidden="true"></span>
+        <span data-landmark="who"><b>11</b> going</span>
+      </p>
+      <p class="micro" data-when="guest"><b>I’m in:</b> one-minute email sign-in, undo anytime.</p>
+
+      <p class="people" data-when="going">
+        <img class="av" src="img/avatar-ami.svg" width="24" height="24" alt="">
+        <span data-landmark="host"><b>Ami</b> hosts</span>
+        <span class="vr" aria-hidden="true"></span>
+        <span data-landmark="who"><b>11</b> going, <span class="you">you included</span></span>
+        <!-- slot: when the bar's slot is busy (check-in, still coming, feedback, cancelled) this line carries the door to your plans -->
+        <button class="plans-link" data-open="s-going" hidden>Your plans<i data-i="chevron-right"></i></button>
+      </p>
+      <div class="trio" data-when="going">
+        <button data-open="s-cal"><i data-i="calendar-plus"></i>Calendar</button>
+        <a href="https://www.google.com/maps/dir/?api=1&destination=11.9585328,108.4397441" target="_blank" rel="noopener"><i data-i="navigation"></i>Directions</a>
+        <button data-open="s-share"><i data-i="message-circle"></i>Tell a friend</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2 · WHY GO ============ -->
+  <section class="card why" id="why" data-ch="1">
+    <div class="shot why-hero">
+      <img class="ph" src="img/firepit-circle.jpg" style="object-position: 42% 50%" loading="lazy" alt="Guests on wooden chairs in a circle around a small fire pit, under string lights">
+      <div class="shade"></div>
+      <button class="zoomb" data-lb="6" aria-label="Open this photo"><span><i data-i="maximize-2"></i></span></button>
+      <h2 class="kicker"><button data-open="s-map" aria-label="Part 2 of 6: Why go. Open the story map."><span class="fog-chip fog-chip-glass"><i data-i="list"></i><span class="kn" aria-hidden="true">2/6</span>Why go</span></button></h2>
+      <p class="say">A fire, a circle of chairs, and people you haven’t met yet.</p>
+      <p class="why-sub">Free food off the grill, and language games by the fire.</p>
+      <div class="why-links">
+        <button class="glass" data-go="5"><span><i data-i="text-quote"></i>Read Ami’s note</span></button>
+        <a class="glass" href="https://dalat.app/games/clue-duel?mode=teams&event=bonfire-night-at-amis-20261202" target="_blank" rel="noopener"><span><i data-i="gamepad-2"></i>The game: Clue Duel<i data-i="arrow-up-right"></i></span></a>
+      </div>
+      <p class="prov fog-cap"><i data-i="camera"></i>Photo: the last bonfire, Sat, Nov 28</p>
+    </div>
+  </section>
+
+  <!-- ============ 3 · WHO'S IN ============ -->
+  <section class="card who" id="who" data-ch="2">
+    <div class="shot who-top" data-when="guest">
+      <img class="ph" src="img/crowd-tent.jpg" style="object-position: 100% 42%" loading="lazy" alt="A long view of guests seated under the canopy and string lights">
+      <div class="shade"></div>
+      <h2 class="kicker"><button data-open="s-map" aria-label="Part 3 of 6: Who's in. Open the story map."><span class="fog-chip fog-chip-glass"><i data-i="list"></i><span class="kn" aria-hidden="true">3/6</span>Who’s in</span></button></h2>
+      <div class="who-count">
+        <span class="who-n">11</span>
+        <p class="who-l"><strong>going tonight</strong><span>on ĐàLạt.app so far, and 1 interested</span></p>
+      </div>
+      <p class="who-words">Locals and international friends, all ages.</p>
+      <p class="prov fog-cap"><i data-i="camera"></i>Photo: last Saturday, not tonight’s list</p>
+    </div>
+    <div class="who-body" data-when="guest">
+      <button class="seats" data-open="s-people">
+        <span class="seats-main">
+          <span class="fog-chip sample">Proposal preview</span>
+          <span class="marks" aria-hidden="true"><img class="av face" src="img/avatar-ami.svg" width="24" height="24" alt=""><span class="mono face">Y</span><i class="swap"></i><i class="swap"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="maybe"></i></span>
+          <span class="seats-t"><b>See who’s in</b><span class="if-plain">Members see the guest list. Join and you’ll see who’s coming; they’ll see you too.</span><span class="if-faces">Ami and Yan chose to be visible. Everyone else shows once you join.</span></span>
+        </span>
+        <i data-i="chevron-right" class="chev"></i>
+      </button>
+      <button class="hostblock" data-peek="ami" aria-label="Ami hosts. Three get-togethers before this one. Open her card.">
+        <span class="hb-head">
+          <img class="av" src="img/avatar-ami.svg" width="44" height="44" alt="">
+          <span class="hb-t"><strong>Ami hosts</strong><span>Three get-togethers before this one</span></span>
+          <i data-i="chevron-right" class="chev"></i>
+        </span>
+        <span class="hb-rows">
+          <span><span class="fog-cap">Nov 28</span><b>Bonfire Night at Ami’s</b></span>
+          <span><span class="fog-cap">Nov 19</span><b>Badminton Meet up</b></span>
+          <span><span class="fog-cap">Nov 17</span><b>Potluck around the lake</b></span>
+        </span>
+      </button>
+    </div>
+
+    <div class="shot who-top slim" data-when="going">
+      <img class="ph" src="img/crowd-tent.jpg" style="object-position: 100% 42%" loading="lazy" alt="A long view of guests seated under the canopy and string lights">
+      <div class="shade"></div>
+      <h2 class="kicker"><button data-open="s-map" aria-label="Part 3 of 6: Who's in. Open the story map."><span class="fog-chip fog-chip-glass"><i data-i="list"></i><span class="kn" aria-hidden="true">3/6</span>Who’s in</span></button></h2>
+      <div class="who-count">
+        <span class="who-n">11</span>
+        <p class="who-l"><strong>going, you included</strong><span>and 1 interested</span></p>
+      </div>
+      <p class="prov fog-cap"><i data-i="camera"></i>Photo: last Saturday, not tonight’s list</p>
+    </div>
+    <div class="who-body" data-when="going">
+      <div class="list-h"><h3>Around the fire tonight</h3></div>
+      <div class="guests">
+        <button class="guest" data-peek="ami"><img class="av" src="img/avatar-ami.svg" width="28" height="28" alt=""><span class="nm">Ami</span><span class="tag fog-cap">Host</span></button>
+        <button class="guest" data-peek="you"><span class="mono">Y</span><span class="nm">Yan Lovez</span><span class="tag fog-cap">You</span></button>
+        <button class="guest" data-peek="Minh Tran"><span class="mono">J</span><span class="nm">Minh Tran</span></button>
+        <button class="guest" data-peek="Lucas"><span class="mono">O</span><span class="nm">Lucas</span></button>
+        <button class="guest" data-peek="Hoa"><span class="mono">L</span><span class="nm">Hoa</span></button>
+        <button class="guest" data-peek="Linh"><span class="mono">T</span><span class="nm">Linh</span></button>
+        <button class="guest" data-peek="Dara"><span class="mono">K</span><span class="nm">Dara</span></button>
+        <button class="guest" data-peek="Vy"><span class="mono">M</span><span class="nm">Vy</span></button>
+        <button class="guest" data-peek="Nora"><span class="mono">T</span><span class="nm">Nora</span></button>
+        <button class="guest" data-peek="Tom"><span class="mono">S</span><span class="nm">Tom</span></button>
+        <button class="guest" data-peek="Ben K"><span class="mono">G</span><span class="nm">Ben K</span></button>
+      </div>
+      <p class="maybe-h fog-cap">Interested</p>
+      <div class="guests">
+        <button class="guest maybe" data-peek="Sofia" data-maybe="1"><span class="mono">N</span><span class="nm">Sofia</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4 · HOW IT WORKS ============ -->
+  <section class="card how" id="how" data-ch="3">
+    <div class="shot how-top">
+      <img class="ph" src="img/crowd-phones.jpg" style="object-position: 50% 52%" loading="lazy" alt="Guests huddled in a circle over their phones, playing the team game under string lights">
+      <div class="shade"></div>
+      <div class="kick-row">
+        <h2 class="kicker"><button data-open="s-map" aria-label="Part 4 of 6: How it works. Open the story map."><span class="fog-chip fog-chip-glass"><i data-i="list"></i><span class="kn" aria-hidden="true">4/6</span>How it works</span></button></h2>
+        <p class="prov fog-cap"><i data-i="camera"></i>Last Saturday</p>
+      </div>
+      <p class="say">Turn up, pull up a chair, play along.</p>
+    </div>
+    <div class="rows">
+      <div class="row">
+        <span class="k fog-cap">When</span>
+        <button class="v" data-open="s-cal">
+          <strong>Tonight, 6:00–9:00 PM</strong>
+          <span>Wednesday, December 2</span>
+          <span class="go"><i data-i="calendar-plus"></i>Add to calendar</span>
+        </button>
+      </div>
+      <div class="row has-sq">
+        <span class="k fog-cap">Where</span>
+        <a class="v" href="https://www.google.com/maps/dir/?api=1&destination=11.9585328,108.4397441" target="_blank" rel="noopener">
+          <strong>Tiệm Ăn Nhà Làm</strong>
+          <span>3 Trần Khánh Dư, central Đà Lạt</span>
+          <span class="go"><i data-i="navigation"></i>Directions</span>
+        </a>
+        <button class="sq" data-act="copy" data-msg="Address copied" aria-label="Copy the address"><i data-i="copy"></i></button>
+      </div>
+      <div class="row">
+        <span class="k fog-cap">You get</span>
+        <div class="v"><strong>Something off the grill</strong><span>Sweet potatoes, corn, rice paper. All free.</span></div>
+      </div>
+      <div class="row">
+        <span class="k fog-cap">You play</span>
+        <a class="v" href="https://dalat.app/games/clue-duel?mode=teams&event=bonfire-night-at-amis-20261202" target="_blank" rel="noopener">
+          <strong>Clue Duel, Vietnamese–English</strong>
+          <span>Two teams, the same clues, one phone each.</span>
+          <span class="go">All levels · peek at the game<i data-i="arrow-up-right"></i></span>
+        </a>
+      </div>
+      <div class="row">
+        <span class="k fog-cap">Bring</span>
+        <div class="v"><strong>Something warm to wear</strong><span>That’s the whole packing list.</span></div>
+      </div>
+      <div class="row" data-when="guest">
+        <span class="k fog-cap">Spots</span>
+        <div class="v"><strong>No DM, no guest limit here</strong><span>I’m in puts you on Ami’s list.</span></div>
+      </div>
+      <div class="row" data-when="guest">
+        <span class="k fog-cap">Joining</span>
+        <div class="v"><strong>Free, one minute, undo anytime</strong><span>Guests see your name; you see theirs.</span></div>
+      </div>
+      <div class="row" data-when="going">
+        <span class="k fog-cap">Arriving</span>
+        <div class="v"><strong>Just walk in</strong><span>You’re on the list. No DM, no check-in at the door.</span></div>
+      </div>
+      <div class="row" data-when="going">
+        <span class="k fog-cap">You’re in</span>
+        <button class="v" data-open="s-going">
+          <strong>We’ll remind you before it starts</strong>
+          <span class="go">Your plans, or change your RSVP<i data-i="chevron-right"></i></span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5 · LAST TIME ============ -->
+  <section class="card last" id="last" data-ch="4">
+    <div class="wall">
+      <div class="w-a">
+        <button class="fill" data-lb="0" aria-label="Open photo 1 of 14">
+          <img class="ph" src="img/fire-smoke-crowd.jpg" style="object-position: 50% 30%" loading="lazy" alt="Smoke rising toward the string lights while guests gather around the fire">
+          <span class="shade"></span>
+        </button>
+        <div class="last-text">
+          <h2 class="kicker"><button data-open="s-map" aria-label="Part 5 of 6: Last time. Open the story map."><span class="fog-chip fog-chip-glass"><i data-i="list"></i><span class="kn" aria-hidden="true">5/6</span>Last time</span></button></h2>
+          <p class="say">Last Saturday looked like this.</p>
+          <p class="prov fog-cap"><i data-i="camera"></i>Sat, Nov 28 · 14 photos</p>
+        </div>
+      </div>
+      <button data-lb="1" aria-label="Open photo 2 of 14"><img class="ph" src="img/selfie-peace.jpg" style="object-position: 58% 22%" loading="lazy" alt="Two guests smiling for a selfie under the string lights, one making a peace sign"></button>
+      <button data-lb="2" aria-label="Open photo 3 of 14"><img class="ph" src="img/entrance-dalat-sign.jpg" style="object-position: 12% 66%" loading="lazy" alt="A glowing Đà Lạt sign among ferns in the garden"></button>
+      <button data-lb="3" aria-label="Open photo 4 of 14"><img class="ph" src="img/entrance-lights.jpg" style="object-position: 50% 26%" loading="lazy" alt="The lit canopy sculpture above the ferns at the venue entrance"></button>
+      <button class="w-e" data-lb="4" aria-label="Open photo 5 of 14"><img class="ph" src="img/crowd-selfie.jpg" style="object-position: 50% 36%" loading="lazy" alt="Guests around a table, one taking a group selfie"></button>
+      <button data-lb="5" aria-label="Open photo 6 of 14"><img class="ph" src="img/venue-wide.jpg" style="object-position: 30% 62%" loading="lazy" alt="The whole venue at night: string lights, sail canopies and guests around the fire pit"></button>
+      <a class="w-all" href="https://dalat.app/events/bonfire-night-20261128/moments" target="_blank" rel="noopener">
+        <span class="w-all-t"><b>See all 14</b><small>November 28 Moments</small></span><i data-i="arrow-up-right"></i>
+      </a>
+    </div>
+  </section>
+
+  <!-- ============ 6 · THE DETAILS ============ -->
+  <section class="fine" id="details" data-ch="5">
+    <h2 class="kicker plain"><button data-open="s-map" aria-label="Part 6 of 6: The details. Open the story map."><span class="fog-chip"><i data-i="list"></i><span class="kn" aria-hidden="true">6/6</span>The details</span></button></h2>
+    <h3 class="fp-title">In Ami’s words</h3>
+    <blockquote class="quote">
+      <p>Join Ami for a cozy evening around the fire. Meet locals and international friends, share stories, and enjoy free grilled sweet potatoes, corn, and rice paper.</p>
+      <p>We’ll also play casual Vietnamese–English language games around the fire. All levels are welcome.</p>
+      <p>Everyone is welcome. Entry is free. Wear something warm.</p>
+    </blockquote>
+    <a class="by" href="https://dalat.app/ami"><img class="av" src="img/avatar-ami.svg" width="32" height="32" alt=""><span><b>Ami</b>your host tonight</span><i data-i="chevron-right" class="chev"></i></a>
+    <button class="txt-btn quiet" data-open="s-lang"><i data-i="languages"></i>Written in English · read it in 11 more languages</button>
+
+    <section class="fp-sec" id="talk">
+      <h3>Questions for Ami</h3>
+      <button class="ask" data-when="guest" data-open="s-join"><i data-i="message-circle"></i><span>Ask here once you’re in. “Just interested” counts too.</span></button>
+      <div data-when="going">
+        <div class="cmt">
+          <input class="field" type="text" placeholder="Ask Ami or say hi…" aria-label="Write a comment">
+          <button class="send" type="button" aria-label="Send comment"><i data-i="send"></i></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="fp-sec" id="series">
+      <h3>Now every Wednesday</h3>
+      <p>Bonfire Night is weekly now; the last one was a Saturday. Can’t make tonight? Pick another.</p>
+      <div class="dates">
+        <div class="now" aria-current="date"><span class="fog-cap">Tonight</span><strong>2</strong><span class="fog-cap">Dec</span></div>
+        <a href="https://dalat.app/events/bonfire-night-at-amis-20261209" aria-label="Wednesday, December 9"><span class="fog-cap">Wed</span><strong>9</strong><span class="fog-cap">Dec</span></a>
+        <a href="https://dalat.app/events/bonfire-night-at-amis-20261216" aria-label="Wednesday, December 16"><span class="fog-cap">Wed</span><strong>16</strong><span class="fog-cap">Dec</span></a>
+        <a href="https://dalat.app/events/bonfire-night-at-amis-20261223" aria-label="Wednesday, December 23"><span class="fog-cap">Wed</span><strong>23</strong><span class="fog-cap">Dec</span></a>
+      </div>
+      <a class="linkrow" href="https://dalat.app/series/bonfire-night-at-amis">
+        <span class="ai-thumb"><img src="img/series-hero-ai.jpg" loading="lazy" alt="AI-generated illustration, not an actual event photo: people sitting around a campfire at dusk with pine hills behind"><span class="fog-chip fog-chip-glass"><i data-i="sparkles"></i>AI</span></span>
+        <span class="linkrow-t"><strong>Bonfire Night, the whole series</strong><span>Cover: AI illustration, not an event photo</span></span>
+        <i data-i="chevron-right" class="chev"></i>
+      </a>
+    </section>
+
+    <section class="fp-sec">
+      <h3>For the record</h3>
+      <dl class="facts">
+        <div><dt class="fog-cap">Date</dt><dd>Wednesday, December 2, 2026<br>6:00 PM – 9:00 PM <span>Đà Lạt time</span></dd></div>
+        <div><dt class="fog-cap">Address</dt><dd>Tiệm Ăn Nhà Làm<br><span>3 Trần Khánh Dư, Lâm Viên - Đà Lạt, Lâm Đồng, Việt Nam</span></dd></div>
+      </dl>
+      <a class="linkrow" href="https://dalat.app/venues/tiem-an-nha-lam">
+        <img class="thumb" src="img/venue-wide.jpg" width="48" height="48" loading="lazy" alt="">
+        <span class="linkrow-t"><strong>More at Tiệm Ăn Nhà Làm</strong><span>All events at this venue</span></span>
+        <i data-i="chevron-right" class="chev"></i>
+      </a>
+      <p class="fine-note">Photos from tonight land in Moments afterwards. Posted by Ami on ĐàLạt.app; the photos here are moments from the Nov 28 bonfire.</p>
+      <a class="txt-btn" data-when="going" href="https://dalat.app/events/bonfire-night-at-amis-20261202/moments"><i data-i="camera"></i>Share a moment</a>
+    </section>
+
+    <nav class="site" aria-label="Explore ĐàLạt.app">
+      <p class="site-h"><b>ĐàLạt.app</b><span>Events, people and moments in Đà Lạt.</span></p>
+      <a class="crumb" href="https://dalat.app/events/upcoming"><i data-i="arrow-left"></i>All events in Đà Lạt</a>
+      <div class="site-grid fog-cap">
+        <a href="https://dalat.app/events/upcoming" aria-current="page">Events</a>
+        <a href="https://dalat.app/experiences">Experiences</a>
+        <a href="https://dalat.app/moments">Moments</a>
+        <a href="https://dalat.app/map">Map</a>
+        <a href="https://dalat.app/calendar">Calendar</a>
+        <a href="https://dalat.app/rentals">Rentals</a>
+        <button class="more-btn" data-act="more" aria-expanded="false">More<i data-i="chevron-down"></i></button>
+        <a class="more-x" href="https://dalat.app/dating" hidden>Dating</a>
+        <a class="more-x" href="https://dalat.app/venues" hidden>Venues</a>
+        <a class="more-x" href="https://dalat.app/news" hidden>News</a>
+        <a class="more-x" href="https://dalat.app/people" hidden>People</a>
+        <a class="more-x" href="https://dalat.app/games" hidden>Games</a>
+        <a class="more-x" href="https://dalat.app/activity" hidden>Activity</a>
+        <a class="more-x" href="https://dalat.app/loyalty" hidden>Loyalty</a>
+        <a class="more-x" href="https://dalat.app/blog" hidden>Blog</a>
+        <a class="more-x" href="https://dalat.app/about" hidden>About</a>
+      </div>
+    </nav>
+    <footer class="foot">
+      <p>Made with <i data-i="heart"></i> for Đà Lạt, Vietnam</p>
+      <div class="foot-links">
+        <a href="https://dalat.app/about">About</a><a href="https://dalat.app/blog">Blog</a><a href="https://dalat.app/news">News</a><a href="https://dalat.app/discover">Discover</a><a href="https://dalat.app/rentals">Rentals</a><a href="https://goldenfocus.io" target="_blank" rel="noopener">goldenfocus.io</a><a href="https://dalat.app/blog/rss.xml">RSS</a>
+        <button data-open="s-lang"><i data-i="globe"></i>English</button>
+      </div>
+    </footer>
+  </section>
+</main>
+
+<!-- ============ THE REEL BAR (the one pinned element) ============ -->
+<div class="pin-bottom reelbar" data-next="Up next" data-end="Back to top">
+  <!-- notices (F13, F137) dock on the bar's top edge instead of floating or landing off screen -->
+  <div class="notice" role="status" hidden><i data-i="check"></i><span></span></div>
+  <div class="ticks" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+  <button class="next" data-act="next" aria-label="Up next: Why go?">
+    <span class="next-thumb" aria-hidden="true">
+      <img id="next-img" src="img/firepit-circle.jpg" style="object-position: 50% 62%" loading="lazy" decoding="async" alt="">
+      <span id="next-ico" hidden><i data-i="text-quote"></i></span>
+    </span>
+    <span class="next-txt">
+      <span class="next-cap fog-cap"><span class="next-w">Up next</span><span id="ico-down"><i data-i="chevron-down"></i></span></span>
+      <span class="next-q">Why go?</span>
+    </span>
+  </button>
+  <button class="fog-cta bar-cta" data-when="guest" data-landmark="cta" data-open="s-join">I’m in</button>
+  <button class="bar-going" data-when="going" data-open="s-going" aria-label="You're going. Open your plans or change your RSVP."><i data-i="check"></i>You’re going</button>
+</div>
+
+<!-- ============ SHEETS ============ -->
+<!-- the map -->
+<div class="ov" id="s-map" hidden>
+  <button class="backdrop" data-close aria-label="Close"></button>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="The whole story" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sh-head"><div><span class="fog-cap">Six parts · jump anywhere</span><h2>The whole story</h2></div><button class="icon-btn x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <ol class="list">
+      <li><button class="item map-row here" data-go="0" data-q="The poster" data-thumb="img/poster.jpg" data-pos="50% 18%"><span class="num">1</span><span class="mt"><img src="img/poster.jpg" style="object-position:50% 18%" alt=""></span><span class="item-t">What is this?<span>Bonfire Night, tonight, free</span></span><span class="tag fog-cap here-tag">You’re here</span><span class="tag fog-cap next-tag">Up next</span></button></li>
+      <li><button class="item map-row" data-go="1" data-q="Why go?" data-thumb="img/firepit-circle.jpg" data-pos="50% 62%"><span class="num">2</span><span class="mt"><img src="img/firepit-circle.jpg" style="object-position:50% 62%" alt=""></span><span class="item-t">Why go?<span>A fire, free food, new people</span></span><span class="tag fog-cap here-tag">You’re here</span><span class="tag fog-cap next-tag">Up next</span></button></li>
+      <li><button class="item map-row" data-go="2" data-q="Who’s in?" data-thumb="img/crowd-tent.jpg" data-pos="100% 42%"><span class="num">3</span><span class="mt"><img src="img/crowd-tent.jpg" style="object-position:100% 42%" alt=""></span><span class="item-t">Who’s in?<span>Ami hosts · 11 going</span></span><span class="tag fog-cap here-tag">You’re here</span><span class="tag fog-cap next-tag">Up next</span></button></li>
+      <li><button class="item map-row" data-go="3" data-q="How it works" data-thumb="img/crowd-phones.jpg" data-pos="50% 55%"><span class="num">4</span><span class="mt"><img src="img/crowd-phones.jpg" style="object-position:50% 55%" alt=""></span><span class="item-t">How does it work?<span>What happens, what to bring, the address</span></span><span class="tag fog-cap here-tag">You’re here</span><span class="tag fog-cap next-tag">Up next</span></button></li>
+      <li><button class="item map-row" data-go="4" data-q="Last time" data-thumb="img/fire-smoke-crowd.jpg" data-pos="50% 40%"><span class="num">5</span><span class="mt"><img src="img/fire-smoke-crowd.jpg" style="object-position:50% 40%" alt=""></span><span class="item-t">What was last time like?<span>14 photos from Sat, Nov 28</span></span><span class="tag fog-cap here-tag">You’re here</span><span class="tag fog-cap next-tag">Up next</span></button></li>
+      <li><button class="item map-row" data-go="5" data-q="The details"><span class="num">6</span><span class="mt"><i data-i="text-quote"></i></span><span class="item-t">The details<span>Ami’s note, questions, more dates, the address</span></span><span class="tag fog-cap here-tag">You’re here</span><span class="tag fog-cap next-tag">Up next</span></button></li>
+    </ol>
+  </div>
+</div>
+
+<!-- join: two short steps, so the button never hides under the keyboard -->
+<div class="ov" id="s-join" hidden>
+  <button class="backdrop" data-close aria-label="Close"></button>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Join Bonfire Night" tabindex="-1">
+    <div class="grab"></div>
+    <div id="join-1">
+      <div class="sh-head"><div><span class="fog-cap">No DM needed · tonight, 6–9 PM</span><h2>One step from the fire.</h2></div><button class="icon-btn x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+      <ul class="honest">
+        <li><i data-i="check"></i><span>Free. No ticket, nothing to pay.</span></li>
+        <li><i data-i="check"></i><span>You get a reminder and the guest list.</span></li>
+        <li><i data-i="check"></i><span>Members see your name on that list. Undo anytime.</span></li>
+      </ul>
+      <label class="lbl" for="j-mail">Email <small>· we send a sign-in link; it works inside Zalo</small></label>
+      <input class="field" id="j-mail" type="email" autocomplete="email" placeholder="you@example.com">
+      <button class="fog-cta join-cta" data-act="join-step">I’m in</button>
+      <button class="btn wide" style="margin-top:8px" data-act="join-step"><i data-i="log-in"></i>Continue with Google</button>
+      <p class="hint">You’re in Zalo’s browser, so Google opens your own browser first and brings you back here.</p>
+      <div class="split">
+        <button class="txt-btn quiet" data-open="s-signin">Already a member? Sign in</button>
+        <button class="txt-btn quiet" data-act="maybe">Not sure yet?</button>
+      </div>
+      <p class="note" id="maybe-note" hidden>Same step, then choose “Just interested”: a dashed mark on the list and a reminder, no promise. And it runs every Wednesday.</p>
+    </div>
+    <div id="join-2" hidden>
+      <div class="sh-head"><div><span class="fog-cap">Step 2 of 2</span><h2>What should we call you?</h2></div><button class="icon-btn x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+      <p class="sh-p">This is the name members see on the guest list.</p>
+      <label class="lbl" for="j-name">Your name</label>
+      <input class="field" id="j-name" type="text" autocomplete="name" placeholder="First name is plenty">
+      <div class="plus">
+        <span>Bringing someone?</span>
+        <button class="sq" data-act="minus" aria-label="One fewer guest">−</button>
+        <output id="plus-n" aria-live="polite">0</output>
+        <button class="sq" data-act="plus" aria-label="One more guest">+</button>
+      </div>
+      <button class="fog-cta join-cta" data-act="join">I’m in</button>
+      <button class="txt-btn quiet" data-act="join-back"><i data-i="arrow-left"></i>Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- sign in only: no RSVP attached, and you land back here -->
+<div class="ov" id="s-signin" hidden>
+  <button class="backdrop" data-close aria-label="Close"></button>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Sign in" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sh-head"><div><span class="fog-cap">Members</span><h2>Welcome back.</h2></div><button class="icon-btn x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <p class="sh-p">Sign in and you land right back on this page. Nothing is RSVP’d for you.</p>
+    <label class="lbl" for="s-mail">Email</label>
+    <input class="field" id="s-mail" type="email" autocomplete="email" placeholder="you@example.com">
+    <button class="btn wide solid" style="margin-top:14px" data-act="signin-send"><i data-i="mail"></i>Send me a sign-in link</button>
+    <button class="btn wide" style="margin-top:8px" data-act="signin-send"><i data-i="log-in"></i>Continue with Google</button>
+    <p class="note" id="signin-note" style="margin-top:10px" hidden>Check your email. The link opens this event again, signed in.</p>
+  </div>
+</div>
+
+<!-- your plans: the calm celebration, then everything a guest needs -->
+<div class="ov" id="s-going" hidden>
+  <button class="backdrop" data-close aria-label="Close"></button>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="You're going: your plans" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sh-head"><span class="ok"><i data-i="check"></i></span><div><span class="fog-cap">Tonight · 6–9 PM · Tiệm Ăn Nhà Làm</span><h2>You’re in. See you by the fire.</h2></div><button class="icon-btn x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <p class="sh-p">You’re one of the 11 on the list. No DM needed.</p>
+    <p class="grp fog-cap">Tonight</p>
+    <div class="list">
+      <button class="item" data-open="s-cal"><i data-i="calendar-plus"></i><span class="item-t">Add to calendar</span><i data-i="chevron-right" class="end"></i></button>
+      <a class="item" href="https://www.google.com/maps/dir/?api=1&destination=11.9585328,108.4397441" target="_blank" rel="noopener"><i data-i="navigation"></i><span class="item-t">Get directions<span>3 Trần Khánh Dư · just walk in</span></span><i data-i="arrow-up-right" class="end"></i></a>
+      <button class="item" data-open="s-share"><i data-i="message-circle"></i><span class="item-t">Tell a friend<span>Bonfires are better in twos</span></span><i data-i="chevron-right" class="end"></i></button>
+      <button class="item" data-go="2"><i data-i="users"></i><span class="item-t">See who else is in<span>10 others so far</span></span><i data-i="chevron-right" class="end"></i></button>
+    </div>
+    <p class="grp fog-cap">Keep in touch</p>
+    <div class="list">
+      <button class="item" data-act="toggle" aria-pressed="false"><i data-i="bell-ring"></i><span class="item-t">Remind me on this phone<span>One nudge before it starts</span></span><span class="switch" aria-hidden="true"></span></button>
+      <button class="item" data-act="toggle" aria-pressed="false"><i data-i="repeat"></i><span class="item-t">Join every Wednesday too<span>RSVP to the weekly series</span></span><span class="switch" aria-hidden="true"></span></button>
+    </div>
+    <details class="change">
+      <summary>Change RSVP<i data-i="chevron-down"></i></summary>
+      <div class="list" style="margin-top:0">
+        <button class="item" data-act="leave"><i data-i="eye"></i><span class="item-t">Just interested<span>Keep the reminder, drop the yes</span></span></button>
+        <button class="item" data-act="leave"><i data-i="x"></i><span class="item-t">Cancel RSVP</span></button>
+      </div>
+    </details>
+  </div>
+</div>
+
+<!-- calendar -->
+<div class="ov" id="s-cal" hidden>
+  <button class="backdrop" data-close aria-label="Close"></button>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Add to calendar" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sh-head"><div><span class="fog-cap">Wed, Dec 2 · 6:00–9:00 PM</span><h2>Add to calendar</h2></div><button class="icon-btn x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <div class="list">
+      <button class="item" data-close><i data-i="calendar"></i><span class="item-t">Google Calendar</span><i data-i="arrow-up-right" class="end"></i></button>
+      <button class="item" data-close><i data-i="download"></i><span class="item-t">Apple / Outlook<span>Downloads an .ics file</span></span></button>
+      <button class="item" data-close><i data-i="repeat"></i><span class="item-t">Every Wednesday<span>Adds the whole Bonfire Night series</span></span></button>
+    </div>
+  </div>
+</div>
+
+<!-- share -->
+<div class="ov" id="s-share" hidden>
+  <button class="backdrop" data-close aria-label="Close"></button>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Share this event" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sh-head"><div><span class="fog-cap">Share</span><h2>Bring someone along</h2></div><button class="icon-btn x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <div class="sharecard"><img src="img/poster.jpg" alt=""><div><strong>Bonfire Night + Language Exchange and Games</strong><span>Tonight · 6–9 PM · Tiệm Ăn Nhà Làm · Free</span></div></div>
+    <div class="list">
+      <button class="item" data-close><i data-i="message-circle"></i><span class="item-t">Send in Zalo</span><i data-i="arrow-up-right" class="end"></i></button>
+      <button class="item" data-close><i data-i="send"></i><span class="item-t">Send in WhatsApp</span><i data-i="arrow-up-right" class="end"></i></button>
+      <button class="item" data-act="copy"><i data-i="copy"></i><span class="item-t"><span class="cl" data-done="Link copied" style="display:inline;font-size:inherit;font-weight:inherit;color:inherit">Copy link</span><span>dalat.app/events/bonfire-night-at-amis-20261202</span></span></button>
+      <button class="item" data-close><i data-i="share-2"></i><span class="item-t">More ways to share</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- menu: the signature row's overflow -->
+<div class="ov" id="s-menu" hidden>
+  <button class="backdrop" data-close aria-label="Close"></button>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Menu" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sh-head"><div><span class="fog-cap">Events, people and moments in Đà Lạt</span><h2>ĐàLạt.app</h2></div><button class="icon-btn x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <div class="list">
+      <button class="item" data-when="guest" data-open="s-signin"><i data-i="log-in"></i><span class="item-t">Sign in<span>Already a member</span></span><i data-i="chevron-right" class="end"></i></button>
+      <button class="item" data-when="going" data-peek="you"><i data-i="user"></i><span class="item-t">Yan Lovez<span>Your profile</span></span><i data-i="chevron-right" class="end"></i></button>
+      <button class="item" data-when="going" data-close><i data-i="bell"></i><span class="item-t">Notifications</span><span class="count" aria-label="2 unread">2</span></button>
+      <button class="item" data-open="s-lang"><i data-i="languages"></i><span class="item-t">Language<span>English · 11 more</span></span><i data-i="chevron-right" class="end"></i></button>
+      <button class="item" data-close><i data-i="search"></i><span class="item-t">Search Đà Lạt</span></button>
+      <button class="item" data-open="s-map"><i data-i="list"></i><span class="item-t">Jump within this event<span>Six parts, one tap</span></span><i data-i="chevron-right" class="end"></i></button>
+      <button class="item" data-when="going" data-close><i data-i="plus"></i><span class="item-t">Add an event or rental</span></button>
+    </div>
+    <p class="grp fog-cap" data-when="going">Your account</p>
+    <div class="site-grid fog-cap" data-when="going" style="margin-top:6px">
+      <a href="https://dalat.app/settings/profile">Edit profile</a>
+      <a href="https://dalat.app/settings">Settings</a>
+      <a href="https://dalat.app/loyalty">Loyalty</a>
+    </div>
+    <p class="grp fog-cap">Explore</p>
+    <div class="site-grid fog-cap" style="margin-top:6px">
+      <a href="https://dalat.app/events/upcoming" aria-current="page">Events</a>
+      <a href="https://dalat.app/experiences">Experiences</a>
+      <a href="https://dalat.app/moments">Moments</a>
+      <a href="https://dalat.app/map">Map</a>
+      <a href="https://dalat.app/calendar">Calendar</a>
+      <a href="https://dalat.app/rentals">Rentals</a>
+      <a href="https://dalat.app/dating">Dating</a>
+      <a href="https://dalat.app/venues">Venues</a>
+      <a href="https://dalat.app/news">News</a>
+      <a href="https://dalat.app/people">People</a>
+      <a href="https://dalat.app/games">Games</a>
+      <a href="https://dalat.app/activity">Activity</a>
+      <a href="https://dalat.app/loyalty" data-when="guest">Loyalty</a>
+      <a href="https://dalat.app/blog">Blog</a>
+      <a href="https://dalat.app/about">About</a>
+    </div>
+    <p class="hint" style="text-align:center"><a href="https://goldenfocus.io" target="_blank" rel="noopener" class="txt-btn quiet">Built by goldenfocus.io</a></p>
+  </div>
+</div>
+
+<!-- language: the twelve the site speaks -->
+<div class="ov" id="s-lang" hidden>
+  <button class="backdrop" data-close aria-label="Close"></button>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Language" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sh-head"><div><span class="fog-cap">Written in English by Ami</span><h2>Read it in your language</h2></div><button class="icon-btn x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <div class="langs">
+      <button data-close aria-current="true"><span class="fog-cap">EN</span>English<i data-i="check"></i></button>
+      <button data-close lang="vi"><span class="fog-cap">VI</span>Tiếng Việt</button>
+      <button data-close lang="ko"><span class="fog-cap">KO</span>한국어</button>
+      <button data-close lang="zh"><span class="fog-cap">ZH</span>中文</button>
+      <button data-close lang="ru"><span class="fog-cap">RU</span>Русский</button>
+      <button data-close lang="fr"><span class="fog-cap">FR</span>Français</button>
+      <button data-close lang="ja"><span class="fog-cap">JA</span>日本語</button>
+      <button data-close lang="ms"><span class="fog-cap">MS</span>Bahasa Melayu</button>
+      <button data-close lang="th"><span class="fog-cap">TH</span>ไทย</button>
+      <button data-close lang="de"><span class="fog-cap">DE</span>Deutsch</button>
+      <button data-close lang="es"><span class="fog-cap">ES</span>Español</button>
+      <button data-close lang="id"><span class="fog-cap">ID</span>Bahasa Indonesia</button>
+    </div>
+    <p class="hint">Translations are automatic. On a translated page, the original title sits under the translated one and this same control shows Ami’s original words.</p>
+  </div>
+</div>
+
+<!-- who's going, as a stranger -->
+<div class="ov" id="s-people" hidden>
+  <button class="backdrop" data-close aria-label="Close"></button>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Who's going" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sh-head"><div><span class="fog-cap">11 going · 1 interested</span><h2>Members see the guest list.</h2></div><button class="icon-btn x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <p class="sh-p">Join and you’ll see who’s coming. They’ll see you too. That’s the whole deal.</p>
+    <div class="seats-main" style="margin-top:14px"><span class="marks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="maybe"></i></span><span class="seats-t">Solid is going. Dashed is interested.</span></div>
+    <button class="fog-cta join-cta" data-open="s-join">I’m in</button>
+    <div class="proposal">
+      <span class="fog-chip sample">Design proposal · not live</span>
+      <p><b>Public faces.</b> Guests could opt in to be seen before you join. In this mock only Ami and Yan have.</p>
+      <button class="item" data-act="faces" aria-pressed="false"><span class="item-t">Preview it on this page</span><span class="switch" aria-hidden="true"></span></button>
+    </div>
+  </div>
+</div>
+
+<!-- profile peek -->
+<div class="ov" id="s-peek" hidden>
+  <button class="backdrop" data-close aria-label="Close"></button>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Profile" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sh-head"><div></div><button class="icon-btn x" data-close aria-label="Close" style="margin-top:0"><i data-i="x"></i></button></div>
+
+    <div data-peekv="ami" hidden>
+      <div class="peek-top"><img class="av" src="img/avatar-ami.svg" alt=""><div><h2>Ami</h2><p><span class="tag fog-cap">Host</span>Hosting tonight</p></div></div>
+      <div class="kv"><div><span class="fog-cap">Hosted before</span>
+        <div class="list" style="margin-top:0">
+          <div class="item"><i data-i="flame"></i><span class="item-t">Bonfire Night at Ami’s<span>Sat, Nov 28</span></span></div>
+          <div class="item"><i data-i="trophy"></i><span class="item-t">Badminton Meet up<span>Thu, Nov 19</span></span></div>
+          <div class="item"><i data-i="utensils"></i><span class="item-t">Potluck around the lake<span>Tue, Nov 17</span></span></div>
+        </div></div></div>
+      <a class="btn wide" style="margin-top:8px" href="https://dalat.app/ami">Open Ami’s profile<i data-i="arrow-up-right"></i></a>
+    </div>
+
+    <div data-peekv="you" hidden>
+      <div class="peek-top"><span class="mono">Y</span><div><h2>Yan Lovez</h2><p><span class="tag fog-cap">You</span>This is what other guests see</p></div></div>
+      <div class="kv">
+        <div><span class="fog-cap">Here for</span><ul class="chips"><li class="fog-chip">Friendship</li><li class="fog-chip">Language exchange</li></ul></div>
+        <div><span class="fog-cap">Into</span><ul class="chips"><li class="fog-chip">Coffee</li><li class="fog-chip">Hiking</li><li class="fog-chip">Photography</li></ul></div>
+        <div><span class="fog-cap">Speaks</span><ul class="chips"><li class="fog-chip">English</li><li class="fog-chip">Français</li></ul></div>
+      </div>
+      <p class="hint"><span class="fog-chip sample">Sample content</span> Your opt-in Meet People card. Members only, never public.</p>
+      <div class="list">
+        <button class="item" data-act="toggle" aria-pressed="true"><span class="item-t">Share this card at this event</span><span class="switch" aria-hidden="true"></span></button>
+      </div>
+      <a class="btn wide" style="margin-top:8px" href="https://dalat.app/people/edit">Edit what guests see</a>
+    </div>
+
+    <div data-peekv="any" hidden>
+      <div class="peek-top"><span class="mono" data-peek-mono>J</span><div><h2 data-peek-name>Minh Tran</h2><p data-peek-status>Going tonight</p></div></div>
+      <p class="sh-p">That’s all they’ve chosen to share here. Say hi by the fire.</p>
+      <a class="btn wide" style="margin-top:12px" href="https://dalat.app/">Open profile<i data-i="arrow-up-right"></i></a>
+    </div>
+  </div>
+</div>
+
+<!-- lightbox: the poster and the photos -->
+<div class="lb" id="s-lb" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden tabindex="-1">
+  <div class="lb-top">
+    <span class="lb-count fog-cap" id="lb-count">The poster</span>
+    <span class="lb-nav">
+      <button class="icon-btn" data-lbnav="-1" aria-label="Previous photo"><i data-i="chevron-left"></i></button>
+      <button class="icon-btn" data-lbnav="1" aria-label="Next photo"><i data-i="chevron-right"></i></button>
+      <button class="icon-btn" data-close aria-label="Close"><i data-i="x"></i></button>
+    </span>
+  </div>
+  <div class="lb-stage">
+    <img id="lb-img" src="img/poster.jpg" alt="">
+    <div class="lb-end" id="lb-end" hidden><b>2 more in the album</b><span>The other photos from Sat, Nov 28 live in Moments.</span><a class="btn" href="https://dalat.app/events/bonfire-night-20261128/moments" target="_blank" rel="noopener">Open November 28 Moments<i data-i="arrow-up-right"></i></a></div>
+  </div>
+  <div class="lb-foot">
+    <div id="lb-photo">
+      <p class="lb-cap"><b>From the last bonfire</b> · Sat, Nov 28</p>
+      <div class="lb-acts">
+        <button class="lb-a" data-close><i data-i="share-2"></i>Share</button>
+        <button class="lb-a" data-close><i data-i="download"></i>Save to Photos</button>
+        <a class="lb-a" href="https://dalat.app/events/bonfire-night-20261128/moments" target="_blank" rel="noopener"><i data-i="images"></i>Open in Moments</a>
+      </div>
+    </div>
+    <div id="lb-poster">
+      <p class="lb-cap" data-when="guest"><b>No DM needed.</b> The address is 3 Trần Khánh Dư.</p>
+      <p class="lb-cap" data-when="going"><b>You’re on the list.</b> No DM needed; the address is 3 Trần Khánh Dư.</p>
+      <div class="lb-poster-foot" data-when="guest"><button class="fog-cta" data-open="s-join">I’m in</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+var $ = function (s, el) { return (el || root).querySelector(s); };
+var $$ = function (s, el) { return Array.prototype.slice.call((el || root).querySelectorAll(s)); };
+var byId = function (id) { return root.getElementById(id); };
+
+var scroller = $('.scroll');
+var secs = $$('[data-ch]');
+var rows = $$('.map-row');
+var ticks = $$('.ticks i');
+var bar = $('.reelbar');
+var nextBtn = $('.next'), wEl = $('.next-w'), qEl = $('.next-q');
+var thumbImg = byId('next-img'), thumbIco = byId('next-ico');
+var at = -1;
+
+/* The server prints the absolute date; the visitor's clock upgrades it to the relative word,
+   so a cached or crawled page never says "Tonight" the next morning. */
+$$('[data-rel]').forEach(function (el) { el.textContent = el.getAttribute('data-rel'); });
+
+/* Where are we? Update the ticks, the "up next" teaser and the map. */
+function setAt(i) {
+  if (i === at) return;
+  at = i;
+  var last = i === secs.length - 1;
+  var n = last ? 0 : i + 1, row = rows[n], th = row.getAttribute('data-thumb');
+  ticks.forEach(function (t, k) { t.classList.toggle('on', k <= i); });
+  rows.forEach(function (r, k) {
+    r.classList.toggle('here', k === i);
+    r.classList.toggle('nxt', k === i + 1);
+    if (k === i) r.setAttribute('aria-current', 'step'); else r.removeAttribute('aria-current');
+  });
+  thumbImg.hidden = !th; thumbIco.hidden = !!th;
+  if (th) { thumbImg.src = th; thumbImg.style.objectPosition = row.getAttribute('data-pos') || '50% 50%'; }
+  var word = last ? bar.dataset.end : bar.dataset.next;
+  wEl.textContent = word;
+  byId('ico-down').hidden = last;
+  qEl.textContent = row.getAttribute('data-q');
+  nextBtn.setAttribute('aria-label', word + ': ' + row.getAttribute('data-q'));
+}
+function locate() {
+  var top = scroller.scrollTop, y = top + scroller.clientHeight * 0.4, i = 0;
+  secs.forEach(function (s, k) { if (s.offsetTop <= y) i = k; });
+  setAt(i);
+  /* the next tick fills as you travel toward it, like a story's progress bar */
+  ticks.forEach(function (t, k) {
+    var f = 0;
+    if (k === i + 1) { f = (top - secs[i].offsetTop) / (0.55 * (secs[k].offsetTop - secs[i].offsetTop)); f = Math.max(0, Math.min(1, f)); }
+    t.style.setProperty('--f', k <= i ? 1 : f.toFixed(3));
+  });
+}
+scroller.addEventListener('scroll', locate, { passive: true });
+locate();
+function go(i) { scroller.scrollTop = secs[i].offsetTop; }
+
+/* Sheets */
+var openEl = null, opener = null;
+function close() {
+  if (!openEl) return;
+  openEl.hidden = true; openEl = null;
+  if (opener && opener.isConnected) { try { opener.focus({ preventScroll: true }); } catch (e) {} }
+  opener = null;
+}
+function open(id, from) {
+  var keep = opener;
+  if (openEl) { openEl.hidden = true; openEl = null; }
+  var o = byId(id);
+  if (!o) return;
+  if (id === 's-join') joinStep(1);
+  o.hidden = false; openEl = o; opener = keep || from || null;
+  var f = o.classList.contains('lb') ? o : $('.sheet', o);
+  if (f) { f.style.transform = ''; f.scrollTop = 0; try { f.focus({ preventScroll: true }); } catch (e) {} }
+}
+function joinStep(n) { byId('join-1').hidden = n !== 1; byId('join-2').hidden = n !== 2; }
+
+/* Drag a sheet down by its handle to dismiss it */
+var drag = null;
+root.addEventListener('pointerdown', function (e) {
+  var g = e.target.closest && e.target.closest('.grab');
+  if (!g) return;
+  drag = { y: e.clientY, sh: g.closest('.sheet'), dy: 0 };
+  try { g.setPointerCapture(e.pointerId); } catch (err) {}
+});
+root.addEventListener('pointermove', function (e) {
+  if (!drag) return;
+  drag.dy = Math.max(0, e.clientY - drag.y);
+  drag.sh.style.transform = 'translateY(' + drag.dy + 'px)';
+});
+function endDrag() {
+  if (!drag) return;
+  var d = drag; drag = null;
+  d.sh.style.transform = '';
+  if (d.dy > 70) close();
+}
+root.addEventListener('pointerup', endDrag);
+root.addEventListener('pointercancel', endDrag);
+
+/* A notice docks on the bar's top edge (the home of F13 and F137) */
+var noticeEl = $('.notice'), noticeT = null;
+function notice(msg) {
+  $('span', noticeEl).textContent = msg;
+  noticeEl.hidden = false;
+  clearTimeout(noticeT);
+  noticeT = setTimeout(function () { noticeEl.hidden = true; }, 1800);
+}
+
+/* Lightbox: the twelve photos this mock holds, then a door to the other two */
+var photos = [
+  ['fire-smoke-crowd', 'Smoke rising toward the string lights while guests gather around the fire'],
+  ['selfie-peace', 'Two guests smiling for a selfie, one making a peace sign'],
+  ['entrance-dalat-sign', 'A glowing Đà Lạt sign among ferns in the garden'],
+  ['entrance-lights', 'The lit canopy sculpture above the ferns at the venue entrance'],
+  ['crowd-selfie', 'Guests around a table, one taking a group selfie'],
+  ['venue-wide', 'The whole venue at night: string lights, sail canopies and the fire pit'],
+  ['firepit-circle', 'Guests in a circle around the fire pit'],
+  ['crowd-phones', 'Guests playing the team game on their phones'],
+  ['crowd-tent', 'A long view of guests under the canopy'],
+  ['selfie-smile', 'Two guests smiling under the string lights'],
+  ['selfie-smile-2', 'The same two guests, laughing'],
+  ['crowd-wide', 'Guests smiling around a table']
+];
+var TOTAL = 14, lbI = 0;
+function showLb(which) {
+  var img = byId('lb-img'), end = byId('lb-end'), isPoster = which === 'poster';
+  byId('lb-poster').hidden = !isPoster;
+  $('.lb-nav [data-lbnav="-1"]').hidden = isPoster;
+  $('.lb-nav [data-lbnav="1"]').hidden = isPoster;
+  if (isPoster) {
+    img.hidden = false; end.hidden = true; byId('lb-photo').hidden = true;
+    img.src = 'img/poster.jpg'; img.alt = 'The Bonfire Night poster, full size';
+    byId('lb-count').textContent = 'The poster';
+    return;
+  }
+  var n = photos.length + 1;
+  lbI = ((which % n) + n) % n;
+  var isEnd = lbI === photos.length;
+  img.hidden = isEnd; end.hidden = !isEnd; byId('lb-photo').hidden = isEnd;
+  if (isEnd) { byId('lb-count').textContent = (photos.length + 1) + '–' + TOTAL + ' / ' + TOTAL; return; }
+  img.src = 'img/' + photos[lbI][0] + '.jpg'; img.alt = photos[lbI][1];
+  byId('lb-count').textContent = (lbI + 1) + ' / ' + TOTAL;
+}
+
+/* Profile peek */
+function peek(who, maybe) {
+  var v = who === 'ami' || who === 'you' ? who : 'any';
+  $$('[data-peekv]').forEach(function (el) { el.hidden = el.getAttribute('data-peekv') !== v; });
+  if (v === 'any') {
+    $('[data-peek-name]').textContent = who;
+    $('[data-peek-mono]').textContent = who.charAt(0);
+    $('[data-peek-status]').textContent = maybe ? 'Interested' : 'Going tonight';
+  }
+}
+
+function flash(btn) {
+  if (btn.classList.contains('done')) return;
+  btn.classList.add('done');
+  var t = $('.cl', btn), old = t ? t.textContent : null;
+  if (t) t.textContent = t.getAttribute('data-done');
+  setTimeout(function () { btn.classList.remove('done'); if (t) t.textContent = old; }, 1600);
+}
+function plans() { open(kit.getState() === 'going' ? 's-going' : 's-join'); }
+
+root.addEventListener('click', function (e) {
+  var t = e.target.closest('[data-open],[data-close],[data-go],[data-peek],[data-lb],[data-lbnav],[data-act]');
+  if (!t) return;
+  if (t.hasAttribute('data-lbnav')) { showLb(lbI + Number(t.getAttribute('data-lbnav'))); return; }
+  if (t.hasAttribute('data-lb')) {
+    var w = t.getAttribute('data-lb');
+    if (w === 'poster') {
+      /* The poster draws its own button ("DM to reserve"). A tap on that strip goes to the real action. */
+      var r = t.getBoundingClientRect(), py = (e.clientY - r.top) / r.height, px = (e.clientX - r.left) / r.width;
+      if (e.detail > 0 && py > 0.815 && py < 0.965 && px > 0.05 && px < 0.95) { opener = t; plans(); return; }
+    }
+    showLb(w === 'poster' ? 'poster' : Number(w)); open('s-lb', t); return;
+  }
+  if (t.hasAttribute('data-peek')) { peek(t.getAttribute('data-peek'), t.hasAttribute('data-maybe')); open('s-peek', t); return; }
+  if (t.hasAttribute('data-go')) { close(); go(Number(t.getAttribute('data-go'))); return; }
+  if (t.hasAttribute('data-act')) {
+    var a = t.getAttribute('data-act');
+    if (a === 'next') { go(at === secs.length - 1 ? 0 : at + 1); }
+    else if (a === 'join-step') { joinStep(2); $('.sheet', byId('s-join')).scrollTop = 0; }
+    else if (a === 'join-back') { joinStep(1); }
+    else if (a === 'join') { opener = null; close(); kit.setState('going'); open('s-going'); }
+    else if (a === 'leave') { opener = null; close(); kit.setState('guest'); }
+    else if (a === 'maybe') { byId('maybe-note').hidden = false; }
+    else if (a === 'signin-send') { byId('signin-note').hidden = false; }
+    else if (a === 'plus' || a === 'minus') { var o = byId('plus-n'); o.textContent = Math.max(0, Math.min(3, Number(o.textContent) + (a === 'plus' ? 1 : -1))); }
+    else if (a === 'toggle') { t.setAttribute('aria-pressed', t.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); }
+    else if (a === 'faces') {
+      var on = t.getAttribute('aria-pressed') !== 'true';
+      t.setAttribute('aria-pressed', on ? 'true' : 'false');
+      $('.who').classList.toggle('faces-on', on);
+      if (on) { opener = null; close(); go(2); }
+    }
+    else if (a === 'more') {
+      var exp = t.getAttribute('aria-expanded') !== 'true';
+      t.setAttribute('aria-expanded', exp ? 'true' : 'false');
+      $$('.more-x', t.parentNode).forEach(function (el) { el.hidden = !exp; });
+    }
+    else if (a === 'copy') { if (t.getAttribute('data-msg') && !openEl) { t.classList.add('done'); notice(t.getAttribute('data-msg')); setTimeout(function () { t.classList.remove('done'); }, 1800); } else flash(t); }
+    return;
+  }
+  if (t.hasAttribute('data-open')) { open(t.getAttribute('data-open'), t); return; }
+  if (t.hasAttribute('data-close')) { close(); }
+});
+root.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+</script>

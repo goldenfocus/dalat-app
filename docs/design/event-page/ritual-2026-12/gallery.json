@@ -1,0 +1,345 @@
+{
+ "order": [
+  "poster-first",
+  "four-doors",
+  "guest-list",
+  "story-reel",
+  "the-pass",
+  "the-invite"
+ ],
+ "meta": "Design ritual · Event page · 2 Dec 2026",
+ "lead": "Six ways to rebuild the event page, each on tonight's real bonfire with its real poster and photos. Open one, scroll it, tap things, switch between a stranger and a guest. Then tell me a letter.",
+ "before": {
+  "title": "Today the first screen is all chrome and no fire",
+  "lead": "What a signed-out visitor gets after tapping the Zalo link, measured on the live page.",
+  "image": "img/before-full.jpg",
+  "stats": [
+   {
+    "value": "0",
+    "label": "photos on the first screen"
+   },
+   {
+    "value": "1.4",
+    "label": "screens of scrolling before the poster starts"
+   },
+   {
+    "value": "27%",
+    "label": "of the first screen is header, tabs and breadcrumb"
+   },
+   {
+    "value": "83",
+    "label": "words and 15 tap targets on screen one, in Zalo"
+   },
+   {
+    "value": "3.9",
+    "label": "screens down to the only mention of who's going"
+   },
+   {
+    "value": "4+",
+    "label": "screens for a new person to join"
+   }
+  ],
+  "problems": [
+   {
+    "title": "The poster was first for ten months",
+    "detail": "One commit on 27 October moved it under the title, location, join card, description and tags. The same commit dropped tap-to-copy address, the venue link, calendar for guests and \"See all photos\". What you noticed is a five-week-old regression."
+   },
+   {
+    "title": "A stranger sees nobody",
+    "detail": "No count, no faces. One text link, almost four screens down. The homepage card for this same event already tells everyone \"11 going\"."
+   },
+   {
+    "title": "The button asks before the page gives",
+    "detail": "\"Sign in to join\" names a cost, not an outcome. It appears once. Screens two to five have no action at all."
+   },
+   {
+    "title": "\"Free\" is hidden",
+    "detail": "The page never shows a price. \"Entry is free\" is the 44th word of the description, behind \"Read more\"."
+   },
+   {
+    "title": "Nothing says how it works",
+    "detail": "The prime spots go to a \"November 28 Moments\" chip with a globe icon, a games box bigger than the button and an unlabelled repeat icon."
+   },
+   {
+    "title": "The bottom third erodes trust",
+    "detail": "One unlabelled AI image three times, a weekly series headed \"More at the venue\", 24 bare icon buttons under 8 photos, two \"be the first\" empty states."
+   },
+   {
+    "title": "The page reloads itself at about three seconds",
+    "detail": "A single sign-on probe replaces the page for first-time visitors unless they tap first. On the page that has three seconds to be understood."
+   }
+  ]
+ },
+ "model": {
+  "title": "Four questions, a doubt and one action",
+  "lead": "You remembered three of the four. The frameworks behind \"four types of people\" disagree about who asks what, but they agree on the questions. So the page answers the questions, in the order a stranger asks them. The one you forgot is the plain \"what\".",
+  "questions": [
+   {
+    "type": "3 seconds",
+    "label": "What is this?",
+    "monologue": "\"When, where, how much?\"",
+    "answer": "The poster, the name once, three facts readable at arm's length.",
+    "specimen": "Bonfire Night · Tonight 6-9 PM · Tiệm Ăn Nhà Làm · Free"
+   },
+   {
+    "type": "10 seconds",
+    "label": "Why go?",
+    "monologue": "\"What's in it for me?\"",
+    "answer": "The poster's promise, concrete nouns, the vibe in real photos.",
+    "specimen": "A fire, free grilled corn and sweet potatoes, new friends, language games"
+   },
+   {
+    "type": "A glance, then depth",
+    "label": "Who's in?",
+    "monologue": "\"Who's behind it? Who else is going?\"",
+    "answer": "The host as a person, the size and feel of the room, last time's crowd.",
+    "specimen": "Ami hosts (three events before this one) · 11 going · last Saturday's photos"
+   },
+   {
+    "type": "30 seconds",
+    "label": "How does it work?",
+    "monologue": "\"What happens? What do I bring? How do I get there?\"",
+    "answer": "Headed sections they can scan, and what tapping the button does.",
+    "specimen": "Games around the fire, all levels, wear something warm, 3 Trần Khánh Dư"
+   },
+   {
+    "type": "At the button",
+    "label": "What if?",
+    "monologue": "\"What if I come alone? Can't make it? Need an account?\"",
+    "answer": "Reassurance right beside one action named by its outcome.",
+    "specimen": "Free · change your mind anytime · it runs every Wednesday"
+   }
+  ],
+  "contract": {
+   "title": "The first-screen contract every direction is measured against (signed out, 390×720, 360×640 and your 440×822)",
+   "items": [
+    "The poster: the eye lands here first, at least 60% visible, never cropped",
+    "The event name, once",
+    "When, relative first: \"Tonight · 6-9 PM\"",
+    "Where: venue and area, not the postal address",
+    "Price as a fact: \"Free\"",
+    "Who: the host and how many are going",
+    "One yellow action, named by its outcome",
+    "A small wordmark, so a stranger knows whose page this is",
+    "Something visibly continues past the bottom edge"
+   ]
+  }
+ },
+ "directionsTitle": "Six directions, one event",
+ "directionsNote": "Each mock is the whole page, top to bottom, in two states: a signed-out stranger and a guest who is going. Every one of them maps every existing feature of the page to a place; the map is in the repo.",
+ "people": {
+  "title": "Who's going: warm, not creepy",
+  "lead": "You asked for strangers to see who's going, with a little intel. Three weeks ago you shipped the opposite as a privacy rule, enforced in the database: anonymous visitors get counts, never identities. Both can be true with tiers and consent. Every direction follows this model.",
+  "tiers": [
+   {
+    "who": "Tier 0 · signed out",
+    "title": "The stranger sees the room",
+    "sees": [
+     "How many are going and interested (3 or more; never \"0 going\")",
+     "The host as a person, with the events they have hosted",
+     "Real photos of the last edition",
+     "What the event says about its crowd"
+    ],
+    "never": [
+     "Not yet: guest names or faces. With your yes: a few guests who opted in"
+    ]
+   },
+   {
+    "who": "Tier 1 · signed in",
+    "title": "Members see names",
+    "sees": [
+     "Everyone whose own settings allow it",
+     "People you follow first",
+     "A profile peek on tap",
+     "Interested and waitlist, kept separate"
+    ],
+    "never": [
+     "Never: who is hidden, or why"
+    ]
+   },
+   {
+    "who": "Tier 2 · going",
+    "title": "Guests see each other",
+    "sees": [
+     "Everything members see",
+     "Meet People cards from guests who share them here",
+     "\"You were both at…\" instead of a trail of someone's nights"
+    ],
+    "never": [
+     "Never: a list of where someone else has been or will be"
+    ]
+   },
+   {
+    "who": "Tier 3 · host",
+    "title": "Hosts keep the roster",
+    "sees": [
+     "Full list, reconfirmation, check-in, answers",
+     "On host screens only"
+    ],
+    "never": [
+     "Never: dating data, at any tier"
+    ]
+   }
+  ],
+  "decisionsTitle": "Your call",
+  "decisions": [
+   {
+    "title": "Faces for strangers",
+    "detail": "Start with the room (count, host, photos): true today, no backend work. Add opt-in public faces as a second step? It needs a new consent setting and a change to the privacy rule you shipped on 11 Nov."
+   },
+   {
+    "title": "One pinned action bar",
+    "detail": "Poster first pushes the button down. You removed floating bars on 4 Nov because they covered tasks. Allow exactly one, the event's own, with its space reserved?"
+   },
+   {
+    "title": "\"Which other events they went to\"",
+    "detail": "Recommended shape: \"you were both at…\" and a count, for members only. Never a list for strangers."
+   },
+   {
+    "title": "Joining in one sheet",
+    "detail": "Today it takes four screens, and Google sign-in is blocked inside Zalo. Join in place, with a method that works where the visitor is."
+   },
+   {
+    "title": "Seeded guests",
+    "detail": "The quiet-event booster exists in the code. I recommend seeded profiles never count toward numbers or faces shown on this page."
+   },
+   {
+    "title": "Section tabs above an invitation",
+    "detail": "Replace the header and EVENTS / EXPERIENCES / MOMENTS / DATING row with one slim signature line on event pages?"
+   }
+  ],
+  "keptTitle": "Nothing gets lost",
+  "kept": [
+   "142 existing features inventoried and audited twice; every direction maps them to a place",
+   "Restores what the 27 Oct commit dropped: copy address, venue link, calendar for guests, See all photos",
+   "19 built-but-unmounted features each get a decision instead of silently dying",
+   "Host tools stay on host screens"
+  ]
+ },
+ "next": {
+  "title": "Pick a letter",
+  "lead": "This was the design ritual: no production code changed. The prototype ritual builds your pick in the real app.",
+  "steps": [
+   {
+    "title": "Reply with a letter",
+    "detail": "And anything to graft from the others: \"A, with the question buttons from F\"."
+   },
+   {
+    "title": "Answer the six calls above",
+    "detail": "Yes, no or later is enough. They decide what the prototype may show."
+   },
+   {
+    "title": "Prototype ritual",
+    "detail": "Your pick, built from the existing components behind a switch, in all 12 languages, checked feature by feature against the inventory, tested in real Zalo."
+   }
+  ]
+ },
+ "footLeft": "Mocks use tonight's real event, poster and photos. Anything illustrative is listed in each direction's notes.",
+ "footRight": "Rules, inventory and research live in docs/design in the repo.",
+ "sampleNote": "Guest names are the list a signed-in member sees today. Profile peek content and labels listed under \"Needs building\" are sample data.",
+ "scores": {
+  "title": "How the critics scored the first drafts",
+  "lead": "Each direction was reviewed by three independent critics: a cold-read stranger, a feature auditor and a design director. Scores are their averages, out of 5.",
+  "note": "These are first drafts. The revision round did not run (the usage limit hit first), so each direction still carries its critics' open issues. All six pass the first-screen contract at 360, 390 and 440 wide.",
+  "criteria": [
+   {
+    "key": "clarity",
+    "label": "3-second clarity"
+   },
+   {
+    "key": "poster",
+    "label": "Poster"
+   },
+   {
+    "key": "who",
+    "label": "Who's going"
+   },
+   {
+    "key": "how",
+    "label": "How it works"
+   },
+   {
+    "key": "completeness",
+    "label": "Nothing lost"
+   },
+   {
+    "key": "craft",
+    "label": "Craft"
+   }
+  ],
+  "rows": {
+   "poster-first": {
+    "clarity": 4,
+    "poster": 4,
+    "who": 4,
+    "how": 4,
+    "completeness": 3,
+    "craft": 4
+   },
+   "four-doors": {
+    "clarity": 4,
+    "poster": 3,
+    "who": 4,
+    "how": 3,
+    "completeness": 3,
+    "craft": 4
+   },
+   "guest-list": {
+    "clarity": 4,
+    "poster": 4,
+    "who": 3,
+    "how": 3,
+    "completeness": 3,
+    "craft": 3
+   },
+   "story-reel": {
+    "clarity": 4,
+    "poster": 4,
+    "who": 4,
+    "how": 4,
+    "completeness": 3,
+    "craft": 4
+   },
+   "the-pass": {
+    "clarity": 4,
+    "poster": 4,
+    "who": 3,
+    "how": 4,
+    "completeness": 3,
+    "craft": 4
+   },
+   "the-invite": {
+    "clarity": 4,
+    "poster": 4,
+    "who": 3,
+    "how": 4,
+    "completeness": 4,
+    "craft": 4
+   }
+  }
+ },
+ "verdict": {
+  "pick": "poster-first",
+  "title": "Start from A, borrow from F and C",
+  "why": "A does the one thing you asked for with the least risk: the poster whole and first, three facts, the host and the count, one button. It scores at the top, is the simplest to build from the existing components, and works for events with thin data.",
+  "pros": [
+   "Poster, name, tonight, place, free, host, 11 going and the action on one screen, 35 words",
+   "The poster never leaves: it shrinks into the pinned bar as you scroll",
+   "A plain how-it-works timetable (when, where, play, eat, wear, cost, join)"
+  ],
+  "graftTitle": "Graft from the others",
+  "graft": [
+   "F: the stranger's questions as tappable prompts (\"What's the plan?\", \"Who's coming?\")",
+   "C: the room as a ring of seats with one open seat for you",
+   "E: the stamped pass as the going state",
+   "B: one big sentence opening each section"
+  ],
+  "risksTitle": "Open on every direction",
+  "risks": [
+   "The poster's own \"DM to reserve\" box competes with the real button; the page needs a line like \"This reserves your spot, no DM needed\"",
+   "The button should say what joining asks for before the tap",
+   "The public-faces proposal is drawn as a labelled box inside the page; it is a proposal, not part of the design",
+   "Placement maps cover F01-F135; seven late inventory rows (F136-F142) still need homes"
+  ]
+ }
+}

@@ -1,0 +1,1031 @@
+<style>
+/* ==========================================================================
+ * F — The Invite (revision 2)
+ * The page is an invitation you can answer. Top: who is asking. Middle: the
+ * poster, handed over. Bottom (pinned): your reply. In between, the visitor's
+ * own questions: small and on their side, answered big on the page's side.
+ *
+ * Three roles, three looks, never mixed:
+ *   .ask      bordered button in the rail = a question you can jump to
+ *   .q-label  filled, right-aligned, not interactive = the question being answered
+ *   .link     pine text on the last line of an answer = more depth, in place
+ * Type scale: 31 / 21 / 18 / 16 / 14 / 12 / 11 (13 only on the yellow action).
+ * ========================================================================== */
+:host {
+  --ember: 27 88% 64%;          /* ambient tint lifted from the poster's peach headline */
+  --bar: 72px;                  /* reply bar, stranger: 15px note + 46px action + padding */
+}
+:host([data-theme="light"]) { --ember: 24 92% 60%; }
+:host([data-state="going"]) { --bar: 62px; }
+
+.scroll { padding-bottom: calc(var(--bar) + env(safe-area-inset-bottom, 0px)); scroll-behavior: smooth; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; opacity: 0; }
+.cap-body { font-family: var(--font-body); letter-spacing: 0.1em; }
+.link { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; min-width: 44px; font-size: 14px; font-weight: 600; color: hsl(var(--primary)); text-align: left; }
+.link .ico { font-size: 14px; transition: transform 200ms ease; }
+.link[aria-expanded="true"] .ico { transform: rotate(180deg); }
+
+/* one answer, two RSVP flavours inside the signed-in state: "in" (default) and "maybe" */
+:host(:not([data-rsvp="maybe"])) [data-rsvp-when="maybe"] { display: none !important; }
+:host([data-rsvp="maybe"]) [data-rsvp-when="in"] { display: none !important; }
+
+/* ---- 1. The first screen is a flex column: the poster takes what is left --- */
+.first { position: relative; display: flex; flex-direction: column;
+  --cue: 51px;                  /* room kept under the rail for the first answer, the scroll cue */
+  max-height: calc(100cqh - var(--bar) - var(--cue)); }
+/* short screens: no reserved answer; the rail itself sinks into the fog and the poster gets the height */
+@container (max-height: 690px) { .first { --cue: -6px; } .bar::before { height: 12px; } }
+.first::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 80%; pointer-events: none;
+  background: radial-gradient(64% 50% at 50% 46%, hsl(var(--ember) / 0.3), transparent 74%); }
+:host([data-theme="light"]) .first::before { background: radial-gradient(62% 50% at 50% 44%, hsl(var(--ember) / 0.34), transparent 72%); }
+.first > * { position: relative; }
+
+/* the "from" line: who is inviting, and on whose page */
+.from { flex: none; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 44px; padding: 0 4px 0 16px; }
+.from-host { display: flex; align-items: center; gap: 10px; min-width: 0; font-family: var(--font-display); font-size: 18px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.12; }
+.from-host img { width: 32px; height: 32px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 3.5px hsl(var(--primary) / 0.75); }
+.from-host b { font-weight: 800; }
+.brand { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 8px; border-radius: var(--radius); white-space: nowrap; flex: none; }
+.brand-on { font-size: 11px; color: hsl(var(--muted-foreground)); }
+.brand-wm { font-family: var(--font-display); font-weight: 800; font-size: 14px; letter-spacing: -0.035em; }
+.brand-lang { margin-left: 2px; padding-left: 7px; border-left: 1px solid hsl(var(--foreground) / 0.2); color: hsl(var(--muted-foreground)); }
+.brand .ico { font-size: 12px; color: hsl(var(--muted-foreground)); }
+
+/* the invitation: poster handed over, then the facts */
+.hero { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0 16px; text-align: center; }
+/* The frame follows the image's own ratio (--r = width / height, from the stored dimensions).
+ * It wants the full width, and gives height back when the screen is short or the title is long. */
+.poster-slot { flex: 0 1 calc((100cqw - 32px) / var(--r, 0.8) + 10px); min-height: 176px; container-type: size; display: grid; place-items: center; }
+.poster { position: relative; display: block; height: min(calc(100cqh - 10px), calc(100cqw / var(--r, 0.8))); aspect-ratio: var(--r, 0.8); border-radius: var(--radius); overflow: hidden;
+  transform: rotate(-1.4deg); transform-origin: 50% 60%;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 2px 4px rgb(0 0 0 / 0.3), 0 22px 44px -16px rgb(0 0 0 / 0.75); }
+.hero[data-wide] .poster { transform: rotate(-0.6deg); }   /* landscape heroes (video, AI illustration, default image) barely tilt */
+.poster img { width: 100%; height: 100%; }
+:host([data-theme="light"]) .poster { box-shadow: 0 0 0 1px rgb(16 35 31 / 0.1), 0 2px 4px rgb(16 35 31 / 0.16), 0 24px 44px -18px rgb(16 35 31 / 0.6); }
+.poster-zoom { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 2px;
+  background: rgb(6 16 14 / 0.5); color: #fff; font-size: 14px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18); }
+.poster-credit { margin-top: 2px; font-size: 12px; color: hsl(var(--muted-foreground)); }
+.hero-text { flex: none; position: relative; z-index: 1; padding-top: 8px; }
+.youre-in { font-size: 31px; line-height: 1; font-weight: 800; letter-spacing: -0.035em; animation: arrive 520ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes arrive { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.tick { animation: pop 420ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes pop { from { transform: scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.hero h1 { margin: 0 auto; max-width: 17em; font-size: 21px; line-height: 1.12; font-weight: 700; }
+.orig { display: flex; align-items: center; justify-content: center; gap: 2px; margin: 2px auto -3px; font-size: 12px; line-height: 1.3; color: hsl(var(--muted-foreground)); }
+.orig button { flex: none; width: 44px; height: 44px; margin: -14px -8px -14px -14px; display: grid; place-items: center; font-size: 14px; color: hsl(var(--primary)); }
+.when { margin-top: 5px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 9px;
+  font-family: var(--font-display); font-size: 18px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
+.when .rel { color: hsl(var(--primary)); }
+.when span + span { display: inline-flex; align-items: center; gap: 9px; }
+.when span + span::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: hsl(var(--foreground)); opacity: 0.4; }
+.where { margin-top: 1px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 7px; font-size: 14px; line-height: 1.4; color: hsl(var(--muted-foreground)); }
+.where b { font-weight: 600; color: hsl(var(--foreground)); }
+.where .area { display: inline-flex; align-items: center; gap: 7px; }
+.where .area::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.6; }
+
+/* going: the invitation folds down to a kept stub */
+:host([data-state="going"]) .first { max-height: none; }
+:host([data-state="going"]) .first::before { height: 250px; background: radial-gradient(70% 60% at 20% 45%, hsl(var(--ember) / 0.2), transparent 72%); }
+:host([data-state="going"]) .hero { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 18px; align-items: center; text-align: left; padding: 10px 16px 0 22px; }
+:host([data-state="going"]) .poster-slot { flex: none; min-height: 0; container-type: normal; display: block; }
+:host([data-state="going"]) .poster { height: 148px; transform: rotate(-3deg); }
+:host([data-state="going"]) .poster-zoom { display: none; }
+:host([data-state="going"]) .hero-text { padding-top: 0; }
+:host([data-state="going"]) .hero h1 { margin: 8px 0 0; font-family: var(--font-body); font-size: 14px; line-height: 1.3; font-weight: 600; letter-spacing: 0; color: hsl(var(--foreground) / 0.86); text-wrap: pretty; }
+:host([data-state="going"]) .when { justify-content: flex-start; font-size: 16px; margin-top: 7px; }
+:host([data-state="going"]) .where { flex-direction: column; align-items: flex-start; }
+:host([data-state="going"]) .where .area::before { display: none; }
+:host([data-state="going"]) .price { display: none; }
+
+/* ---- 2. The questions rail --------------------------------------------- */
+.rail { flex: none; display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 0 16px; overflow-x: auto; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 88%, transparent 100%); mask-image: linear-gradient(90deg, #000 0, #000 88%, transparent 100%); }
+.rail::-webkit-scrollbar { display: none; }
+.rail-more { flex: none; display: flex; align-items: center; gap: 8px; padding-right: 28px; }
+.ask { flex: none; display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0 14px; border-radius: var(--radius);
+  border: 1px solid hsl(var(--border)); background: hsl(var(--card)); font-family: var(--font-body); font-size: 14px; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
+button.ask:active { background: hsl(var(--accent)); }
+/* the question being answered right below: lit, and not a button */
+h2.ask { background: hsl(var(--accent)); border-color: hsl(var(--primary) / 0.55); color: hsl(var(--accent-foreground)); }
+:host([data-theme="light"]) button.ask { border-color: hsl(var(--foreground) / 0.16); }
+:host([data-state="going"]) .rail { margin-top: 14px; }
+
+/* ---- 3. The conversation: small question (yours), big answer (the page) -- */
+.talk { display: flex; flex-direction: column; padding: 0 16px; }
+.qa { padding: 22px 0 4px; }
+.qa.tight { padding-top: 16px; }
+:host([data-state="guest"]) #q-like, :host([data-state="going"]) #q-who { padding-top: 6px; }
+:host([data-state="guest"]) #q-like .a, :host([data-state="going"]) #q-who .a { margin-top: 0; }
+.q { display: flex; justify-content: flex-end; }
+.q-label { max-width: 86%; padding: 10px 14px; border-radius: var(--radius); background: hsl(var(--secondary)); font-family: var(--font-body); font-size: 14px; font-weight: 600; letter-spacing: 0; line-height: 1.4; text-align: right; text-wrap: balance; }
+.a { margin-top: 12px; max-width: 11.5em; font-family: var(--font-display); font-size: 31px; line-height: 1.12; font-weight: 700; letter-spacing: -0.03em; text-wrap: balance; }
+#q-like .a { max-width: none; white-space: nowrap; }
+.a-go { margin-left: 8px; font-size: 21px; color: hsl(var(--primary)); }
+.a-go .ico { display: inline-block; stroke-width: 2.5; vertical-align: -0.06em; }
+.a-sub { margin-top: 8px; max-width: 33em; font-size: 16px; line-height: 1.5; color: hsl(var(--foreground) / 0.8); }
+.depth { margin-top: 4px; padding-bottom: 6px; animation: unfold 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes unfold { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.qa.flash .a { animation: flash 900ms ease; }
+@keyframes flash { 0% { color: hsl(var(--primary)); } 100% { color: inherit; } }
+
+:host([data-state="going"]) .qa, :host([data-state="going"]) .rail-more .ask { order: 6; }
+:host([data-state="going"]) #q-who { order: 1; }
+:host([data-state="going"]) #q-there, :host([data-state="going"]) .ask[data-jump="q-there"] { order: 2; }
+:host([data-state="going"]) #q-bring, :host([data-state="going"]) .ask[data-jump="q-bring"] { order: 3; }
+:host([data-state="going"]) #q-plan, :host([data-state="going"]) .ask[data-jump="q-plan"] { order: 4; }
+:host([data-state="going"]) #q-like, :host([data-state="going"]) .ask[data-jump="q-like"] { order: 5; }
+:host([data-state="going"]) #q-bring { padding-top: 22px; }
+
+/* small quiet controls that live inside answers */
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: var(--radius);
+  border: 1px solid hsl(var(--border)); font-size: 14px; font-weight: 600; }
+.btn .ico { font-size: 16px; color: hsl(var(--primary)); }
+.btn-pine { background: hsl(var(--primary)); border-color: transparent; color: hsl(var(--primary-foreground)); }
+.btn-pine .ico { color: inherit; }
+:host([data-theme="light"]) .btn { border-color: hsl(var(--foreground) / 0.2); }
+:host([data-theme="light"]) .btn-pine { border-color: transparent; }
+
+/* the host's own words */
+.note { margin-top: 16px; border-left: 2px solid hsl(var(--primary) / 0.55); padding: 2px 0 0 14px; }
+.note-by { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; color: hsl(var(--muted-foreground)); }
+.note-by img { width: 20px; height: 20px; border-radius: 50%; }
+.note blockquote p { font-size: 16px; line-height: 1.5; }
+.note blockquote p + p, .note blockquote div p { margin-top: 10px; }
+.note-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.note-lang { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: hsl(var(--muted-foreground)); }
+.note-lang .ico { font-size: 14px; }
+
+/* rows: one line of meaning, one tap. Label on top, detail under it, everywhere. */
+.rows { margin-top: 14px; border-bottom: 1px solid hsl(var(--border)); }
+.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 8px 0; border-top: 1px solid hsl(var(--border)); }
+.row-ico { flex: none; width: 28px; display: grid; place-items: center; color: hsl(var(--primary)); font-size: 20px; }
+.row-av { flex: none; width: 40px; height: 40px; border-radius: 50%; box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 3.5px hsl(var(--primary) / 0.6); margin-left: 3px; }
+.row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.row-main b { font-size: 16px; font-weight: 600; }
+.row-main small { font-size: 12px; line-height: 1.35; color: hsl(var(--muted-foreground)); margin-top: 2px; }
+.row > .ico { flex: none; font-size: 16px; color: hsl(var(--muted-foreground)); }
+:host([data-theme="light"]) .rows, :host([data-theme="light"]) .row { border-color: hsl(var(--foreground) / 0.12); }
+
+/* who: a crowd without identities */
+.who-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.who-count { min-width: 0; }
+.who-count .a { margin-top: 0; }
+.who-cap { margin-top: 6px; font-size: 14px; color: hsl(var(--muted-foreground)); }
+.ring { position: relative; flex: none; width: 104px; height: 104px; margin-right: 4px; }
+.ring span { position: absolute; left: 50%; top: 50%; width: 15px; height: 15px; margin: -7.5px; border-radius: 50%; background: hsl(var(--primary) / 0.75);
+  transform: rotate(calc(var(--i) * 30deg)) translateY(-43px); }
+.ring .dash { background: none; border: 1.5px dashed hsl(var(--muted-foreground) / 0.9); }
+.ring .ico { position: absolute; left: 50%; top: 50%; margin: -15px; font-size: 30px; color: hsl(var(--ember)); filter: drop-shadow(0 0 14px hsl(var(--ember) / 0.55)); }
+.past li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 14px; border-top: 1px dashed hsl(var(--border)); }
+.past li span { color: hsl(var(--muted-foreground)); white-space: nowrap; }
+.says { color: hsl(var(--muted-foreground)); }
+.quotes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.quotes li { padding: 6px 10px; border-radius: var(--radius); background: hsl(var(--secondary)); font-size: 14px; }
+.proposal { margin-top: 16px; padding: 12px; border: 1px dashed hsl(var(--dalat-hydrangea) / 0.7); border-radius: var(--radius); }
+.proposal .fog-cap { color: hsl(var(--dalat-hydrangea)); }
+.proposal p + p { margin-top: 4px; font-size: 14px; line-height: 1.45; color: hsl(var(--foreground) / 0.8); }
+.faces { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.why-join { display: flex; gap: 10px; margin-top: 12px; font-size: 14px; line-height: 1.45; color: hsl(var(--foreground) / 0.84); }
+.why-join .ico { flex: none; font-size: 16px; margin-top: 2px; color: hsl(var(--primary)); }
+
+.guests { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.guests li { max-width: 100%; }
+.guest { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 44px; padding: 0 12px 0 7px; border-radius: var(--radius); background: hsl(var(--secondary)); font-size: 14px; font-weight: 600; }
+.guest-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guest.is-maybe { background: none; border: 1px dashed hsl(var(--muted-foreground) / 0.65); color: hsl(var(--muted-foreground)); }
+.guest img, .mono { flex: none; width: 30px; height: 30px; border-radius: 50%; }
+.mono { display: grid; place-items: center; font-family: var(--font-display); font-size: 12px; font-weight: 700; letter-spacing: 0; color: hsl(var(--foreground) / 0.9); }
+.mono.t1 { background: hsl(var(--primary) / 0.26); }
+.mono.t2 { background: hsl(var(--dalat-hydrangea) / 0.28); }
+.mono.t3 { background: hsl(var(--foreground) / 0.12); }
+.mono.t4 { background: hsl(var(--ember) / 0.3); }
+.mono.lg { width: 56px; height: 56px; font-size: 21px; }
+.mono.md { width: 36px; height: 36px; }
+.tag { flex: none; padding: 3px 6px; border-radius: 2px; font-size: 11px; line-height: 1.2; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; background: hsl(var(--primary) / 0.18); color: hsl(var(--accent-foreground)); }
+.sub-h { margin-top: 18px; color: hsl(var(--muted-foreground)); }
+.fine { margin-top: 12px; font-size: 12px; line-height: 1.45; color: hsl(var(--muted-foreground)); }
+
+/* photos: big, at their own ratios; provenance right under them; actions only when one is open */
+.strip { display: flex; gap: 6px; margin: 8px -16px 0; padding: 0 16px 2px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.strip::-webkit-scrollbar { display: none; }
+.shot { flex: none; height: 288px; border-radius: var(--radius); overflow: hidden; scroll-snap-align: center; }
+.shot img { height: 100%; width: 100%; }
+.shot.p { width: 216px; } .shot.l { width: 384px; }
+.shot-all { flex: none; width: 132px; height: 288px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 4px; padding: 12px;
+  border-radius: var(--radius); border: 1px solid hsl(var(--border)); background: hsl(var(--card)); text-align: left; font-size: 14px; font-weight: 600; line-height: 1.25; }
+.shot-all .ico { font-size: 20px; color: hsl(var(--primary)); margin-bottom: auto; }
+.shot-add { border-style: dashed; background: none; }
+.prov { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 1.4; color: hsl(var(--foreground) / 0.8); }
+.prov .link { flex: none; }
+.there { display: flex; align-items: flex-start; gap: 14px; margin-top: 8px; }
+.there-text { flex: 1; min-width: 0; }
+.there-text .a-sub { margin-top: 0; }
+.there-shot { width: 92px; height: 116px; margin-top: 3px; }
+.addr { margin-top: 4px; font-size: 14px; line-height: 1.45; color: hsl(var(--muted-foreground)); }
+
+/* the series, as a timetable */
+.dates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.date { display: flex; flex-direction: column; align-items: flex-start; min-height: 84px; padding: 10px 12px; border-radius: var(--radius); border: 1px solid hsl(var(--border)); background: hsl(var(--card)); }
+.date .dow { color: hsl(var(--accent-foreground)); }
+.date .day { margin-top: 4px; font-family: var(--font-display); font-size: 31px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; }
+.date .mon { margin-top: 3px; color: hsl(var(--muted-foreground)); }
+:host([data-theme="light"]) .date { border-color: hsl(var(--foreground) / 0.14); }
+
+/* the open question: what the host has not said yet, and the thread */
+.asks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.asks button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--radius); border: 1px dashed hsl(var(--muted-foreground) / 0.6); font-size: 14px; font-weight: 600; text-align: left; }
+.composer { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.composer input { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border-radius: var(--radius); border: 1px solid hsl(var(--border)); background: hsl(var(--card)); color: inherit; font: inherit; font-size: 16px; }
+.composer input::placeholder { color: hsl(var(--muted-foreground)); }
+.composer button { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: var(--radius); background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-size: 18px; }
+
+/* going: what happens next */
+.next { flex: none; padding: 20px 16px 0; }
+.next h2 { color: hsl(var(--muted-foreground)); }
+.next .rows { margin-top: 10px; }
+.next .row { min-height: 56px; }
+
+/* the sign-off and the way out to the rest of the app */
+.signoff { margin-top: 22px; padding: 0 16px; }
+.signoff .rows { margin-top: 0; }
+.foot { margin-top: 26px; padding: 16px 16px 14px; background: hsl(var(--card)); border-top: 1px solid hsl(var(--border)); }
+.foot-wm { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--font-display); font-size: 21px; font-weight: 800; letter-spacing: -0.035em; }
+.foot-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.foot-lang { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; color: hsl(var(--muted-foreground)); }
+.foot-lang .ico { font-size: 14px; }
+.foot-line { margin-top: -6px; font-size: 14px; color: hsl(var(--muted-foreground)); }
+.foot nav { display: flex; flex-wrap: wrap; gap: 0 4px; margin: 8px -10px 0; }
+.foot nav a, .foot nav button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 10px; }
+.foot nav.small a, .foot nav.small button { padding: 0 7px; }
+.foot nav.small { margin: 0 -7px 0; }
+.foot .sections a, .foot .sections button { font-size: 16px; color: hsl(var(--foreground)); }
+.foot .small a, .foot .small button { font-size: 12px; color: hsl(var(--muted-foreground)); }
+.foot .small .ico { font-size: 14px; }
+.foot-made { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: hsl(var(--muted-foreground)); }
+.foot-made .ico { font-size: 12px; color: hsl(var(--live)); fill: currentColor; }
+
+/* ---- 4. The reply bar: your answer, always within reach ------------------ */
+.bar { padding: 4px 12px calc(4px + env(safe-area-inset-bottom, 0px)); background: hsl(var(--background)); border-top: 1px solid hsl(var(--border)); }
+/* fog, not a hard edge: whatever continues below dissolves into the reply bar */
+.bar::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px; pointer-events: none;
+  background: linear-gradient(180deg, hsl(var(--background) / 0), hsl(var(--background) / 0.92)); }
+/* one line that says what the yellow button is. If a locale cannot fit both sentences, the second one drops whole. */
+.bar-note { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 0.35em; height: 15px; margin-bottom: 2px; overflow: hidden; font-size: 12px; line-height: 15px; color: hsl(var(--muted-foreground)); }
+.bar-note b { font-weight: 600; color: hsl(var(--foreground)); }
+.bar-note.is-notice, [data-bar-status].is-notice { color: hsl(var(--accent-foreground)); font-weight: 600; }
+.bar-row { display: flex; align-items: center; gap: 10px; min-height: 46px; }
+.bar-who { flex: none; display: flex; flex-direction: column; padding: 0 6px 0 4px; line-height: 1; }
+.bar-who b { font-family: var(--font-display); font-size: 21px; font-weight: 700; letter-spacing: -0.03em; }
+.bar-who span { margin-top: 3px; font-size: 11px; color: hsl(var(--muted-foreground)); }
+.bar .fog-cta { flex: 1; min-width: 0; min-height: 46px; padding: 4px 12px; white-space: normal; text-align: center; line-height: 1.15; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 0 0 1px hsl(var(--sun) / 0.5), 0 6px 18px -8px hsl(var(--sun) / 0.6); }
+.maybe { flex: 0 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; min-width: 48px; padding: 4px 14px; text-align: center; line-height: 1.15; border-radius: var(--radius); border: 1px solid hsl(var(--border));
+  font-size: 14px; font-weight: 600; }
+:host([data-theme="light"]) .maybe { border-color: hsl(var(--foreground) / 0.2); }
+:host([data-state="going"]) .bar { padding-top: 7px; padding-bottom: calc(7px + env(safe-area-inset-bottom, 0px)); }
+.bar-in { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
+.tick { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-size: 18px; }
+.tick .ico { stroke-width: 3; }
+.tick.is-maybe { background: none; border: 1.5px dashed hsl(var(--muted-foreground) / 0.9); color: hsl(var(--accent-foreground)); font-size: 16px; }
+.tick.is-maybe .ico { stroke-width: 2; }
+.bar-in-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.bar-in-text b { font-family: var(--font-display); font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+.bar-in-text small { font-size: 12px; color: hsl(var(--muted-foreground)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:host([data-state="going"]) .bar .fog-cta { flex: none; padding: 4px 16px; }
+
+/* ---- 5. Sheets and the viewer -------------------------------------------- */
+.sheet { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end; }
+.sheet-scrim { position: absolute; inset: 0; width: 100%; background: rgb(3 9 8 / 0.64); animation: fade 200ms ease; }
+.sheet-panel { position: relative; max-height: 92%; overflow-y: auto; scrollbar-width: none; padding: 6px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  background: hsl(var(--popover)); color: hsl(var(--popover-foreground)); border-radius: 8px 8px 0 0; box-shadow: 0 -18px 50px -12px rgb(0 0 0 / 0.6);
+  animation: rise 300ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sheet-panel::-webkit-scrollbar { display: none; }
+.sheet-panel:focus { outline: none; }
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.grab { width: 36px; height: 4px; margin: 4px auto 2px; border-radius: 2px; background: hsl(var(--foreground) / 0.22); }
+.sheet-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.sheet-top .fog-cap { flex: 1; min-width: 0; color: hsl(var(--muted-foreground)); }
+.sheet-top h2 { flex: 1; min-width: 0; }
+.x { flex: none; width: 44px; height: 44px; margin-right: -10px; display: grid; place-items: center; font-size: 20px; color: hsl(var(--muted-foreground)); }
+.sheet h2 { font-size: 21px; line-height: 1.15; font-weight: 700; letter-spacing: -0.025em; }
+.sheet-lede { margin-top: 6px; font-size: 14px; line-height: 1.45; color: hsl(var(--foreground) / 0.8); }
+.deal { margin-top: 4px; display: grid; gap: 10px; }
+.deal li { display: flex; gap: 10px; font-size: 14px; line-height: 1.4; }
+.deal .ico { flex: none; font-size: 16px; margin-top: 2px; color: hsl(var(--primary)); }
+.field { display: block; margin-top: 12px; }
+.field > span { display: block; margin-bottom: 6px; color: hsl(var(--muted-foreground)); }
+.field input { width: 100%; height: 48px; padding: 0 14px; border-radius: var(--radius); border: 1px solid hsl(var(--border)); background: hsl(var(--background)); color: inherit; font: inherit; }
+.field input::placeholder { color: hsl(var(--muted-foreground) / 0.8); }
+.field small { display: block; margin-top: 5px; font-size: 12px; line-height: 1.4; color: hsl(var(--muted-foreground)); }
+.sheet .fog-cta { width: 100%; margin-top: 14px; }
+.sheet .btn { width: 100%; margin-top: 8px; }
+.sheet .fine { margin-top: 6px; }
+.code input { font-family: var(--font-display); font-size: 21px; font-weight: 700; letter-spacing: 0.3em; text-align: center; height: 56px; }
+.sheet .rows { margin-top: 12px; }
+.row.is-first { background: hsl(var(--accent) / 0.6); margin: 0 -16px; padding: 8px 16px; width: calc(100% + 32px); border-top-color: transparent; }
+.menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; margin-top: 12px; }
+.menu-grid a { display: flex; align-items: center; min-height: 48px; border-top: 1px solid hsl(var(--border)); font-family: var(--font-display); font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+.menu-grid.minor a { min-height: 44px; font-family: var(--font-body); font-size: 16px; font-weight: 600; letter-spacing: 0; }
+.peek-head { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
+.peek-head img { width: 56px; height: 56px; border-radius: 50%; flex: none; }
+.peek-head h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.peek-head p { margin-top: 3px; font-size: 14px; color: hsl(var(--muted-foreground)); }
+.card-sample { margin-top: 14px; padding: 12px; border: 1px dashed hsl(var(--dalat-hydrangea) / 0.7); border-radius: var(--radius); }
+.card-sample .fog-cap { color: hsl(var(--dalat-hydrangea)); }
+.card-sample dl { margin-top: 8px; display: grid; gap: 8px; }
+.card-sample dt { font-size: 12px; color: hsl(var(--muted-foreground)); }
+.card-sample dd { font-size: 14px; }
+.share-card { display: flex; gap: 12px; align-items: center; margin-top: 12px; padding: 10px; border-radius: var(--radius); background: hsl(var(--background)); border: 1px solid hsl(var(--border)); }
+.share-card img { width: 56px; height: 70px; border-radius: 2px; flex: none; }
+.share-card b { display: block; font-size: 14px; line-height: 1.25; }
+.share-card small { display: block; margin-top: 3px; font-size: 12px; color: hsl(var(--muted-foreground)); }
+.zalo { font-family: var(--font-display); font-weight: 800; font-size: 18px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 14px; }
+.grid3 button, .grid3 a { aspect-ratio: 1; border-radius: 2px; overflow: hidden; }
+.grid3 img { width: 100%; height: 100%; }
+.grid3 a { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 8px; border: 1px solid hsl(var(--border)); font-size: 12px; font-weight: 600; line-height: 1.25; }
+
+.lightbox:focus { outline: none; }
+.lightbox { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; background: rgb(3 8 7); color: #fff; animation: fade 180ms ease; }
+.lb-top { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 4px 4px 0 16px; }
+.lb-top .fog-cap { color: rgb(255 255 255 / 0.72); }
+.lb-top .x { margin: 0; color: #fff; }
+.lb-stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 4px 10px; }
+.lb-stage img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 2px; }
+.lb-nav { position: absolute; top: 50%; width: 44px; height: 56px; margin-top: -28px; display: grid; place-items: center; font-size: 22px; color: #fff; background: rgb(6 16 14 / 0.5); border-radius: 2px; }
+.lb-prev { left: 6px; } .lb-next { right: 6px; }
+.lb-note { padding: 8px 16px 0; font-size: 14px; line-height: 1.45; color: rgb(255 255 255 / 0.8); }
+.lb-acts { display: flex; gap: 8px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
+.lb-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 48px; min-width: 48px; border-radius: 3px; font-size: 14px; font-weight: 600; color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22); }
+.lb-btn .ico { font-size: 16px; }
+.lb-in { flex: 2; }
+.lightbox:not(.is-poster) .lb-in { display: none; }
+/* the poster's own "DM to reserve" band looks like a button: next to it, the real one */
+:host([data-state="guest"]) .lightbox.is-poster .lb-btn { flex: none; width: 48px; }
+:host([data-state="guest"]) .lightbox.is-poster .lb-btn span { display: none; }
+</style>
+
+<main class="scroll">
+
+  <div class="first">
+    <!-- 1. Who is inviting, and whose page this is -->
+    <header class="from">
+      <p class="from-host" data-landmark="host">
+        <img src="img/avatar-ami.svg" alt="" width="32" height="32">
+        <span data-when="guest"><b>Ami</b> invites you</span>
+        <span data-when="going">You're on <b>Ami</b>'s list</span>
+      </p>
+      <!-- F01: when the browser language differs from the page, this reads "ĐàLạt.app · Tiếng Việt?" in the visitor's language and the sheet opens on the Language row. -->
+      <button class="brand" data-landmark="brand" data-open="menu" aria-label="ĐàLạt.app. Language: English. Menu, share and sign in">
+        <span class="brand-on">on</span><span class="brand-wm">ĐàLạt.app</span><span class="brand-lang fog-cap">EN</span><i data-i="chevron-down"></i>
+      </button>
+    </header>
+
+    <!-- 2. The invitation. --r is the hero's own width / height (4:5 here; 16:9 for a video or the series image). -->
+    <section class="hero" aria-label="The invitation" style="--r:0.8">
+      <div class="poster-slot">
+        <button class="poster" data-landmark="poster" data-act="poster">
+          <img src="img/poster.jpg" width="1080" height="1350" alt="Poster: Bonfire Night, an international get-together in central Đà Lạt. Guests sit around tables under string lights while one takes a group selfie. Wed, Dec 2, 6–9 PM. English quizzes, team games and puzzles. Free roasted corn and sweet potatoes. All ages welcome.">
+          <span class="poster-zoom" aria-hidden="true"><i data-i="expand"></i></span>
+          <span class="sr">Open the poster full screen</span>
+        </button>
+        <!-- F54 / AI heroes: <p class="poster-credit">© attribution · AI illustration</p> sits here, directly under the frame -->
+      </div>
+      <div class="hero-text">
+        <p class="youre-in display" data-when="going"><span data-rsvp-when="in">You're in, Yan.</span><span data-rsvp-when="maybe">Maybe it is, Yan.</span></p>
+        <h1 data-landmark="title">Bonfire Night + Language Exchange and Games</h1>
+        <!-- Translated pages only (F21 + F47): <p class="orig" lang="en"><button aria-label="Show original"><i data-i="languages"></i></button>Original title</p> -->
+        <p class="when" data-landmark="when"><span class="rel">Tonight</span><span>6–9 PM</span><span class="price" data-landmark="price">Free</span></p>
+        <p class="where" data-landmark="where"><b>Tiệm Ăn Nhà Làm</b><span class="area">central Đà Lạt</span></p>
+      </div>
+    </section>
+
+    <!-- going: the page answers back -->
+    <section class="next" data-when="going" aria-labelledby="next-h">
+      <h2 id="next-h" class="fog-cap cap-body">Here's what's next</h2>
+      <div class="rows">
+        <button class="row" data-open="calendar"><span class="row-ico"><i data-i="calendar-plus"></i></span><span class="row-main"><b>Put it in your calendar</b><small>Wed, Dec 2 · 6:00–9:00 PM</small></span><i data-i="chevron-right"></i></button>
+        <a class="row" href="https://www.google.com/maps/dir/?api=1&destination=11.9585328,108.4397441" target="_blank" rel="noopener"><span class="row-ico"><i data-i="navigation"></i></span><span class="row-main"><b>Get directions</b><small>3 Trần Khánh Dư · opens Google Maps</small></span><i data-i="arrow-up-right"></i></a>
+        <button class="row" data-open="share"><span class="row-ico"><i data-i="user-plus"></i></span><span class="row-main"><b>Bring a friend</b><small>On Zalo. They answer for themselves.</small></span><i data-i="chevron-right"></i></button>
+      </div>
+    </section>
+
+    <!-- 3. The visitor's questions. The lit one is being answered right below; the rest are buttons. -->
+    <div class="rail" data-hscroll data-landmark="questions">
+      <h2 class="ask" id="h-like" data-when="guest">What's it like?</h2>
+      <h2 class="ask" id="h-who" data-when="going">Who's coming?</h2>
+      <nav class="rail-more" aria-label="More questions about this event">
+        <button class="ask" data-jump="q-plan">What's the plan?</button>
+        <button class="ask" data-jump="q-who" data-when="guest">Who's coming?</button>
+        <button class="ask" data-jump="q-there">How do I get there?</button>
+        <button class="ask" data-jump="q-free" data-when="guest">Is it really free?</button>
+        <button class="ask" data-jump="q-english" data-when="guest">Do I need to speak English?</button>
+        <button class="ask" data-jump="q-bring">What do I bring?</button>
+        <button class="ask" data-jump="q-like" data-when="going">What's it like?</button>
+        <button class="ask" data-jump="q-cant" data-when="guest">Can't make it tonight?</button>
+        <button class="ask" data-jump="q-cant" data-when="going">What if I can't make it?</button>
+        <button class="ask" data-jump="q-else">Something else?</button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- 4. The conversation -->
+  <div class="talk">
+
+    <article class="qa" id="q-like">
+      <h2 class="q" data-when="going"><span class="q-label">What's it like?</span></h2>
+      <p class="a" data-landmark="first-answer">Like this.<span class="a-go" data-when="guest" aria-hidden="true"><i data-i="arrow-down"></i></span></p>
+      <div class="strip" data-hscroll>
+        <button class="shot p" data-photo="0" aria-label="Open photo: guests under the canopy lights"><img src="img/crowd-tent.jpg" alt="A long view of guests seated under the canopy and string lights, at the Nov 28 bonfire" style="object-position:50% 50%"></button>
+        <button class="shot l" data-photo="1" aria-label="Open photo: the whole venue at night"><img src="img/venue-wide.jpg" alt="The whole venue at night: string lights, sail canopies and fire pit tables" style="object-position:50% 50%"></button>
+        <button class="shot p" data-photo="2" aria-label="Open photo: smoke rising from the fire"><img src="img/fire-smoke-crowd.jpg" alt="Smoke rising from the fire with guests gathered around it" style="object-position:50% 70%"></button>
+        <button class="shot p" data-photo="3" aria-label="Open photo: guests playing the team game on their phones"><img src="img/crowd-phones.jpg" alt="Guests huddled over their phones playing the team game" style="object-position:50% 55%"></button>
+        <button class="shot p" data-photo="4" aria-label="Open photo: two guests in a selfie"><img src="img/selfie-smile.jpg" alt="Two guests smiling in a selfie under the canopy lights" style="object-position:50% 40%"></button>
+        <button class="shot-all" data-open="photos"><i data-i="images"></i>See all 14 photos</button>
+        <a class="shot-all shot-add" data-when="going" href="https://dalat.app/events/bonfire-night-at-amis-20261202/moments" target="_blank" rel="noopener"><i data-i="camera"></i>Add yours tonight</a>
+      </div>
+      <p class="prov"><span>Photos from the last bonfire, <span style="white-space:nowrap">28 Nov</span>.</span><button class="link" data-open="photos" aria-haspopup="dialog">See all 14</button></p>
+    </article>
+
+    <article class="qa" id="q-plan">
+      <h2 class="q"><span class="q-label">What's the plan?</span></h2>
+      <p class="a">A fire, free grilled corn and games.</p>
+      <figure class="note">
+        <figcaption class="note-by fog-cap"><img src="img/avatar-ami.svg" alt="">Ami wrote</figcaption>
+        <blockquote>
+          <p>Join Ami for a cozy evening around the fire. Meet locals and international friends, share stories, and enjoy free grilled sweet potatoes, corn, and rice paper.</p>
+          <div id="d-note" hidden>
+            <p>We'll also play casual Vietnamese–English language games around the fire. All levels are welcome.</p>
+            <p>Everyone is welcome. Entry is free. Wear something warm.</p>
+          </div>
+        </blockquote>
+        <!-- outside the clamp and outside any link: on translated pages this reads "Translated from English · Show original" -->
+        <p class="note-foot"><button class="link" data-toggle aria-expanded="false" aria-controls="d-note" data-more="Read Ami's full note" data-less="Show less"><span data-toggle-label>Read Ami's full note</span><i data-i="chevron-down"></i></button><span class="note-lang"><i data-i="languages"></i>Written in English</span></p>
+      </figure>
+      <div class="rows">
+        <a class="row" href="https://dalat.app/games/clue-duel?mode=teams&event=bonfire-night-at-amis-20261202" target="_blank" rel="noopener"><span class="row-ico"><i data-i="gamepad-2"></i></span><span class="row-main"><b>Clue Duel · Team captains</b><small>Tonight's game, played on your phones</small></span><i data-i="chevron-right"></i></a>
+        <button class="row" data-when="guest" data-open="calendar"><span class="row-ico"><i data-i="calendar-plus"></i></span><span class="row-main"><b>Add to calendar</b><small>Wednesday, December 2, 2026 · 6:00–9:00 PM</small></span><i data-i="chevron-right"></i></button>
+      </div>
+    </article>
+
+    <article class="qa" id="q-who">
+      <h2 class="q" data-when="guest"><span class="q-label">Who's coming?</span></h2>
+
+      <div data-when="guest">
+        <div class="who-top">
+          <div class="who-count">
+            <p class="a">11 people so far.</p>
+            <p class="who-cap">Plus 1 maybe. No limit set.</p>
+          </div>
+          <!-- the crowd mark: one identical seat per person going, dashed for a maybe. No initials, no faces. Up to 24 seats; beyond that the number stands alone. -->
+          <div class="ring" role="img" aria-label="11 going, 1 maybe">
+            <span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span class="dash" style="--i:11"></span>
+            <i data-i="flame"></i>
+          </div>
+        </div>
+        <p class="why-join"><i data-i="lock"></i><span>Sign in to see names. Say “I'm in” and members see yours: just your name, unless you add more.</span></p>
+        <div class="rows">
+          <button class="row" data-peek="ami"><img class="row-av" src="img/avatar-ami.svg" alt=""><span class="row-main"><b>Ami <span class="tag">Host</span></b><small>Hosted 3 before this: a bonfire, badminton, a potluck by the lake</small></span><i data-i="chevron-right"></i></button>
+        </div>
+        <button class="link" data-toggle aria-expanded="false" aria-controls="d-who"><span>Who it's for</span><i data-i="chevron-down"></i></button>
+        <div class="depth" id="d-who" hidden>
+          <p class="says fog-cap">In Ami's words</p>
+          <ul class="quotes"><li>“locals and international friends”</li><li>“All levels are welcome.”</li><li>“Everyone is welcome.”</li></ul>
+          <div class="proposal">
+            <p class="fog-cap">Proposal · needs an opt-in</p>
+            <p>Guests who switch on “Show me on public guest lists” would appear here, by face and name. Nobody else does.</p>
+            <div class="faces">
+              <span class="guest"><img src="img/avatar-ami.svg" alt="">Ami<span class="tag">Host</span></span>
+              <span class="guest"><span class="mono t4" aria-hidden="true">YL</span>Yan Lovez</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div data-when="going">
+        <p class="a"><span data-rsvp-when="in">You and 10 others.</span><span data-rsvp-when="maybe">10 going. You're a maybe.</span></p>
+        <ul class="guests" aria-label="Going">
+          <li><button class="guest" data-peek="ami"><img src="img/avatar-ami.svg" alt=""><span class="guest-name">Ami</span><span class="tag">Host</span></button></li>
+          <li data-rsvp-when="in"><button class="guest" data-peek="yan"><span class="mono t4" aria-hidden="true">YL</span><span class="guest-name">Yan Lovez</span><span class="tag">You</span></button></li>
+          <li><button class="guest" data-peek="guest" data-name="Minh Tran" data-mono="JN" data-tone="t1"><span class="mono t1" aria-hidden="true">JN</span><span class="guest-name">Minh Tran</span></button></li>
+          <li><button class="guest" data-peek="guest" data-name="Lucas" data-mono="O" data-tone="t2"><span class="mono t2" aria-hidden="true">O</span><span class="guest-name">Lucas</span></button></li>
+          <li><button class="guest" data-peek="guest" data-name="Hoa" data-mono="L" data-tone="t3"><span class="mono t3" aria-hidden="true">L</span><span class="guest-name">Hoa</span></button></li>
+          <li><button class="guest" data-peek="guest" data-name="Linh" data-mono="T" data-tone="t1"><span class="mono t1" aria-hidden="true">T</span><span class="guest-name">Linh</span></button></li>
+          <li><button class="guest" data-peek="guest" data-name="Dara" data-mono="K" data-tone="t2"><span class="mono t2" aria-hidden="true">K</span><span class="guest-name">Dara</span></button></li>
+          <li><button class="guest" data-peek="guest" data-name="Vy" data-mono="M" data-tone="t4"><span class="mono t4" aria-hidden="true">M</span><span class="guest-name">Vy</span></button></li>
+          <li><button class="guest" data-peek="guest" data-name="Nora" data-mono="T" data-tone="t3"><span class="mono t3" aria-hidden="true">T</span><span class="guest-name">Nora</span></button></li>
+          <li><button class="guest" data-peek="guest" data-name="Tom" data-mono="S" data-tone="t1"><span class="mono t1" aria-hidden="true">S</span><span class="guest-name">Tom</span></button></li>
+          <li><button class="guest" data-peek="guest" data-name="Ben K" data-mono="GZ" data-tone="t2"><span class="mono t2" aria-hidden="true">GZ</span><span class="guest-name">Ben K</span></button></li>
+        </ul>
+        <p class="sub-h fog-cap">Maybe</p>
+        <ul class="guests" aria-label="Maybe">
+          <li><button class="guest is-maybe" data-peek="guest" data-name="Sofia" data-mono="N" data-tone="t3" data-maybe="1"><span class="mono t3" aria-hidden="true">N</span><span class="guest-name">Sofia</span></button></li>
+          <li data-rsvp-when="maybe"><button class="guest is-maybe" data-peek="yan"><span class="mono t4" aria-hidden="true">YL</span><span class="guest-name">Yan Lovez</span><span class="tag">You</span></button></li>
+        </ul>
+        <p class="fine">Tap a name for a quick look.</p>
+        <div class="rows">
+          <button class="row" data-jump="q-else"><span class="row-ico"><i data-i="message-circle"></i></span><span class="row-main"><b>Say hi to the group</b><small>The thread is open to everyone on the list</small></span><i data-i="chevron-right"></i></button>
+          <button class="row" data-peek="yan"><span class="row-ico"><i data-i="eye"></i></span><span class="row-main"><b>How the others see you</b><small>Your name, and whatever you choose to share</small></span><i data-i="chevron-right"></i></button>
+        </div>
+      </div>
+    </article>
+
+    <article class="qa" id="q-there">
+      <h2 class="q"><span class="q-label">How do I get there?</span></h2>
+      <p class="a">3 Trần Khánh Dư.</p>
+      <div class="there">
+        <div class="there-text">
+          <p class="a-sub">That's Tiệm Ăn Nhà Làm, in central Đà Lạt.<span data-when="going"> No ticket, no check-in: just walk in.</span></p>
+          <p class="addr">3 Trần Khánh Dư, Lâm Viên - Đà Lạt, Lâm Đồng, Việt Nam</p>
+        </div>
+        <button class="shot there-shot" data-photo="5" aria-label="Open photo: the venue entrance"><img src="img/entrance-lights.jpg" alt="The venue entrance at night: a lit canopy sculpture above ferns" style="object-position:50% 42%"></button>
+      </div>
+      <div class="acts">
+        <a class="btn btn-pine" href="https://www.google.com/maps/dir/?api=1&destination=11.9585328,108.4397441" target="_blank" rel="noopener"><i data-i="navigation"></i>Directions</a>
+        <button class="btn" data-act="copy"><i data-i="copy"></i>Copy address</button>
+      </div>
+      <p class="fine">Pictured: the entrance at the last bonfire, a lit canopy over the ferns.</p>
+    </article>
+
+    <article class="qa" id="q-free" data-when="guest">
+      <h2 class="q"><span class="q-label">Is it really free?</span></h2>
+      <p class="a">Yes.</p>
+      <p class="a-sub">Entry and the food. Saying “I'm in” is free too.</p>
+      <button class="link" data-toggle aria-expanded="false" aria-controls="d-free"><span>What happens when I say I'm in</span><i data-i="chevron-down"></i></button>
+      <div class="depth" id="d-free" hidden>
+        <ul class="deal">
+          <li><i data-i="check"></i><span>You're on Ami's list. No DM needed.</span></li>
+          <li><i data-i="clock"></i><span>It takes about a minute: your name and an email code. No password.</span></li>
+          <li><i data-i="bell"></i><span>You get a reminder, and the guest list opens up.</span></li>
+          <li><i data-i="eye"></i><span>Signed-in members can see your name on the guest list.</span></li>
+          <li><i data-i="repeat"></i><span>Change your mind anytime. One tap.</span></li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="qa tight" id="q-english" data-when="guest">
+      <h2 class="q"><span class="q-label">Do I need to speak English?</span></h2>
+      <p class="a">Any level works.</p>
+      <p class="a-sub">The games are casual, Vietnamese and English.</p>
+    </article>
+
+    <article class="qa tight" id="q-bring">
+      <h2 class="q"><span class="q-label">What do I bring?</span></h2>
+      <p class="a">Something warm.</p>
+    </article>
+
+    <article class="qa" id="q-cant">
+      <h2 class="q" data-when="guest"><span class="q-label">Can't make it tonight?</span></h2>
+      <h2 class="q" data-when="going"><span class="q-label">What if I can't make it?</span></h2>
+      <p class="a" data-when="guest">It's on every Wednesday.</p>
+      <p class="a" data-when="going">No hard feelings.</p>
+      <p class="a-sub" data-when="guest">Same place. Pick another night, or say “Maybe” and keep tonight on your radar.</p>
+      <p class="a-sub" data-when="going">Tap “Change” below to free your spot. It's on again every Wednesday.</p>
+      <div class="dates">
+        <a class="date" href="https://dalat.app/events/bonfire-night-at-amis-20261209" target="_blank" rel="noopener"><span class="dow fog-cap">Wed</span><span class="day">9</span><span class="mon fog-cap">Dec</span></a>
+        <a class="date" href="https://dalat.app/events/bonfire-night-at-amis-20261216" target="_blank" rel="noopener"><span class="dow fog-cap">Wed</span><span class="day">16</span><span class="mon fog-cap">Dec</span></a>
+        <a class="date" href="https://dalat.app/events/bonfire-night-at-amis-20261223" target="_blank" rel="noopener"><span class="dow fog-cap">Wed</span><span class="day">23</span><span class="mon fog-cap">Dec</span></a>
+      </div>
+      <a class="link" href="https://dalat.app/series/bonfire-night-at-amis" target="_blank" rel="noopener"><i data-i="repeat" style="transform:none"></i><span>Bonfire Night, the weekly series</span></a>
+    </article>
+
+    <article class="qa" id="q-else">
+      <h2 class="q"><span class="q-label">Something else?</span></h2>
+      <p class="a" data-when="guest">Ask Ami.</p>
+      <p class="a" data-when="going">Ask the group.</p>
+      <p class="a-sub" data-when="guest">Questions open once you say “I'm in” or “Maybe”. Not in her note yet:</p>
+      <div class="composer" data-when="going">
+        <input type="text" data-composer aria-label="Write to Ami and the guests" placeholder="Say hi, or ask Ami anything…">
+        <button aria-label="Send"><i data-i="send"></i></button>
+      </div>
+      <p class="fine" data-when="going">Not in Ami's note yet. Tap one to ask it:</p>
+      <div class="asks">
+        <button data-ask="Can I arrive late?">Can I arrive late?</button>
+        <button data-ask="Where do I park?">Where do I park?</button>
+        <button data-ask="Do I need to buy a drink?">Do I need to buy a drink?</button>
+        <button data-ask="How do I find you when I arrive?" data-when="going">How do I find Ami?</button>
+      </div>
+    </article>
+  </div>
+
+  <!-- The sign-off: the venue, and pass it on -->
+  <section class="signoff" aria-label="Venue and sharing">
+    <div class="rows">
+      <a class="row" href="https://dalat.app/venues/tiem-an-nha-lam" target="_blank" rel="noopener"><span class="row-ico"><i data-i="map-pin"></i></span><span class="row-main"><b>Tiệm Ăn Nhà Làm</b><small>The venue · everything else on there</small></span><i data-i="chevron-right"></i></a>
+      <button class="row" data-open="share"><span class="row-ico"><i data-i="share-2"></i></span><span class="row-main"><b>Pass the invite on</b><small>Know someone who'd love this?</small></span><i data-i="chevron-right"></i></button>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="foot-top"><a class="foot-wm" href="https://dalat.app/" target="_blank" rel="noopener">ĐàLạt.app</a><button class="foot-lang" data-open="menu"><i data-i="languages"></i>English</button></div>
+    <p class="foot-line">Events, experiences and moments in Đà Lạt.</p>
+    <nav class="sections" aria-label="ĐàLạt.app">
+      <a href="https://dalat.app/events/upcoming" target="_blank" rel="noopener">Events</a>
+      <a href="https://dalat.app/experiences" target="_blank" rel="noopener">Experiences</a>
+      <a href="https://dalat.app/moments" target="_blank" rel="noopener">Moments</a>
+      <a href="https://dalat.app/dating" target="_blank" rel="noopener">Dating</a>
+      <a href="https://dalat.app/map" target="_blank" rel="noopener">Map</a>
+      <a href="https://dalat.app/calendar" target="_blank" rel="noopener">Calendar</a>
+      <a href="https://dalat.app/rentals" target="_blank" rel="noopener">Rentals</a>
+      <button data-open="menu" data-focus="menu-more">More</button>
+    </nav>
+    <nav class="small" aria-label="About">
+      <a href="https://dalat.app/about" target="_blank" rel="noopener">About</a>
+      <a href="https://dalat.app/blog" target="_blank" rel="noopener">Blog</a>
+      <a href="https://dalat.app/news" target="_blank" rel="noopener">News</a>
+      <a href="https://dalat.app/discover" target="_blank" rel="noopener">Discover</a>
+      <a href="https://goldenfocus.io" target="_blank" rel="noopener">goldenfocus.io</a>
+      <a href="https://dalat.app/blog/rss.xml" target="_blank" rel="noopener">RSS</a>
+    </nav>
+    <p class="foot-made">Made with <i data-i="heart"></i><span class="sr">love</span> for Đà Lạt, Vietnam</p>
+  </footer>
+</main>
+
+<!-- 5. The reply bar -->
+<div class="pin-bottom bar">
+  <div data-when="guest">
+    <!-- This line is also where notices and errors show for a few seconds (F13, F39): no extra row, nothing floats. -->
+    <p class="bar-note" data-bar-note aria-live="polite"><b>No DM needed.</b><span>Free, one minute.</span></p>
+    <div class="bar-row">
+      <p class="bar-who" data-landmark="who"><b>11</b><span>going</span></p>
+      <button class="fog-cta" data-landmark="cta" data-open="join" data-mode="in">I'm in</button>
+      <button class="maybe" data-open="join" data-mode="maybe">Maybe</button>
+    </div>
+  </div>
+  <div class="bar-row" data-when="going">
+    <p class="bar-in">
+      <span class="tick" data-rsvp-when="in"><i data-i="check"></i></span>
+      <span class="tick is-maybe" data-rsvp-when="maybe"><i data-i="bookmark"></i></span>
+      <span class="bar-in-text"><b><span data-rsvp-when="in">See you tonight</span><span data-rsvp-when="maybe">Maybe tonight</span></b><small data-bar-status aria-live="polite">6 PM · Tiệm Ăn Nhà Làm</small></span>
+    </p>
+    <button class="fog-cta" data-rsvp-when="maybe" data-act="to-in">I'm in</button>
+    <button class="btn" data-open="change">Change</button>
+  </div>
+</div>
+
+<!-- Join: one sheet, honest about what happens. Three modes: in, maybe, signin. -->
+<div class="sheet" id="sheet-join" hidden role="dialog" aria-modal="true" aria-labelledby="join-h">
+  <button class="sheet-scrim" data-close aria-label="Close"></button>
+  <div class="sheet-panel" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sheet-top"><p class="fog-cap">Bonfire Night · Tonight · Free</p><button class="link" data-modes="in maybe" data-act="join-signin">Sign in</button><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+
+    <div data-step="1">
+      <h2 id="join-h"><span data-modes="in">One minute and you're in.</span><span data-modes="maybe" hidden>Maybe works too.</span><span data-modes="signin" hidden>Welcome back.</span></h2>
+      <p class="sheet-lede" data-modes="in">This puts you on Ami's list: no DM needed. It's free, you get a reminder, and you can change your mind anytime. Signed-in members can see your name on the guest list.</p>
+      <p class="sheet-lede" data-modes="maybe" hidden>We keep tonight on your radar and nudge you before it starts. Signed-in members can see you as a maybe. Switch to “I'm in” whenever you like.</p>
+      <p class="sheet-lede" data-modes="signin" hidden>Sign in with your email. Your answer stays as you left it.</p>
+      <label class="field" data-modes="in maybe"><span class="fog-cap">Your name</span><input type="text" autocomplete="name" value="Yan Lovez"><small>This is the name members see.</small></label>
+      <label class="field"><span class="fog-cap">Email</span><input type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"><small>We email you a 6-digit code. It works right here inside Zalo.</small></label>
+      <button class="fog-cta" data-act="join-next">Email me the code</button>
+      <button class="btn" data-act="join-next"><i data-i="arrow-up-right"></i>Continue with Google instead</button>
+      <p class="fine">Google opens your browser: it is blocked inside chat apps like Zalo.</p>
+    </div>
+
+    <div data-step="2" hidden>
+      <h2>Check your email.</h2>
+      <p class="sheet-lede">Type the 6-digit code we just sent you.</p>
+      <label class="field code"><span class="fog-cap">Code</span><input type="text" inputmode="numeric" autocomplete="one-time-code" value="482913" aria-label="6-digit code"></label>
+      <button class="fog-cta" data-act="join-confirm"><span data-modes="in">I'm in</span><span data-modes="maybe" hidden>Save my maybe</span><span data-modes="signin" hidden>Sign in</span></button>
+      <button class="btn" data-act="join-back">Use a different email</button>
+    </div>
+  </div>
+</div>
+
+<!-- Change your answer -->
+<div class="sheet" id="sheet-change" hidden role="dialog" aria-modal="true" aria-labelledby="change-h">
+  <button class="sheet-scrim" data-close aria-label="Close"></button>
+  <div class="sheet-panel" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sheet-top"><h2 id="change-h">Change of plans?</h2><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <p class="sheet-lede">No hard feelings. Ami sees the list update, and it's on again next Wednesday.</p>
+    <div data-rsvp-when="in">
+      <button class="btn btn-pine" data-close style="margin-top:14px">Keep my spot</button>
+      <button class="btn" data-act="to-maybe">Make it a maybe</button>
+      <button class="btn" data-act="cancel-rsvp">I can't make it</button>
+    </div>
+    <div data-rsvp-when="maybe">
+      <button class="btn btn-pine" data-act="to-in" style="margin-top:14px">I'm in after all</button>
+      <button class="btn" data-close>Keep my maybe</button>
+      <button class="btn" data-act="cancel-rsvp">Not interested</button>
+    </div>
+  </div>
+</div>
+
+<!-- Calendar -->
+<div class="sheet" id="sheet-calendar" hidden role="dialog" aria-modal="true" aria-labelledby="cal-h">
+  <button class="sheet-scrim" data-close aria-label="Close"></button>
+  <div class="sheet-panel" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sheet-top"><p class="fog-cap">Wed, Dec 2 · 6:00–9:00 PM</p><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <h2 id="cal-h">Put it in your calendar.</h2>
+    <div class="rows">
+      <button class="row" data-close><span class="row-ico"><i data-i="calendar-plus"></i></span><span class="row-main"><b>Google Calendar</b></span><i data-i="arrow-up-right"></i></button>
+      <button class="row" data-close><span class="row-ico"><i data-i="download"></i></span><span class="row-main"><b>Apple / Outlook (.ics)</b></span><i data-i="chevron-right"></i></button>
+      <button class="row" data-close><span class="row-ico"><i data-i="repeat"></i></span><span class="row-main"><b>Every Wednesday</b><small>Add the whole Bonfire Night series</small></span><i data-i="chevron-right"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- Share -->
+<div class="sheet" id="sheet-share" hidden role="dialog" aria-modal="true" aria-labelledby="share-h">
+  <button class="sheet-scrim" data-close aria-label="Close"></button>
+  <div class="sheet-panel" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sheet-top"><h2 id="share-h">Bring a friend.</h2><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <p class="sheet-lede">They get this same invite and answer for themselves.</p>
+    <div class="share-card">
+      <img src="img/poster.jpg" alt="">
+      <div><b>Bonfire Night + Language Exchange and Games</b><small>Wed, Dec 2 · 6:00 PM · Tiệm Ăn Nhà Làm</small></div>
+    </div>
+    <div class="rows">
+      <button class="row" data-close><span class="row-ico zalo" aria-hidden="true">Z</span><span class="row-main"><b>Send on Zalo</b></span><i data-i="chevron-right"></i></button>
+      <button class="row" data-close><span class="row-ico"><i data-i="copy"></i></span><span class="row-main"><b>Copy link</b></span><i data-i="chevron-right"></i></button>
+      <button class="row" data-close><span class="row-ico"><i data-i="message-circle"></i></span><span class="row-main"><b>WhatsApp</b></span><i data-i="chevron-right"></i></button>
+      <button class="row" data-close><span class="row-ico"><i data-i="share-2"></i></span><span class="row-main"><b>More ways to share</b></span><i data-i="chevron-right"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- ĐàLạt.app: what this is, language first, and the rest of the app -->
+<div class="sheet" id="sheet-menu" hidden role="dialog" aria-modal="true" aria-labelledby="menu-h">
+  <button class="sheet-scrim" data-close aria-label="Close"></button>
+  <div class="sheet-panel" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sheet-top"><p class="fog-cap">You're on</p><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <h2 id="menu-h">ĐàLạt.app</h2>
+    <p class="sheet-lede">Events, experiences and moments in Đà Lạt. This page is Ami's invitation.</p>
+    <div class="rows">
+      <button class="row is-first" data-close><span class="row-ico"><i data-i="languages"></i></span><span class="row-main"><b>English</b><small>Language · Tiếng Việt, 한국어, 中文 and 8 more</small></span><i data-i="chevron-right"></i></button>
+      <button class="row" data-open="share"><span class="row-ico"><i data-i="share-2"></i></span><span class="row-main"><b>Share this invite</b></span><i data-i="chevron-right"></i></button>
+      <button class="row" data-when="guest" data-open="join" data-mode="signin"><span class="row-ico"><i data-i="log-in"></i></span><span class="row-main"><b>Sign in</b><small>You come straight back to this page</small></span><i data-i="chevron-right"></i></button>
+      <button class="row" data-when="going" data-peek="yan"><span class="mono t4 md" aria-hidden="true">YL</span><span class="row-main"><b>Yan Lovez</b><small>Signed in</small></span><i data-i="chevron-right"></i></button>
+      <button class="row" data-when="going" data-close><span class="row-ico"><i data-i="bell"></i></span><span class="row-main"><b>Notifications</b></span><i data-i="chevron-right"></i></button>
+      <button class="row" data-when="going" data-close><span class="row-ico"><i data-i="plus"></i></span><span class="row-main"><b>Add an event</b></span><i data-i="chevron-right"></i></button>
+      <button class="row" data-close><span class="row-ico"><i data-i="search"></i></span><span class="row-main"><b>Search Đà Lạt</b></span><i data-i="chevron-right"></i></button>
+    </div>
+    <div class="menu-grid">
+      <a href="https://dalat.app/" target="_blank" rel="noopener">Home</a>
+      <a href="https://dalat.app/events/upcoming" target="_blank" rel="noopener">Events</a>
+      <a href="https://dalat.app/experiences" target="_blank" rel="noopener">Experiences</a>
+      <a href="https://dalat.app/moments" target="_blank" rel="noopener">Moments</a>
+      <a href="https://dalat.app/dating" target="_blank" rel="noopener">Dating</a>
+      <a href="https://dalat.app/map" target="_blank" rel="noopener">Map</a>
+      <a href="https://dalat.app/calendar" target="_blank" rel="noopener">Calendar</a>
+      <a href="https://dalat.app/rentals" target="_blank" rel="noopener">Rentals</a>
+    </div>
+    <p class="sub-h fog-cap" id="menu-more">More</p>
+    <div class="menu-grid minor" style="margin-top:8px">
+      <a href="https://dalat.app/venues" target="_blank" rel="noopener">Venues</a>
+      <a href="https://dalat.app/news" target="_blank" rel="noopener">News</a>
+      <a href="https://dalat.app/people" target="_blank" rel="noopener">People</a>
+      <a href="https://dalat.app/games" target="_blank" rel="noopener">Games</a>
+      <a href="https://dalat.app/activity" target="_blank" rel="noopener">Activity</a>
+      <a href="https://dalat.app/loyalty" target="_blank" rel="noopener">Loyalty</a>
+    </div>
+  </div>
+</div>
+
+<!-- Profile peek -->
+<div class="sheet" id="sheet-peek" hidden role="dialog" aria-modal="true" aria-label="Profile">
+  <button class="sheet-scrim" data-close aria-label="Close"></button>
+  <div class="sheet-panel" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sheet-top"><p class="fog-cap" data-peek-kicker>Host</p><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+
+    <div data-peek-view="ami" hidden>
+      <div class="peek-head"><img src="img/avatar-ami.svg" alt=""><div><h2>Ami <span class="tag">Host</span></h2><p>dalat.app/ami</p></div></div>
+      <p class="sub-h fog-cap">Hosted before this one</p>
+      <ul class="past" style="margin-top:6px">
+        <li>Bonfire Night at Ami's <span>Nov 28</span></li>
+        <li>Badminton Meet up <span>Nov 19</span></li>
+        <li>Potluck around the lake <span>Nov 17</span></li>
+      </ul>
+      <a class="btn" href="https://dalat.app/ami" target="_blank" rel="noopener" style="margin-top:14px">Open Ami's profile<i data-i="arrow-up-right"></i></a>
+    </div>
+
+    <div data-peek-view="yan" hidden>
+      <div class="peek-head"><span class="mono t4 lg" aria-hidden="true">YL</span><div><h2>Yan Lovez <span class="tag">You</span></h2><p>This is how the others see you.</p></div></div>
+      <p class="sheet-lede">Signed-in members see your name on this guest list. Everything else is yours to switch on, or leave off.</p>
+      <div class="card-sample">
+        <p class="fog-cap">Sample · opt-in “Meet People” card</p>
+        <dl>
+          <div><dt>Here for</dt><dd>Friendship, language exchange</dd></div>
+          <div><dt>Into</dt><dd>Coffee, music, food</dd></div>
+          <div><dt>Speaks</dt><dd>English, Français</dd></div>
+        </dl>
+      </div>
+      <button class="btn" data-close style="margin-top:14px"><i data-i="eye"></i>Choose what members see</button>
+    </div>
+
+    <div data-peek-view="guest" hidden>
+      <div class="peek-head"><span class="mono lg" data-peek-mono aria-hidden="true"></span><div><h2 data-peek-name></h2><p data-peek-status>Going tonight</p></div></div>
+      <p class="sheet-lede">That's all they've chosen to share here.</p>
+      <button class="btn" data-close style="margin-top:14px">Open profile<i data-i="arrow-up-right"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- All photos from the last edition -->
+<div class="sheet" id="sheet-photos" hidden role="dialog" aria-modal="true" aria-labelledby="photos-h">
+  <button class="sheet-scrim" data-close aria-label="Close"></button>
+  <div class="sheet-panel" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sheet-top"><p class="fog-cap">28 Nov · 14 photos</p><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <h2 id="photos-h">The last bonfire.</h2>
+    <p class="sheet-lede">Real photos from that night, not from tonight. Tap one to share or save it.</p>
+    <div class="grid3" data-grid></div>
+  </div>
+</div>
+
+<!-- Viewer: the poster (with the real action beside it), or one photo with its actions -->
+<div class="lightbox is-poster" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Viewer" tabindex="-1">
+  <div class="lb-top"><p class="fog-cap" data-lb-cap>The poster</p><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+  <div class="lb-stage">
+    <img data-lb-img src="img/poster.jpg" alt="">
+    <button class="lb-nav lb-prev" data-act="lb-prev" aria-label="Previous photo"><i data-i="chevron-left"></i></button>
+    <button class="lb-nav lb-next" data-act="lb-next" aria-label="Next photo"><i data-i="chevron-right"></i></button>
+  </div>
+  <p class="lb-note" data-lb-note></p>
+  <div class="lb-acts">
+    <button class="fog-cta lb-in" data-when="guest" data-open="join" data-mode="in">I'm in</button>
+    <button class="lb-btn" data-close aria-label="Share"><i data-i="share-2"></i><span>Share</span></button>
+    <button class="lb-btn" data-close aria-label="Save"><i data-i="download"></i><span>Save</span></button>
+    <a class="lb-btn" data-lb-moments href="https://dalat.app/events/bonfire-night-20261128/moments" target="_blank" rel="noopener"><i data-i="images"></i><span>In Moments</span></a>
+  </div>
+</div>
+
+<script>
+var $ = function (s, el) { return (el || root).querySelector(s); };
+var $$ = function (s, el) { return Array.prototype.slice.call((el || root).querySelectorAll(s)); };
+var scroller = $('.scroll');
+var opener = null;
+var joinMode = 'in';
+var noteTimer = null;
+var POSTER_NOTE = 'No DM needed. You answer on this page, and the address is public: 3 Trần Khánh Dư.';
+
+var PHOTOS = [
+  { src: 'img/crowd-tent.jpg', alt: 'A long view of guests seated under the canopy and string lights' },
+  { src: 'img/venue-wide.jpg', alt: 'The whole venue at night: string lights, sail canopies and fire pit tables' },
+  { src: 'img/fire-smoke-crowd.jpg', alt: 'Smoke rising from the fire with guests gathered around it' },
+  { src: 'img/crowd-phones.jpg', alt: 'Guests huddled over their phones playing the team game' },
+  { src: 'img/selfie-smile.jpg', alt: 'Two guests smiling in a selfie under the canopy lights' },
+  { src: 'img/entrance-lights.jpg', alt: 'The venue entrance at night: a lit canopy sculpture above ferns' },
+  { src: 'img/entrance-dalat-sign.jpg', alt: 'A glowing Đà Lạt sign in the venue garden' },
+  { src: 'img/firepit-circle.jpg', alt: 'Guests sitting in a circle on gravel around the fire pit' },
+  { src: 'img/crowd-wide.jpg', alt: 'Guests around a table, one taking a group selfie' },
+  { src: 'img/selfie-peace.jpg', alt: 'Two guests in a selfie, one making a peace sign' },
+  { src: 'img/selfie-smile-2.jpg', alt: 'Two guests smiling in a selfie' }
+];
+var lbIndex = -1; // -1 = the poster
+
+function closeAll() {
+  $$('.sheet, .lightbox').forEach(function (s) { s.hidden = true; });
+  if (opener && opener.isConnected && opener.focus) opener.focus({ preventScroll: true });
+  opener = null;
+}
+function openLayer(el, from) {
+  var keep = from || opener;
+  $$('.sheet, .lightbox').forEach(function (s) { s.hidden = true; });
+  opener = keep;
+  el.hidden = false;
+  var f = el.querySelector('.sheet-panel') || el;
+  if (f) { f.scrollTop = 0; f.focus({ preventScroll: true }); }
+}
+// The reply bar's own text line doubles as the notice slot (F13, F39): it swaps for a few seconds, then comes back.
+function notice(text) {
+  var slot = host.dataset.state === 'going' ? $('[data-bar-status]') : $('[data-bar-note]');
+  if (!slot) return;
+  if (slot.__orig === undefined) slot.__orig = slot.innerHTML;
+  slot.textContent = text;
+  slot.classList.add('is-notice');
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(function () { slot.innerHTML = slot.__orig; slot.classList.remove('is-notice'); }, 2600);
+}
+function setJoin(mode, step) {
+  joinMode = mode;
+  var sheet = root.getElementById('sheet-join');
+  $$('[data-modes]', sheet).forEach(function (n) { n.hidden = n.getAttribute('data-modes').split(' ').indexOf(mode) < 0; });
+  $$('[data-step]', sheet).forEach(function (n) { n.hidden = n.getAttribute('data-step') !== String(step); });
+  $('.sheet-panel', sheet).scrollTop = 0;
+}
+function setRsvp(kind) {            // 'in' | 'maybe' | 'none'
+  if (kind === 'maybe') host.dataset.rsvp = 'maybe'; else delete host.dataset.rsvp;
+  kit.setState(kind === 'none' ? 'guest' : 'going');
+}
+function jump(id) {
+  var el = root.getElementById(id);
+  if (!el) return;
+  var top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 6;
+  scroller.scrollTo({ top: top, behavior: 'smooth' });
+  el.classList.remove('flash');
+  void el.offsetWidth;
+  el.classList.add('flash');
+}
+function showViewer(i) {
+  lbIndex = i;
+  var lb = root.getElementById('lightbox');
+  var img = $('[data-lb-img]', lb);
+  var isPoster = i < 0;
+  var p = isPoster ? { src: 'img/poster.jpg', alt: 'The event poster: Bonfire Night, an international get-together. Wed, Dec 2, 6–9 PM.' } : PHOTOS[i];
+  img.src = p.src; img.alt = p.alt;
+  lb.classList.toggle('is-poster', isPoster);
+  $('[data-lb-cap]', lb).textContent = isPoster ? 'The poster' : 'The last bonfire · 28 Nov · ' + (i + 1) + ' / 14';
+  $('[data-lb-note]', lb).textContent = isPoster ? POSTER_NOTE : p.alt + '.';
+  $$('.lb-nav', lb).forEach(function (n) { n.hidden = isPoster; });
+  $('[data-lb-moments]', lb).hidden = isPoster;
+}
+function peek(btn) {
+  var kind = btn.getAttribute('data-peek');
+  var sheet = root.getElementById('sheet-peek');
+  $$('[data-peek-view]', sheet).forEach(function (v) { v.hidden = v.getAttribute('data-peek-view') !== kind; });
+  var kicker = $('[data-peek-kicker]', sheet);
+  if (kind === 'ami') kicker.textContent = 'Your host';
+  else if (kind === 'yan') kicker.textContent = 'Your card';
+  else {
+    kicker.textContent = 'On the list';
+    var mono = $('[data-peek-mono]', sheet);
+    mono.className = 'mono lg ' + (btn.getAttribute('data-tone') || 't1');
+    mono.textContent = btn.getAttribute('data-mono') || '';
+    $('[data-peek-name]', sheet).textContent = btn.getAttribute('data-name') || '';
+    $('[data-peek-status]', sheet).textContent = btn.hasAttribute('data-maybe') ? 'Maybe tonight' : 'Going tonight';
+  }
+  openLayer(sheet, btn);
+}
+
+// The full album grid (11 of the 14 photos are in this mock; the rest live in Moments).
+(function () {
+  var grid = $('[data-grid]');
+  var html = PHOTOS.map(function (p, i) {
+    return '<button data-photo="' + i + '" aria-label="Open photo ' + (i + 1) + '"><img src="' + p.src + '" alt="' + p.alt.replace(/"/g, '&quot;') + '" loading="lazy"></button>';
+  }).join('');
+  html += '<a href="https://dalat.app/events/bonfire-night-20261128/moments" target="_blank" rel="noopener">+3 more in Moments</a>';
+  grid.innerHTML = html;
+})();
+
+root.addEventListener('click', function (e) {
+  var t = e.target.closest ? e.target.closest('[data-open],[data-close],[data-jump],[data-photo],[data-peek],[data-act],[data-toggle],[data-ask]') : null;
+  if (!t) return;
+
+  if (t.hasAttribute('data-photo')) { showViewer(parseInt(t.getAttribute('data-photo'), 10)); openLayer(root.getElementById('lightbox'), t); return; }
+  if (t.hasAttribute('data-peek')) { peek(t); return; }
+  if (t.hasAttribute('data-jump')) { jump(t.getAttribute('data-jump')); return; }
+  if (t.hasAttribute('data-toggle')) {
+    var d = root.getElementById(t.getAttribute('aria-controls'));
+    var open = t.getAttribute('aria-expanded') !== 'true';
+    t.setAttribute('aria-expanded', open ? 'true' : 'false');
+    d.hidden = !open;
+    var lab = $('[data-toggle-label]', t);
+    if (lab) lab.textContent = t.getAttribute(open ? 'data-less' : 'data-more');
+    return;
+  }
+  if (t.hasAttribute('data-ask')) {
+    // a question the host has not answered yet: a guest can send it, a stranger is asked to answer the invite first
+    if (host.dataset.state === 'going') { var box = $('[data-composer]'); box.value = t.getAttribute('data-ask'); box.focus({ preventScroll: true }); }
+    else { setJoin('in', 1); openLayer(root.getElementById('sheet-join'), t); }
+    return;
+  }
+  if (t.hasAttribute('data-open')) {
+    var name = t.getAttribute('data-open');
+    if (name === 'join') setJoin(t.getAttribute('data-mode') || 'in', 1);
+    var layer = root.getElementById('sheet-' + name);
+    openLayer(layer, t);
+    var focusId = t.getAttribute('data-focus');
+    if (focusId) { var target = root.getElementById(focusId); var panel = $('.sheet-panel', layer); if (target && panel) panel.scrollTop = target.offsetTop - 8; }
+    return;
+  }
+  if (t.hasAttribute('data-act')) {
+    var act = t.getAttribute('data-act');
+    if (act === 'poster') { showViewer(-1); openLayer(root.getElementById('lightbox'), t); }
+    else if (act === 'lb-prev') showViewer((lbIndex - 1 + PHOTOS.length) % PHOTOS.length);
+    else if (act === 'lb-next') showViewer((lbIndex + 1) % PHOTOS.length);
+    else if (act === 'join-next') setJoin(joinMode, 2);
+    else if (act === 'join-back') setJoin(joinMode, 1);
+    else if (act === 'join-signin') setJoin('signin', 1);
+    else if (act === 'join-confirm') {
+      // signing in as Yan Lovez lands on Yan's real answer, which is "going"
+      opener = null; closeAll(); setRsvp(joinMode === 'maybe' ? 'maybe' : 'in');
+      if (joinMode === 'maybe') notice('Saved as a maybe');
+    }
+    else if (act === 'cancel-rsvp') { opener = null; closeAll(); setRsvp('none'); }
+    else if (act === 'to-maybe') { opener = null; closeAll(); setRsvp('maybe'); notice('Saved as a maybe'); }
+    else if (act === 'to-in') { opener = null; closeAll(); setRsvp('in'); notice("You're in"); }
+    else if (act === 'copy') {
+      try { if (navigator.clipboard) navigator.clipboard.writeText('3 Trần Khánh Dư, Lâm Viên - Đà Lạt, Lâm Đồng, Việt Nam').catch(function () {}); } catch (err) {}
+      notice('Address copied');
+    }
+    return;
+  }
+  if (t.hasAttribute('data-close')) { closeAll(); return; }
+});
+
+root.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(); });
+
+// A new answer starts the page again from the top: the invitation has changed.
+new MutationObserver(function () {
+  if (host.dataset.state === 'guest' && host.dataset.rsvp) delete host.dataset.rsvp;
+  opener = null; closeAll();
+  scroller.style.scrollBehavior = 'auto'; scroller.scrollTop = 0; scroller.style.scrollBehavior = '';
+}).observe(host, { attributes: true, attributeFilter: ['data-state', 'data-rsvp'] });
+</script>

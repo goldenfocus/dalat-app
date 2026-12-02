@@ -1,0 +1,1284 @@
+<style>
+/* ==========================================================================
+ * Direction C · The Guest List (revision 2)
+ * People go to people. The poster is paired with "the room": a ring of seats
+ * around the event's glow. A stranger sees quiet seats, the host at the head
+ * and one seat left open; a member sees names; a guest sits in the ring.
+ * Feature IDs (F..) in comments refer to research/FEATURE-INVENTORY.md.
+ * ========================================================================== */
+:host {
+  /* Event tint, taken from the poster's ember peach. Ambient glow only.
+     Off unless one of the two designed Fog themes is active (F136). */
+  --ember: 26 96% 66%;
+  --ember-a: 0;
+  --gut: 16px;
+}
+:host([data-theme="dark"]) { --ember-a: 0.2; }
+:host([data-theme="light"]) { --ember: 24 90% 52%; --ember-a: 0.16; }
+
+/* Viewer tiers inside the kit's two states.
+   stranger = signed out (Tier 0) · member = signed in, no answer yet (Tier 1) · going = Tier 2 */
+:host([data-gl-viewer="member"]) .v-stranger,
+:host(:not([data-gl-viewer="member"])) .v-member,
+:host([data-gl-int="1"]) .v-noint,
+:host(:not([data-gl-int="1"])) .v-int,
+:host([data-state="guest"]:not([data-gl-viewer="member"])) .v-signed,
+:host([data-state="guest"]:not([data-gl-int="1"])) .v-answered { display: none !important; }
+
+.page { display: flex; flex-direction: column; padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+:host([data-state="going"]) .page { padding-bottom: 28px; }
+
+/* ---------- shared atoms ---------- */
+.cap { color: hsl(var(--muted-foreground)); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 14px; border-radius: var(--radius);
+  border: 1px solid hsl(var(--foreground) / 0.22); background: transparent;
+  font-size: 0.875rem; font-weight: 600; line-height: 1.2; text-align: center;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+.btn:active { transform: scale(0.98); background: hsl(var(--foreground) / 0.06); }
+.btn .ico { font-size: 16px; color: hsl(var(--primary)); }
+.btn-fill { background: hsl(var(--primary)); border-color: transparent; color: hsl(var(--primary-foreground)); }
+.btn-fill .ico { color: inherit; }
+.btn-fill:active { background: hsl(var(--primary) / 0.85); }
+.btn-quiet { border-color: transparent; color: hsl(var(--primary)); padding: 0 10px; margin: 0 -10px; }
+/* a quiet text link with a real 44px target */
+.txt { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; color: hsl(var(--primary)); font-size: 0.875rem; font-weight: 600; line-height: 1.25; text-align: left; }
+.txt .ico { font-size: 15px; }
+.row-link {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 48px; padding: 8px 0; font-size: 0.9375rem; font-weight: 500;
+}
+.row-link .ico { font-size: 16px; color: hsl(var(--muted-foreground)); }
+.ruled > * + * { border-top: 1px solid hsl(var(--border)); }
+.avatar { border-radius: 50%; flex: none; object-fit: cover; }
+
+section.sec { padding: 40px var(--gut) 0; }
+#last { padding-top: 32px; }
+.sec > .cap { display: block; margin-bottom: 6px; }
+.sec h2 { font-size: 1.375rem; line-height: 1.12; font-weight: 700; }
+.sec .lede { margin-top: 6px; color: hsl(var(--muted-foreground)); font-size: 0.9375rem; line-height: 1.45; }
+
+/* ---------- signature row (F03, F17, F08 + F04 F05 F09 F12 F142 behind the menu) ---------- */
+.sig { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 4px 0 var(--gut); }
+.wordmark { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; font-family: var(--font-display); font-size: 1.125rem; font-weight: 800; letter-spacing: -0.035em; }
+.sig-tools { display: flex; align-items: center; }
+.sig-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; padding: 0 8px; color: hsl(var(--muted-foreground)); }
+.sig-btn .ico { font-size: 19px; }
+.me { position: relative; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-family: var(--font-display); font-weight: 700; font-size: 0.8125rem; letter-spacing: 0; }
+.me .unread { position: absolute; top: -6px; right: -8px; display: grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: hsl(var(--foreground)); color: hsl(var(--background)); box-shadow: 0 0 0 2px hsl(var(--background)); font-family: var(--font-body); font-size: 0.6875rem; font-weight: 700; line-height: 1; }
+
+/* ---------- first screen: the door ---------- */
+.hero { position: relative; padding: 4px var(--gut) 0; }
+.hero::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -44px; height: 480px; pointer-events: none;
+  background: radial-gradient(64% 46% at 88% 34%, hsl(var(--ember) / var(--ember-a)), transparent 74%);
+}
+.door { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: stretch; }
+/* F50 poster: true 4:5, never cropped, size reserved before the image loads */
+.poster {
+  display: block; width: min(calc(100cqw - 2 * var(--gut) - 14px - 88px), calc(46cqh * 0.8)); aspect-ratio: 4 / 5;
+  border-radius: var(--radius); overflow: hidden; background: hsl(var(--muted));
+  box-shadow: var(--fog-shadow), 0 0 0 1px hsl(var(--foreground) / 0.08);
+}
+.poster img { width: 100%; height: 100%; object-fit: cover; }
+
+/* The room, beside the poster: one cluster, a miniature of the ring below (F28 headcount + F72 host) */
+.roomcol { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; text-align: center; }
+.who { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.seal { display: block; position: relative; width: 100%; max-width: 100px; aspect-ratio: 1; }
+.seal::before { content: ""; position: absolute; inset: 15%; border-radius: 50%; background: radial-gradient(circle, hsl(var(--ember) / calc(var(--ember-a) * 2.6)) 0%, hsl(var(--ember) / calc(var(--ember-a) * 1.1)) 45%, transparent 72%); }
+.seal svg { position: relative; display: block; width: 100%; height: 100%; overflow: visible; }
+.seal .d { fill: hsl(var(--foreground) / 0.45); }
+.seal .d-open { fill: hsl(var(--background)); stroke: hsl(var(--foreground)); stroke-width: 2; stroke-dasharray: 3.1 2.6; }
+.seal .d-you { fill: hsl(var(--primary)); stroke: hsl(var(--primary) / 0.35); stroke-width: 4; }
+.seal .d-pub { fill: hsl(var(--primary) / 0.75); }
+.seal-host { position: absolute; left: 50%; top: 11%; width: 27%; height: 27%; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: 0 0 0 1.5px hsl(var(--background)); }
+.seal .n { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: 2.125rem; letter-spacing: -0.04em; line-height: 1; padding-top: 2px; }
+.count-l { display: block; margin-top: 7px; font-size: 0.9375rem; font-weight: 700; line-height: 1.2; }
+.count-s { display: block; margin-top: 1px; font-size: 0.75rem; line-height: 1.3; color: hsl(var(--muted-foreground)); }
+.hostcap { margin-top: 12px; max-width: 100%; font-size: 0.75rem; line-height: 1.3; color: hsl(var(--muted-foreground)); overflow-wrap: break-word; }
+.hostcap b { display: block; font-size: 0.9375rem; font-weight: 700; line-height: 1.25; color: hsl(var(--foreground)); }
+.thinhost { display: none; width: 60px; height: 60px; border-radius: 50%; box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 3px hsl(var(--foreground) / 0.3); }
+.who.thin .seal, .who.thin .count-l { display: none; }
+.who.thin .thinhost { display: block; }
+
+h1.title { position: relative; margin-top: 14px; font-size: clamp(1.5rem, 7cqw, 1.875rem); line-height: 1.1; font-weight: 700; }
+/* F21 original title + F47 "show original": the Languages control sits beside the line, outside links and clamps */
+.origrow { display: none; align-items: center; gap: 4px; margin-top: 4px; }
+.hero.has-orig .origrow { display: flex; }
+.orig { flex: 1; min-width: 0; font-size: 0.8125rem; line-height: 1.35; color: hsl(var(--muted-foreground)); }
+.tr { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -8px -10px -8px 0; color: hsl(var(--foreground)); font-size: 18px; }
+
+.facts { position: relative; margin-top: 10px; }
+.facts .l1 { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.when { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.015em; }
+.when b { font-weight: 800; }
+.when b::after { content: "·"; margin: 0 0.35em; font-weight: 400; color: hsl(var(--muted-foreground)); }
+.free { height: 28px; padding: 0 10px; font-size: 0.75rem; background: hsl(var(--foreground)); color: hsl(var(--background)); }
+/* F23: the venue line opens directions, as the location card does today */
+.where { display: flex; align-items: center; flex-wrap: wrap; min-height: 44px; margin: -9px 0 -12px; font-size: 0.9375rem; line-height: 1.35; color: hsl(var(--muted-foreground)); }
+.where b { color: hsl(var(--foreground)); font-weight: 600; }
+.where b::after { content: "·"; margin: 0 0.4em; font-weight: 400; color: hsl(var(--muted-foreground)); }
+.where .ico { margin-left: 5px; font-size: 14px; color: hsl(var(--primary)); }
+
+.act { position: relative; margin-top: 14px; }
+.act .fog-cta { width: 100%; min-height: 52px; font-size: 0.875rem; }
+.calm { margin-top: 9px; text-align: center; font-size: 0.75rem; line-height: 1.35; color: hsl(var(--muted-foreground)); }
+.calm span { display: block; }
+.calm-row { display: flex; align-items: center; justify-content: center; gap: 4px 14px; flex-wrap: wrap; margin: 3px 0 -8px; font-size: 0.75rem; line-height: 1.35; color: hsl(var(--muted-foreground)); text-align: center; }
+.calm-row .txt { font-size: 0.8125rem; }
+
+/* going: the answer sits where the action was (F35) */
+.in-top { display: flex; align-items: center; gap: 12px; }
+.in-tick { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; flex: none; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-size: 20px; }
+.in-tick .ico { stroke-width: 3; }
+.in-h { font-family: var(--font-display); font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+.in-s { margin-top: 2px; font-size: 0.8125rem; line-height: 1.3; color: hsl(var(--muted-foreground)); }
+.in-top > div { flex: 1; min-width: 0; }
+.in-top .btn-quiet { margin-right: -10px; font-size: 0.8125rem; }
+.next3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; border: 1px solid hsl(var(--foreground) / 0.22); border-radius: var(--radius); }
+.next3 > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 60px; padding: 8px 4px; font-size: 0.75rem; font-weight: 600; line-height: 1.2; text-align: center; }
+.next3 > * + * { border-left: 1px solid hsl(var(--foreground) / 0.14); }
+.next3 .ico { font-size: 18px; color: hsl(var(--primary)); }
+
+/* short phones with a translated title block: keep a scroll cue above the fold */
+@container (max-height: 680px) {
+  .hero.has-orig .poster { width: min(calc(100cqw - 2 * var(--gut) - 14px - 88px), calc(42cqh * 0.8)); }
+  .hero.has-orig h1.title { margin-top: 10px; }
+  .hero.has-orig .act { margin-top: 10px; }
+  .hero.has-orig + #room { padding-top: 24px; }
+}
+
+/* ---------- the room (F65 F66 F67 + F123 F124) ---------- */
+#room { position: relative; }
+.door-btn { display: inline-flex; align-items: center; min-height: 44px; margin: -14px 0 -8px; color: hsl(var(--muted-foreground)); }
+.pv { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 5px 9px; border-radius: 2px; background: hsl(var(--dalat-hydrangea-light)); color: hsl(var(--dalat-hydrangea)); font-size: 0.75rem; font-weight: 600; line-height: 1.3; }
+.ring { position: relative; aspect-ratio: 1; }
+.ring.full { width: min(100%, 330px); margin: 30px auto 0; }
+.ring .glow { position: absolute; inset: 21%; border-radius: 50%; background: radial-gradient(circle, hsl(var(--ember) / calc(var(--ember-a) * 1.9)) 0%, hsl(var(--ember) / calc(var(--ember-a) * 0.7)) 42%, transparent 70%); }
+.ring .orbit { position: absolute; inset: 9%; border-radius: 50%; border: 1px dashed hsl(var(--foreground) / 0.14); }
+.ring-c { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; }
+.ring-c .big { display: block; font-family: var(--font-display); font-weight: 800; font-size: 4.5rem; line-height: 0.9; letter-spacing: -0.05em; }
+.ring-c .l { display: block; margin-top: 4px; font-size: 1.0625rem; font-weight: 700; }
+.ring-c .s { display: inline-flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 0.8125rem; color: hsl(var(--muted-foreground)); }
+.ring-c .s::before { content: ""; width: 9px; height: 9px; border-radius: 50%; border: 1.5px dashed currentColor; }
+.seat { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; }
+.seat .lbl { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 3px; max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: 0.71875rem; font-weight: 600; line-height: 1.25; }
+.seat.ll .lbl { left: 0; transform: none; text-align: left; }
+.seat.lr .lbl { left: auto; right: 0; transform: none; text-align: right; }
+.seat .lbl em { display: block; font-style: normal; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+/* Tier 0: seats, not missing avatars. Identical marks, each lit on the side that faces the fire. */
+.seat.anon { width: 28px; height: 28px; margin: -14px 0 0 -14px; background: radial-gradient(circle at var(--fx) var(--fy), hsl(var(--ember) / calc(var(--ember-a) * 3.2)) 0, hsl(var(--foreground) / 0.17) 66%); box-shadow: inset 0 0 0 1px hsl(var(--foreground) / 0.1); }
+.seat.host img { width: 44px; height: 44px; border-radius: 50%; box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 3px hsl(var(--foreground) / 0.3); }
+.seat.open { border: 2px dashed hsl(var(--foreground)); font-size: 18px; background: hsl(var(--background)); }
+.seat.open .lbl { font-weight: 700; }
+.seat.mono b { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: hsl(var(--primary) / 0.2); font-family: var(--font-display); font-size: 1.0625rem; font-weight: 700; letter-spacing: 0; }
+.seat.mono b .ico, .me .ico, .pm .ico { font-size: 0.95em; }
+.seat.you b { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); box-shadow: 0 0 0 3px hsl(var(--background)), 0 0 0 5px hsl(var(--primary) / 0.5); }
+.seat.you .lbl { color: hsl(var(--primary)); font-weight: 700; margin-top: 7px; }
+.seat.maybe b { background: transparent; border: 1.5px dashed hsl(var(--muted-foreground) / 0.7); color: hsl(var(--muted-foreground)); }
+.seat.maybe .lbl { color: hsl(var(--muted-foreground)); font-weight: 500; }
+.seat.you.maybe b { border: 2px dashed hsl(var(--primary)); color: hsl(var(--primary)); box-shadow: none; }
+.seat .plus1 { position: absolute; right: -8px; top: -5px; display: grid; place-items: center; min-width: 22px; height: 18px; padding: 0 4px; border-radius: 9px; background: hsl(var(--foreground)); color: hsl(var(--background)); box-shadow: 0 0 0 2px hsl(var(--background)); font-size: 0.6875rem; font-weight: 700; line-height: 1; }
+@keyframes seat-in { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
+#room.reveal .ring.full .seat { animation: seat-in 520ms cubic-bezier(0.2, 0.9, 0.2, 1.1) both; animation-delay: calc(var(--k, 0) * 70ms); }
+
+/* Tier 0 at a glance: the ring beside the mix, in the host's words */
+.glance { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
+.ring.compact { flex: none; width: clamp(176px, 48cqw, 208px); margin: 26px 0 24px; }
+.ring.compact .ring-c .big { font-size: 3.25rem; }
+.ring.compact .ring-c .l { margin-top: 2px; font-size: 0.9375rem; }
+.ring.compact .ring-c .s { margin-top: 1px; font-size: 0.75rem; }
+.seat.host .lbl { top: auto; bottom: 100%; margin: 0 0 4px; max-width: 150px; }
+.seat.host .lbl em { display: inline; margin-left: 6px; }
+.ring.compact .seat.mono { width: 32px; height: 32px; margin: -16px 0 0 -16px; }
+.ring.compact .seat.mono b { width: 32px; height: 32px; font-size: 0.875rem; }
+.mixcol { flex: 1; min-width: 0; }
+.mixcol .cap { display: block; margin-bottom: 4px; }
+.mixcol li { padding: 9px 0; font-size: 0.875rem; font-weight: 500; line-height: 1.3; }
+.mixcol li + li { border-top: 1px solid hsl(var(--border)); }
+/* fewer than 3 going: no number, no ring. The host holds the room and last time's photos follow. */
+.hostholds { display: none; align-items: center; gap: 14px; width: 100%; min-height: 72px; margin-top: 16px; text-align: left; }
+.hostholds img { width: 64px; height: 64px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 3px hsl(var(--foreground) / 0.3); }
+.hostholds b { display: block; font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+.hostholds span span { display: block; margin-top: 2px; font-size: 0.875rem; color: hsl(var(--muted-foreground)); }
+#room[data-size="0"] .glance .ring { display: none; }
+#room[data-size="0"] .glance { display: block; }
+#room[data-size="0"] .mixcol { margin-top: 10px; }
+#room[data-size="0"] .hostholds { display: flex; }
+/* F65 successor: the rule, the reason to join, and the way back in for members */
+.namesrow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin-top: 6px; padding: 10px 0; border-top: 1px solid hsl(var(--border)); border-bottom: 1px solid hsl(var(--border)); text-align: left; }
+.namesrow > span:first-child { flex: 1; min-width: 0; font-size: 0.9375rem; font-weight: 600; line-height: 1.3; }
+.namesrow small { display: block; margin-top: 1px; font-size: 0.8125rem; font-weight: 400; color: hsl(var(--muted-foreground)); }
+.namesrow .go { display: inline-flex; align-items: center; gap: 3px; flex: none; color: hsl(var(--primary)); font-size: 0.875rem; font-weight: 600; }
+.namesrow .go .ico { font-size: 15px; }
+.ringfoot { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 14px; margin-top: 22px; font-size: 0.8125rem; color: hsl(var(--muted-foreground)); text-align: center; }
+/* the host's voice: one line, as written (F48) */
+blockquote.invite { margin-top: 20px; padding-left: 14px; border-left: 2px solid hsl(var(--ember) / 0.9); }
+.invite .q1 { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+.invite .txt { margin-bottom: -10px; }
+.meet { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid hsl(var(--border)); }
+.meet p { flex: 1; font-size: 0.875rem; line-height: 1.35; }
+.meet p small { display: block; margin-top: 1px; font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+.switch { position: relative; flex: none; width: 52px; height: 44px; }
+.switch::before { content: ""; position: absolute; left: 4px; right: 4px; top: 9px; height: 26px; border-radius: 13px; background: hsl(var(--foreground) / 0.18); transition: background-color 150ms ease; }
+.switch::after { content: ""; position: absolute; left: 7px; top: 12px; width: 20px; height: 20px; border-radius: 50%; background: hsl(var(--foreground)); transition: transform 150ms ease; }
+.switch[aria-checked="true"]::before { background: hsl(var(--primary)); }
+.switch[aria-checked="true"]::after { transform: translateX(18px); background: hsl(var(--primary-foreground)); }
+
+/* ---------- last time (F58 F59 F61, F29 link merged) ---------- */
+.mosaic { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+.mosaic button { position: relative; display: block; overflow: hidden; border-radius: var(--radius); background: hsl(var(--muted)); aspect-ratio: 1; }
+.mosaic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mosaic .wide { grid-column: 1 / -1; aspect-ratio: 3 / 2; }
+/* fewer promo items (Activity Graph listings carry 1 to 4): the same grid, never an empty cell */
+.mosaic[data-n="1"] { grid-template-columns: minmax(0, 1fr); }
+.mosaic[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mosaic[data-n="1"] button, .mosaic[data-n="2"] button { aspect-ratio: 4 / 5; }
+.mosaic .ai-chip { position: absolute; left: 6px; bottom: 6px; z-index: 1; height: 24px; font-size: 0.6875rem; }
+.seeall { width: 100%; margin-top: 8px; min-height: 48px; justify-content: space-between; }
+.prov { margin-top: 10px; font-size: 0.8125rem; line-height: 1.4; color: hsl(var(--muted-foreground)); }
+.addmoment { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid hsl(var(--border)); font-size: 0.875rem; }
+
+/* ---------- how it works: one timetable for when, where and how (F26 F23 F46 F134 F75 F48 F44) ---------- */
+.plan { margin-top: 12px; }
+.plan > div { display: grid; grid-template-columns: minmax(76px, 23%) minmax(0, 1fr); gap: 12px; padding: 13px 0; }
+.plan dt { padding-top: 3px; color: hsl(var(--muted-foreground)); }
+.plan dd { min-width: 0; font-size: 0.9375rem; line-height: 1.45; }
+.plan .big { font-size: 1rem; font-weight: 600; line-height: 1.3; }
+.plan .sub { color: hsl(var(--muted-foreground)); line-height: 1.4; }
+.plan .hint { margin-top: 4px; font-size: 0.8125rem; line-height: 1.4; color: hsl(var(--muted-foreground)); }
+.way { display: grid; grid-template-columns: minmax(0, 1fr) 78px; gap: 12px; align-items: start; }
+.way button { position: relative; aspect-ratio: 3 / 4; border-radius: var(--radius); overflow: hidden; background: hsl(var(--muted)); }
+.way img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin-top: 8px; }
+.plan dd > .txt { margin: 2px 0 -10px; }
+.game { display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 6px 0 -8px; padding: 4px 0; }
+.game > .ico:first-child { font-size: 18px; color: hsl(var(--primary)); }
+.game span { flex: 1; min-width: 0; font-size: 0.875rem; font-weight: 600; line-height: 1.3; color: hsl(var(--primary)); }
+.game small { display: block; font-size: 0.8125rem; font-weight: 400; color: hsl(var(--muted-foreground)); }
+.game > .ico:last-child { font-size: 16px; color: hsl(var(--muted-foreground)); }
+.src { margin-top: 10px; font-size: 0.8125rem; line-height: 1.4; color: hsl(var(--muted-foreground)); }
+
+/* ---------- host (F72, F48 full text, F47 slot) ---------- */
+.host-head { display: flex; align-items: center; gap: 12px; }
+.host-head .avatar { width: 52px; height: 52px; }
+.host-head p { margin-top: 3px; font-size: 0.875rem; color: hsl(var(--muted-foreground)); line-height: 1.3; }
+.letter { margin-top: 14px; border-top: 1px solid hsl(var(--border)); border-bottom: 1px solid hsl(var(--border)); }
+.letter summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; list-style: none; cursor: pointer; font-size: 0.9375rem; font-weight: 600; }
+.letter summary::-webkit-details-marker { display: none; }
+.letter summary .ico { font-size: 16px; color: hsl(var(--muted-foreground)); transition: transform 200ms ease; }
+.letter[open] summary .ico { transform: rotate(180deg); }
+.letter-body { padding: 2px 0 16px 14px; border-left: 2px solid hsl(var(--ember) / 0.9); margin-bottom: 14px; }
+.letter-body p { font-size: 1rem; line-height: 1.5; color: hsl(var(--foreground) / 0.9); }
+.letter-body p + p { margin-top: 10px; }
+.rows { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; column-gap: 14px; }
+.rows > .cap { grid-column: 1 / -1; margin: 18px 0 2px; }
+.trow { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 48px; padding: 6px 0; }
+.rows > .trow + .trow { border-top: 1px solid hsl(var(--border)); }
+.trow .d8 { color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
+.trow b { font-size: 0.9375rem; font-weight: 500; line-height: 1.3; }
+.trow b small { display: block; font-size: 0.8125rem; font-weight: 400; color: hsl(var(--muted-foreground)); }
+.trow .ico { font-size: 16px; color: hsl(var(--muted-foreground)); }
+.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 14px; border: 1px solid hsl(var(--foreground) / 0.22); border-radius: var(--radius); }
+.cell { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-height: 76px; padding: 10px 6px 10px 12px; }
+.cell + .cell { border-left: 1px solid hsl(var(--foreground) / 0.14); }
+.cell .fog-cap { color: hsl(var(--muted-foreground)); overflow-wrap: anywhere; }
+.cell b { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+.cell.now { background: hsl(var(--foreground) / 0.07); }
+.cell.now .fog-cap { color: hsl(var(--foreground)); }
+
+/* ---------- conversation (F68 F70 F71) ---------- */
+.quiet { margin-top: 6px; font-size: 0.8125rem; line-height: 1.45; color: hsl(var(--muted-foreground)); }
+.say { display: flex; gap: 8px; margin-top: 14px; }
+.say input { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border-radius: var(--radius); border: 1px solid hsl(var(--foreground) / 0.22); background: hsl(var(--card)); color: inherit; font: inherit; font-size: 1rem; }
+.say input::placeholder { color: hsl(var(--muted-foreground)); }
+.say button { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius); background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-size: 18px; flex: none; }
+.said { margin-top: 8px; font-size: 0.75rem; line-height: 1.4; color: hsl(var(--muted-foreground)); }
+
+/* ---------- end matter (F09 F12 F14 F16) ---------- */
+.end { margin-top: 44px; padding: 26px var(--gut) 0; border-top: 1px solid hsl(var(--border)); }
+.end .what { font-size: 0.9375rem; line-height: 1.45; }
+.end .what b { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.03em; }
+.end nav.grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; margin-top: 10px; }
+.end nav.grid > * { display: flex; align-items: center; min-height: 44px; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+.end nav.grid a[aria-current] { color: hsl(var(--foreground)); }
+.foot { margin-top: 14px; font-size: 0.8125rem; line-height: 1.5; color: hsl(var(--muted-foreground)); }
+.foot .ico { display: inline-block; font-size: 12px; fill: currentColor; color: hsl(var(--live)); }
+.footlinks { display: flex; flex-wrap: wrap; margin: 0 -8px; }
+.footlinks a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0 8px; font-size: 0.8125rem; color: hsl(var(--muted-foreground)); }
+
+/* ---------- the event's own action bar: only for people who have not answered, only once the in-page action is off screen (F118) ---------- */
+.bar { display: flex; align-items: center; gap: 12px; padding: 10px var(--gut) calc(10px + env(safe-area-inset-bottom, 0px)); background: hsl(var(--background)); border-top: 1px solid hsl(var(--border)); visibility: hidden; transform: translateY(100%); transition: transform 220ms ease, visibility 0s linear 220ms; }
+.bar.on { visibility: visible; transform: none; transition: transform 220ms ease; }
+.bar-t { flex: 1; min-width: 0; }
+.bar-t b { display: block; font-size: 0.8125rem; font-weight: 700; line-height: 1.25; }
+.bar-t span { display: block; font-size: 0.75rem; line-height: 1.3; color: hsl(var(--muted-foreground)); }
+.bar .fog-cta { min-height: 48px; padding: 0 1.75rem; flex: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 0 0 1px hsl(var(--sun) / 0.5), 0 6px 16px -8px hsl(var(--sun) / 0.7); }
+
+/* ---------- overlays ---------- */
+.ovl { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end; }
+.ovl-bg { position: absolute; inset: 0; background: rgb(3 9 8 / 0.72); }
+.sheet { position: relative; max-height: 92%; overflow-y: auto; padding: 8px var(--gut) calc(18px + env(safe-area-inset-bottom, 0px)); background: hsl(var(--popover)); color: hsl(var(--popover-foreground)); border-radius: 14px 14px 0 0; box-shadow: 0 -20px 60px -20px rgb(0 0 0 / 0.5); scrollbar-width: none; }
+.sheet::-webkit-scrollbar { display: none; }
+.sheet:focus, .box:focus { outline: none; }
+.grab { width: 36px; height: 4px; margin: 0 auto 4px; border-radius: 2px; background: hsl(var(--foreground) / 0.2); }
+.sheet-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.sheet-h h2 { font-size: 1.375rem; font-weight: 700; line-height: 1.1; }
+.x { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; font-size: 20px; color: hsl(var(--muted-foreground)); flex: none; }
+.sheet .sub { font-size: 0.875rem; color: hsl(var(--muted-foreground)); line-height: 1.4; }
+.sheet .sub b { color: hsl(var(--foreground)); font-weight: 600; }
+.sheet .ruled { margin-top: 8px; }
+.sheet .row-link { width: 100%; }
+.sheet .row-link > span { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.sheet .row-link > span .ico { color: hsl(var(--primary)); font-size: 18px; }
+.sheet .row-link em { margin-left: auto; font-style: normal; font-size: 0.8125rem; color: hsl(var(--muted-foreground)); }
+.sheet .gcap { display: block; margin: 16px 0 2px; }
+.links { display: flex; flex-wrap: wrap; margin: 0 -8px; }
+.links > * { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0 8px; font-size: 0.875rem; font-weight: 500; }
+.links .role { color: hsl(var(--muted-foreground)); }
+.built { margin-top: 8px; }
+
+/* join step */
+.myseat { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.myseat i { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 2px dashed hsl(var(--foreground) / 0.7); font-style: normal; font-family: var(--font-display); font-weight: 700; font-size: 1.125rem; flex: none; transition: all 200ms ease; }
+.myseat i.filled { border: 0; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); box-shadow: 0 0 0 3px hsl(var(--popover)), 0 0 0 5px hsl(var(--primary) / 0.5); }
+.myseat b { display: block; font-size: 1rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.myseat span { display: block; font-size: 0.8125rem; color: hsl(var(--muted-foreground)); line-height: 1.3; }
+.field { display: block; margin-top: 10px; }
+.field .cap { display: block; margin-bottom: 4px; }
+.field input { width: 100%; height: 48px; padding: 0 14px; border-radius: var(--radius); border: 1px solid hsl(var(--foreground) / 0.25); background: hsl(var(--background)); color: inherit; font: inherit; font-size: 1rem; }
+.field input::placeholder { color: hsl(var(--muted-foreground) / 0.8); }
+.field input.code { font-family: var(--font-display); font-size: 1.375rem; font-weight: 700; letter-spacing: 0.3em; }
+.hint { margin-top: 6px; font-size: 0.75rem; line-height: 1.4; color: hsl(var(--muted-foreground)); }
+.sheet .fog-cta, .sheet .wide { width: 100%; min-height: 52px; margin-top: 14px; font-size: 0.875rem; }
+.fine { margin-top: 10px; text-align: center; font-size: 0.75rem; line-height: 1.4; color: hsl(var(--muted-foreground)); }
+.alt { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; }
+.alt .btn-quiet { margin: 0; }
+
+/* profile peek + guest list */
+.peek-top { display: flex; align-items: center; gap: 14px; }
+.pm { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; flex: none; font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; background: hsl(var(--primary) / 0.2); overflow: hidden; }
+.pm img { width: 100%; height: 100%; }
+.pm.you { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.pm.maybe { background: transparent; border: 2px dashed hsl(var(--muted-foreground) / 0.7); color: hsl(var(--muted-foreground)); }
+.pm.sm { width: 36px; height: 36px; font-size: 0.9375rem; border-width: 1.5px; }
+.peek-top h2 { font-size: 1.375rem; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.tags .fog-chip { background: hsl(var(--foreground) / 0.1); }
+.tags .fog-chip.sample { background: hsl(var(--dalat-hydrangea-light)); color: hsl(var(--dalat-hydrangea)); }
+.peek-body { margin-top: 12px; }
+.peek-body .cap { display: block; margin: 14px 0 4px; }
+.peek-body p { font-size: 0.9375rem; line-height: 1.45; }
+.peek-body p.soft { color: hsl(var(--muted-foreground)); }
+.person { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 0; text-align: left; font-size: 0.9375rem; font-weight: 500; }
+.person > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.person em { font-style: normal; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+.person .ico { font-size: 16px; color: hsl(var(--muted-foreground)); }
+
+/* reviewer sheet: for the owner, never part of the page */
+.review { border-top: 3px solid hsl(var(--dalat-hydrangea)); }
+.review .tagline { display: inline-flex; margin-top: 2px; padding: 4px 8px; border-radius: 2px; background: hsl(var(--dalat-hydrangea-light)); color: hsl(var(--dalat-hydrangea)); font-size: 0.75rem; font-weight: 600; }
+.review h3 { margin-top: 16px; font-family: var(--font-body); font-size: 0.875rem; font-weight: 700; letter-spacing: 0; }
+.review p { margin-top: 2px; font-size: 0.8125rem; line-height: 1.4; color: hsl(var(--muted-foreground)); }
+.seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8px; border: 1px solid hsl(var(--foreground) / 0.25); border-radius: var(--radius); overflow: hidden; }
+.seg button { min-height: 44px; padding: 4px; font-size: 0.8125rem; font-weight: 600; text-align: center; }
+.seg button + button { border-left: 1px solid hsl(var(--foreground) / 0.18); }
+.seg button[aria-pressed="true"] { background: hsl(var(--dalat-hydrangea-light)); color: hsl(var(--dalat-hydrangea)); }
+.review .tog { display: flex; align-items: center; gap: 12px; }
+.review .tog > div { flex: 1; }
+
+/* lightboxes (F51 F61 F59 F60) */
+.box { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; background: #050807; color: #fff; }
+.box-top { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 4px 6px 4px var(--gut); font-size: 0.8125rem; color: rgb(255 255 255 / 0.75); }
+.box-top .x { color: #fff; margin: 0; }
+.box-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; padding: 0 0 4px; }
+.box-stage img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+.nav { position: absolute; top: 50%; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -22px; border-radius: var(--radius); background: rgb(5 8 7 / 0.55); color: #fff; font-size: 22px; }
+.nav.prev { left: 6px; } .nav.next { right: 6px; }
+.endcard { display: grid; gap: 12px; justify-items: center; padding: 24px; text-align: center; }
+.endcard b { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+.endcard a { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: var(--radius); border: 1px solid rgb(255 255 255 / 0.4); font-size: 0.875rem; font-weight: 600; }
+.box-foot { padding: 10px var(--gut) calc(14px + env(safe-area-inset-bottom, 0px)); }
+.box-foot p { font-size: 0.8125rem; line-height: 1.4; color: rgb(255 255 255 / 0.8); }
+.box-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.box-acts button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 52px; border-radius: var(--radius); background: rgb(255 255 255 / 0.1); color: #fff; font-size: 0.75rem; font-weight: 600; text-align: center; padding: 4px; }
+.box-acts .ico { font-size: 17px; }
+.box-foot .fog-cta { width: 100%; margin-top: 12px; min-height: 52px; }
+
+.toast { position: absolute; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 60; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 9px 14px; border-radius: var(--radius); background: hsl(var(--foreground)); color: hsl(var(--background)); font-size: 0.8125rem; font-weight: 600; line-height: 1.3; text-align: center; box-shadow: var(--fog-shadow); pointer-events: none; }
+/* F137: upload notices keep floating at the top centre, over the signature row */
+.toast.top { top: 8px; bottom: auto; }
+
+/* ---------- order. Stranger and member: who, proof, how, host, talk, series. Going: who, talk, how, proof, host, series.
+   (Mock only: production renders the sections in this order in the markup, so reading and focus order match.) ---------- */
+#room { order: 1; } #last { order: 2; } #how { order: 3; } #host { order: 4; } #talk { order: 5; } #series { order: 6; } .end { order: 9; }
+:host([data-state="going"]) #talk { order: 2; }
+:host([data-state="going"]) #how { order: 3; }
+:host([data-state="going"]) #last { order: 4; }
+:host([data-state="going"]) #host { order: 5; }
+</style>
+
+<main class="scroll">
+<div class="page">
+
+  <!-- Signature row: a signature, not a navigation bar. F03 wordmark, F17 share, F08 sign in / avatar; F04 F05 F09 F12 behind the menu -->
+  <header class="sig">
+    <a class="wordmark" href="https://dalat.app/" data-landmark="brand" data-go="dalat.app, the home page">ĐàLạt.app</a>
+    <div class="sig-tools">
+      <button class="sig-btn" data-open="share" aria-label="Share this event"><i data-i="share-2"></i></button>
+      <button class="sig-btn v-stranger" data-when="guest" data-open="menu" aria-label="Menu: sign in, language, search, explore"><i data-i="menu"></i></button>
+      <button class="sig-btn v-member" data-when="guest" data-open="menu" aria-label="Your menu"><span class="me" data-me="guest">Y</span></button>
+      <button class="sig-btn" data-when="going" data-open="menu" aria-label="Your menu and notifications"><span class="me"><span data-me="going">Y</span><b class="unread" data-unread aria-label="2 unread notifications">2</b></span></button>
+    </div>
+  </header>
+
+  <!-- First screen -->
+  <div class="hero" id="hero" data-locale="en">
+    <div class="door">
+      <!-- F50 poster, opens F51 -->
+      <button class="poster" data-landmark="poster" data-open="posterbox" aria-label="View the poster full screen">
+        <img src="img/poster.jpg" width="1080" height="1350" alt="Event poster: Bonfire Night, an international get-together in central Đà Lạt. Guests sit around tables at night while one of them takes a group selfie.">
+      </button>
+
+      <!-- The room at a glance: a miniature of the ring below. F28 headcount (now public) + F72 host -->
+      <div class="roomcol" id="roomcol" role="img" aria-label="11 going. Hosted by Ami.">
+        <div class="who" data-landmark="who" id="who">
+          <span class="seal" data-when="guest" id="seal-guest"></span>
+          <span class="seal" data-when="going" id="seal-going"></span>
+          <img class="thinhost" src="img/avatar-ami.svg" alt="">
+          <span class="count-l">going</span>
+          <span class="count-s" data-when="going">you included</span>
+        </div>
+        <p class="hostcap" data-landmark="host">Hosted by <b>Ami</b></p>
+      </div>
+    </div>
+
+    <!-- F19 title, F21 original title, F47 show-original control (the Languages icon, outside links and clamps) -->
+    <h1 class="title" data-landmark="title" data-title>Bonfire Night + Language Exchange and Games</h1>
+    <div class="origrow">
+      <p class="orig" lang="en">Bonfire Night + Language Exchange and Games</p>
+      <button class="tr" aria-label="Dịch từ English. Hiện bản gốc" data-toast="Dịch từ English · shows the original title and invitation in place"><i data-i="languages"></i></button>
+    </div>
+
+    <!-- F26 when (relative first), price (new on the page, bound to price data), F23 where (venue + area, opens directions) -->
+    <div class="facts">
+      <div class="l1">
+        <p class="when" data-landmark="when"><b>Tonight</b><time datetime="2026-12-02T18:00+07:00">6–9 PM</time></p>
+        <span class="fog-chip free" data-landmark="price" data-price>Free</span>
+      </div>
+      <a class="where" data-landmark="where" href="https://www.google.com/maps/dir/?api=1&destination=11.9585328,108.4397441" data-go="Google Maps directions to Tiệm Ăn Nhà Làm" aria-label="Tiệm Ăn Nhà Làm, central Đà Lạt. Directions in Google Maps"><b>Tiệm Ăn Nhà Làm</b><span>central Đà Lạt</span><i data-i="arrow-up-right"></i></a>
+    </div>
+
+    <!-- F31 / F33: one action named by its outcome. A stranger gets the join step; a signed-in member is in with one tap. -->
+    <div class="act" data-when="guest">
+      <button class="fog-cta" id="cta" data-landmark="cta" data-cta>I'm in</button>
+      <p class="calm v-stranger"><span>Saves your spot. No DM needed.</span><span>A first name and email. Change anytime.</span></p>
+      <div class="calm-row v-member v-noint"><span>One tap saves your spot. No DM needed.</span><button class="txt" data-interested>Just interested</button></div>
+      <div class="calm-row v-member v-int"><span>You're down as interested. No seat is held yet.</span><button class="txt" data-notint>Not interested</button></div>
+    </div>
+
+    <!-- F35 going: the answer where the action was; F46 calendar, F23 directions, F17/F42 share -->
+    <div class="act" data-when="going">
+      <div class="in-top">
+        <span class="in-tick"><i data-i="check"></i></span>
+        <div>
+          <p class="in-h">You're in</p>
+          <p class="in-s">See you tonight at 6. Your spot is saved, no DM needed.</p>
+        </div>
+        <button class="btn btn-quiet" data-open="change">Change</button>
+      </div>
+      <div class="next3">
+        <button data-open="cal"><i data-i="calendar-plus"></i>Calendar</button>
+        <a href="https://www.google.com/maps/dir/?api=1&destination=11.9585328,108.4397441" data-go="Google Maps directions to Tiệm Ăn Nhà Làm"><i data-i="map-pin"></i>Directions</a>
+        <button data-open="share"><i data-i="send"></i>Tell a friend</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WHO: the room. Tier 0: count, host, identical seats, the mix in the host's words. Tier 1: names. Tier 2: names and your seat. -->
+  <section class="sec" id="room" data-size="11">
+    <!-- The eyebrow doubles as the reviewer's door in this mock (see notes: tryThis). Nothing on the page is labelled as a proposal. -->
+    <button class="fog-cap door-btn" data-open="review" aria-label="The room">The room</button>
+    <h2>Who's coming</h2>
+    <p class="pv" id="pv" hidden></p>
+
+    <!-- Tier 0 -->
+    <div class="glance v-stranger" data-when="guest">
+      <div class="ring compact" id="ring-anon" role="group"></div>
+      <button class="hostholds" data-peek="ami" aria-label="Ami is hosting. Open profile peek">
+        <img src="img/avatar-ami.svg" alt="">
+        <span><b>Ami is hosting</b><span>Three events before this one</span></span>
+      </button>
+      <div class="mixcol">
+        <span class="fog-cap cap">In Ami's words</span>
+        <ul>
+          <li>Locals and international friends</li>
+          <li>Vietnamese–English</li>
+          <li>All levels are welcome</li>
+        </ul>
+      </div>
+    </div>
+    <button class="namesrow v-stranger" data-when="guest" data-signin-open aria-label="Names are for members. Take a seat and you'll see who's coming. Already a member: sign in">
+      <span>Names are for members.<small>Take a seat and you'll see who's coming.</small></span>
+      <span class="go">Sign in<i data-i="chevron-right"></i></span>
+    </button>
+
+    <!-- Tier 1: a signed-in member who has not answered sees names (as today, F66 F67), and the seat is still open -->
+    <div class="ring full v-member" data-when="guest" id="ring-member" role="group"></div>
+    <!-- Tier 2: going. Solid = going, dashed = interested -->
+    <div class="ring full" data-when="going" id="ring-going" role="group"></div>
+    <div class="ringfoot v-signed"><span>Tap a seat to see who's who.</span><button class="txt" data-open="list"><i data-i="list"></i>Full guest list</button></div>
+
+    <!-- F124 Meet People at this event, restored for going guests with today's audience rule -->
+    <div class="meet" data-when="going">
+      <p>Share your Meet People card here<small>What you're here for, your interests and languages. Members see it only while you're going.</small></p>
+      <button class="switch" role="switch" aria-checked="false" aria-label="Share my Meet People card at this event" data-switch></button>
+    </div>
+
+    <!-- WHY, in the host's voice: the invitation's first line, as written. The full text is one tap away. -->
+    <blockquote class="invite" data-when="guest">
+      <p class="q1">“Join Ami for a cozy evening around the fire.”</p>
+      <button class="txt" data-letter>Read the full invitation<i data-i="arrow-down"></i></button>
+    </blockquote>
+  </section>
+
+  <!-- WHO, the proof: last edition's real photos, with provenance. F58 F59 F61, F29 link merged here -->
+  <section class="sec" id="last">
+    <span class="fog-cap cap">Sat, Nov 28 · 14 photos</span>
+    <h2>The last Bonfire Night</h2>
+    <div class="mosaic" data-n="4">
+      <button data-photo="0" aria-label="Open photo 1 of 14"><img src="img/selfie-peace.jpg" alt="Two guests smile for a selfie under the canopy lights; one makes a peace sign." style="object-position: 50% 30%"></button>
+      <button data-photo="1" aria-label="Open photo 2 of 14"><img src="img/crowd-phones.jpg" alt="Guests huddle over their phones around a low table, playing the team game." style="object-position: 50% 52%"></button>
+      <button data-photo="2" aria-label="Open photo 3 of 14"><img src="img/fire-smoke-crowd.jpg" alt="Smoke rises from the fire under string lights while guests sit around it." style="object-position: 62% 78%"></button>
+      <button class="wide" data-photo="3" aria-label="Open photo 4 of 14"><img src="img/venue-wide.jpg" alt="The whole venue at night: string lights, sail canopies, and guests gathered around the fire pit." style="object-position: 40% 68%"></button>
+    </div>
+    <a class="btn seeall" href="https://dalat.app/events/bonfire-night-20261128/moments" data-go="November 28 Moments, the full album"><span>See all 14 photos</span><i data-i="arrow-right"></i></a>
+    <p class="prov">Real photos from the last Bonfire Night, shared in Moments. Nobody is tagged.</p>
+    <!-- F64 moments for this event -->
+    <div class="addmoment" data-when="going">
+      <span>Tonight's photos will land here.</span>
+      <button class="btn" data-upload><i data-i="camera"></i>Add yours</button>
+    </div>
+  </section>
+
+  <!-- HOW: one timetable. When and where in full, then the invitation's facts as rows. F26 F23 F46 F134 F75 F48 F44 -->
+  <section class="sec" id="how">
+    <h2>How it works</h2>
+    <dl class="plan ruled">
+      <div>
+        <dt class="fog-cap">When</dt>
+        <dd>
+          <p class="big"><time datetime="2026-12-02">Wednesday, December 2, 2026</time></p>
+          <p class="sub">6:00 PM – 9:00 PM · Đà Lạt time</p>
+          <button class="txt" data-open="cal"><i data-i="calendar-plus"></i>Add to calendar</button>
+        </dd>
+      </div>
+      <div id="there">
+        <dt class="fog-cap">Where</dt>
+        <dd>
+          <div class="way">
+            <div>
+              <p class="big">Tiệm Ăn Nhà Làm</p>
+              <p class="sub">3 Trần Khánh Dư, Lâm Viên - Đà Lạt, Lâm Đồng, Việt Nam</p>
+              <p class="hint">Look for the lit canopy at the entrance.</p>
+            </div>
+            <button data-entrance aria-label="Open the photo of the entrance"><img src="img/entrance-lights.jpg" alt="The venue entrance at night: a lit canopy sculpture above ferns." style="object-position: 50% 40%"></button>
+          </div>
+          <div class="acts">
+            <a class="btn btn-fill" href="https://www.google.com/maps/dir/?api=1&destination=11.9585328,108.4397441" data-go="Google Maps directions"><i data-i="navigation"></i>Directions</a>
+            <button class="txt" data-toast="Address copied"><i data-i="copy"></i>Copy address</button>
+          </div>
+          <a class="txt" href="https://dalat.app/venues/tiem-an-nha-lam" data-go="the venue page: menu, links and all events at Tiệm Ăn Nhà Làm">More at Tiệm Ăn Nhà Làm<i data-i="chevron-right"></i></a>
+        </dd>
+      </div>
+      <div><dt class="fog-cap">On the house</dt><dd>Free grilled sweet potatoes, corn, and rice paper.</dd></div>
+      <div>
+        <dt class="fog-cap">The games</dt>
+        <dd>Casual Vietnamese–English language games around the fire. All levels are welcome.
+          <a class="game" href="https://dalat.app/games/clue-duel?mode=teams&event=bonfire-night-at-amis-20261202" data-go="Clue Duel, team captains mode"><i data-i="gamepad-2"></i><span>Clue Duel · Team captains<small>Tonight's team game, played on phones</small></span><i data-i="chevron-right"></i></a>
+        </dd>
+      </div>
+      <div><dt class="fog-cap">Bring</dt><dd>Wear something warm.</dd></div>
+      <div><dt class="fog-cap">Entry</dt><dd><span data-price>Free</span>. Everyone is welcome, all ages.</dd></div>
+      <div class="v-stranger" data-when="guest"><dt class="fog-cap">To join</dt><dd>Tap “I'm in”. A first name and an email, about a minute. No DM needed. You get the guest list and a reminder by email.</dd></div>
+      <div class="v-member" data-when="guest"><dt class="fog-cap">To join</dt><dd>Tap “I'm in”. One tap saves your spot, and you can change your mind anytime.</dd></div>
+      <div data-when="going"><dt class="fog-cap">You're set</dt><dd>Just show up. No ticket, no check-in. We'll remind you before it starts.</dd></div>
+      <div><dt class="fog-cap">Not sure?</dt><dd>Something not covered here?<br><button class="txt" data-ask><i data-i="message-circle"></i>Ask Ami</button></dd></div>
+    </dl>
+    <p class="src">From Ami's invitation and poster.</p>
+  </section>
+
+  <!-- WHO is behind it: the host, her track record, the invitation in full. F72, F48, F47 -->
+  <section class="sec" id="host">
+    <div class="host-head">
+      <img class="avatar" src="img/avatar-ami.svg" alt="Ami's avatar: a purple flower">
+      <div>
+        <h2>Ami is hosting</h2>
+        <p>Three events before this one</p>
+      </div>
+    </div>
+    <!-- The description, quoted as written. Rendered text behind a native disclosure, never clamped (F48). On a translated page the F47 notice and "show original" sit directly above it. -->
+    <details class="letter" id="letter">
+      <summary>Read Ami's invitation<i data-i="chevron-down"></i></summary>
+      <div class="letter-body">
+        <p>Join Ami for a cozy evening around the fire. Meet locals and international friends, share stories, and enjoy free grilled sweet potatoes, corn, and rice paper.</p>
+        <p>We'll also play casual Vietnamese–English language games around the fire. All levels are welcome.</p>
+        <p>Everyone is welcome. Entry is free. Wear something warm.</p>
+      </div>
+    </details>
+    <div class="rows">
+      <span class="fog-cap cap">Hosted before</span>
+      <a class="trow" href="https://dalat.app/ami" data-go="Bonfire Night at Ami's, Sat Nov 28"><span class="fog-cap d8">Sat, Nov 28</span><b>Bonfire Night at Ami's</b><i data-i="chevron-right"></i></a>
+      <a class="trow" href="https://dalat.app/ami" data-go="Badminton Meet up, Thu Nov 19"><span class="fog-cap d8">Thu, Nov 19</span><b>Badminton Meet up</b><i data-i="chevron-right"></i></a>
+      <a class="trow" href="https://dalat.app/ami" data-go="Potluck around the lake, Tue Nov 17"><span class="fog-cap d8">Tue, Nov 17</span><b>Potluck around the lake</b><i data-i="chevron-right"></i></a>
+    </div>
+    <div class="acts">
+      <a class="txt" href="https://dalat.app/ami" data-go="dalat.app/ami, Ami's profile">Ami's profile<i data-i="chevron-right"></i></a>
+      <button class="txt" data-ask><i data-i="message-circle"></i>Ask Ami a question</button>
+    </div>
+    <!-- F70 / F71: no empty conversation billboard. For someone who has not answered it is one quiet line, here with the host. -->
+    <p class="quiet v-noint" data-when="guest"><span>Guests swap questions and hellos in a conversation. It opens once you answer: “I'm in” or “Just interested”.</span></p>
+  </section>
+
+  <!-- Conversation: a section only for people who have answered (going or interested), where they can write. F68 F69 -->
+  <section class="sec v-answered" id="talk">
+    <h2>Say hi before you go</h2>
+    <form class="say v-answered" data-say>
+      <input id="say-in" type="text" aria-label="Write a comment" placeholder="Say hi, or ask Ami something…" autocomplete="off">
+      <button type="submit" aria-label="Send comment"><i data-i="send"></i></button>
+    </form>
+    <p class="said v-answered">Everyone who has answered can read and reply here, and so can Ami.</p>
+  </section>
+
+  <!-- NEXT: it is a series, and it is called one. F20 F77 F120, with F121 F122 placed -->
+  <section class="sec" id="series">
+    <span class="fog-cap cap">The series</span>
+    <h2>Every Wednesday</h2>
+    <p class="lede">Bonfire Night comes back weekly, at Tiệm Ăn Nhà Làm.</p>
+    <div class="board" role="list">
+      <span class="cell now" role="listitem" aria-current="true"><span class="fog-cap">Tonight</span><b>Dec 2</b></span>
+      <a class="cell" role="listitem" href="https://dalat.app/events/bonfire-night-at-amis-20261209" data-go="Bonfire Night on Wed, Dec 9: its own event page"><span class="fog-cap">Wed</span><b>Dec 9</b></a>
+      <a class="cell" role="listitem" href="https://dalat.app/events/bonfire-night-at-amis-20261216" data-go="Bonfire Night on Wed, Dec 16: its own event page"><span class="fog-cap">Wed</span><b>Dec 16</b></a>
+      <a class="cell" role="listitem" href="https://dalat.app/events/bonfire-night-at-amis-20261223" data-go="Bonfire Night on Wed, Dec 23: its own event page"><span class="fog-cap">Wed</span><b>Dec 23</b></a>
+    </div>
+    <div class="acts" style="margin-top:10px">
+      <button class="btn" data-toast="You'd get a note when new dates open"><i data-i="bell"></i>Follow the series</button>
+      <a class="txt" href="https://dalat.app/series/bonfire-night-at-amis" data-go="the Bonfire Night series page">The whole series<i data-i="chevron-right"></i></a>
+    </div>
+  </section>
+
+  <!-- Site navigation lives at the end of an invitation, not above it. F09 F12 F14 F16 -->
+  <footer class="end">
+    <p class="what"><b>ĐàLạt.app</b> is what's on in Đà Lạt: events, experiences and the people behind them.</p>
+    <nav class="grid" aria-label="Explore ĐàLạt.app">
+      <a href="https://dalat.app/events/upcoming" aria-current="true" data-go="all upcoming events">Events</a>
+      <a href="https://dalat.app/map" data-go="the map">Map</a>
+      <a href="https://dalat.app/experiences" data-go="Experiences">Experiences</a>
+      <a href="https://dalat.app/calendar" data-go="the calendar">Calendar</a>
+      <a href="https://dalat.app/moments" data-go="Moments">Moments</a>
+      <a href="https://dalat.app/rentals" data-go="Rentals">Rentals</a>
+      <button data-open="menu">More</button>
+    </nav>
+    <nav class="footlinks" aria-label="About ĐàLạt.app">
+      <a href="https://dalat.app/about" data-go="About">About</a>
+      <a href="https://dalat.app/blog" data-go="the blog">Blog</a>
+      <a href="https://dalat.app/news" data-go="News">News</a>
+      <a href="https://dalat.app/discover" data-go="Discover">Discover</a>
+      <a href="https://dalat.app/feed.xml" data-go="the RSS feed">RSS</a>
+      <a href="https://goldenfocus.io" data-go="goldenfocus.io">goldenfocus.io</a>
+    </nav>
+    <p class="foot">Made with <i data-i="heart"></i> for Đà Lạt, Vietnam</p>
+  </footer>
+</div>
+</main>
+
+<!-- The event's own action bar. Only for people who have not answered, and only while the in-page "I'm in" is off screen. Facts wrap, nothing is cut. -->
+<div class="pin-bottom bar" data-when="guest" id="bar">
+  <div class="bar-t"><b>Tonight · 6–9 PM</b><span id="bar-s">Free · 11 going</span></div>
+  <button class="fog-cta" data-cta>I'm in</button>
+</div>
+
+<!-- Join step: one sheet, honest about what happens. Proposal: replaces the four-screen round trip (F32).
+     Drawn as it appears inside Zalo (email only). In Safari or Chrome a "Continue with Google" button sits above the fields. -->
+<div class="ovl" id="join" hidden>
+  <button class="ovl-bg" data-close aria-label="Close"></button>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="join-h">
+    <div class="grab"></div>
+
+    <!-- A · new here -->
+    <div data-step="a">
+      <div class="sheet-h"><h2 id="join-h">Pull up a chair</h2><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+      <p class="sub" id="join-why" hidden>Questions go in the guests' conversation. Answer first: “Just interested” is enough.</p>
+      <div class="myseat"><i id="myseat">+</i><div><b id="myname">Your seat</b><span>How other members will see you</span></div></div>
+      <label class="field"><span class="fog-cap cap">First name or nickname</span><input id="name-in" type="text" autocomplete="given-name" placeholder="What should people call you?"></label>
+      <label class="field"><span class="fog-cap cap">Email</span><input id="email-in" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
+      <p class="hint">We email you a 6-digit code to type here. You never leave this page.</p>
+      <button class="fog-cta" data-next="in">I'm in</button>
+      <p class="fine"><span data-price>Free</span>. Change your mind anytime. Members see your name.</p>
+      <div class="alt">
+        <button class="btn btn-quiet" data-next="interested">Just interested</button>
+        <button class="btn btn-quiet" data-goto="c">I have an account</button>
+      </div>
+    </div>
+
+    <!-- B · the code, typed here so an in-app browser never loses the join -->
+    <div data-step="b" hidden>
+      <div class="sheet-h"><h2>Check your email</h2><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+      <p class="sub">We sent 6 digits to <b id="code-to">your email</b>. Type them here and your seat is yours.</p>
+      <label class="field"><span class="fog-cap cap">6-digit code</span><input class="code" id="code-in" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></label>
+      <button class="fog-cta" data-join id="confirm-btn">Confirm · I'm in</button>
+      <div class="alt">
+        <button class="btn btn-quiet" data-goto="a">Back</button>
+        <button class="btn btn-quiet" data-toast="A new code is on its way">Send it again</button>
+      </div>
+    </div>
+
+    <!-- C · sign in only. It does not RSVP: you come back to this page as a member who has not answered (F08, F65) -->
+    <div data-step="c" hidden>
+      <div class="sheet-h"><h2>Welcome back</h2><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+      <p class="sub">Sign in to see names. This doesn't answer for you: you're in only when you tap “I'm in”.</p>
+      <label class="field"><span class="fog-cap cap">Email</span><input type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
+      <label class="field"><span class="fog-cap cap">Password</span><input type="password" autocomplete="current-password" placeholder="Your password"></label>
+      <button class="btn btn-fill wide" data-signin><i data-i="log-in"></i>Sign in and stay on this page</button>
+      <div class="alt">
+        <button class="btn btn-quiet" data-goto="a">New here?</button>
+        <button class="btn btn-quiet" data-toast="Opens the password reset">Forgot password?</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Profile peek (filled by script). A stranger can only open the host. -->
+<div class="ovl" id="peek" hidden>
+  <button class="ovl-bg" data-close aria-label="Close"></button>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="peek-h">
+    <div class="grab"></div>
+    <div class="sheet-h"><div class="peek-top"><span class="pm" id="peek-m"></span><div><h2 id="peek-h">Name</h2><div class="tags" id="peek-t"></div></div></div><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <div class="peek-body" id="peek-b"></div>
+  </section>
+</div>
+
+<!-- The full guest list (F66 F67): the home for any room bigger than the ring. Members only. -->
+<div class="ovl" id="list" hidden>
+  <button class="ovl-bg" data-close aria-label="Close"></button>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="list-h">
+    <div class="grab"></div>
+    <div class="sheet-h"><h2 id="list-h">Guest list</h2><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <div id="list-b"></div>
+  </section>
+</div>
+
+<!-- Change your answer (F35 → Cancel RSVP, Just interested; F125 plus-one; the F42 sound toggle) -->
+<div class="ovl" id="change" hidden>
+  <button class="ovl-bg" data-close aria-label="Close"></button>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="change-h">
+    <div class="grab"></div>
+    <div class="sheet-h"><h2 id="change-h">Change of plans?</h2><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <p class="sub">No hard feelings. Plans change.</p>
+    <div class="ruled">
+      <button class="row-link" data-plus><span><i data-i="user-plus"></i><span id="plus-l">Bring a friend</span></span><i data-i="chevron-right"></i></button>
+      <button class="row-link" data-tointerested><span><i data-i="star"></i>Just interested</span><i data-i="chevron-right"></i></button>
+      <button class="row-link" data-leave><span><i data-i="x"></i>Can't make it</span><i data-i="chevron-right"></i></button>
+      <button class="row-link" data-sound aria-pressed="true"><span><i data-i="volume-2"></i>Sound when you join</span><em id="sound-l">On</em></button>
+    </div>
+  </section>
+</div>
+
+<!-- Add to calendar (F46, F122) -->
+<div class="ovl" id="cal" hidden>
+  <button class="ovl-bg" data-close aria-label="Close"></button>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="cal-h">
+    <div class="grab"></div>
+    <div class="sheet-h"><h2 id="cal-h">Add to calendar</h2><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <p class="sub">Wed, Dec 2 · 6:00 PM – 9:00 PM · Tiệm Ăn Nhà Làm</p>
+    <div class="ruled">
+      <button class="row-link" data-toast="Opens Google Calendar with the event filled in" data-close><span><i data-i="calendar-plus"></i>Google Calendar</span><i data-i="chevron-right"></i></button>
+      <button class="row-link" data-toast="Downloads the .ics file" data-close><span><i data-i="download"></i>Apple / Outlook (.ics)</span><i data-i="chevron-right"></i></button>
+      <button class="row-link" data-toast="Adds every Wednesday of the series" data-close><span><i data-i="repeat"></i>Every Bonfire Night</span><i data-i="chevron-right"></i></button>
+    </div>
+  </section>
+</div>
+
+<!-- Tell a friend (F17, share row of F42). Open to everyone, signed in or not. -->
+<div class="ovl" id="share" hidden>
+  <button class="ovl-bg" data-close aria-label="Close"></button>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="share-h">
+    <div class="grab"></div>
+    <div class="sheet-h"><h2 id="share-h">Tell a friend</h2><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <p class="sub">Better with company.</p>
+    <div class="ruled">
+      <button class="row-link" data-toast="Opens Zalo with the invitation" data-close><span><i data-i="send"></i>Zalo</span><i data-i="chevron-right"></i></button>
+      <button class="row-link" data-toast="Opens WhatsApp with the invitation" data-close><span><i data-i="message-circle"></i>WhatsApp</span><i data-i="chevron-right"></i></button>
+      <button class="row-link" data-toast="Link copied" data-close><span><i data-i="copy"></i>Copy link</span><i data-i="chevron-right"></i></button>
+      <button class="row-link" data-toast="Opens the phone's share sheet" data-close><span><i data-i="share-2"></i>More</span><i data-i="chevron-right"></i></button>
+    </div>
+  </section>
+</div>
+
+<!-- Language (F04). Tiếng Việt previews the translated title block (F21 F47) with the real /vi title. -->
+<div class="ovl" id="lang" hidden>
+  <button class="ovl-bg" data-close aria-label="Close"></button>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="lang-h">
+    <div class="grab"></div>
+    <div class="sheet-h"><h2 id="lang-h">Language</h2><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <div class="ruled">
+      <button class="row-link" data-locale="en" data-close><span>English</span><i data-i="check" data-lang-tick="en"></i></button>
+      <button class="row-link" data-locale="vi" data-close><span>Tiếng Việt</span><i data-i="check" data-lang-tick="vi" style="visibility:hidden"></i></button>
+      <button class="row-link" data-toast="한국어, 中文, Русский, Français, 日本語, Bahasa Melayu, ไทย, Deutsch, Español, Bahasa Indonesia" data-close><span>10 more</span><i data-i="chevron-right"></i></button>
+    </div>
+  </section>
+</div>
+
+<!-- Menu: what used to sit above the invitation (F04 F05 F06 F07 F08 F09 F12), and the unmounted signed-out menu (F142) -->
+<div class="ovl" id="menu" hidden>
+  <button class="ovl-bg" data-close aria-label="Close"></button>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="menu-h">
+    <div class="grab"></div>
+    <div class="sheet-h"><h2 id="menu-h">ĐàLạt.app</h2><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <p class="sub">What's on in Đà Lạt: events, experiences and the people behind them.</p>
+    <div class="ruled">
+      <button class="row-link v-stranger" data-when="guest" data-signin-open><span><i data-i="log-in"></i>Sign in</span><em>You stay on this page</em></button>
+      <a class="row-link v-signed" href="https://dalat.app/" data-go="your profile"><span><i data-i="user"></i><b data-me-name>Yan Lovez</b></span><i data-i="chevron-right"></i></a>
+      <button class="row-link v-signed" data-toast="Opens notifications" data-close><span><i data-i="bell"></i>Notifications</span><em data-unread-l>2 unread</em></button>
+      <button class="row-link v-signed" data-toast="Add event or Add rental" data-close><span><i data-i="plus"></i>Add an event or a rental</span><i data-i="chevron-right"></i></button>
+      <button class="row-link" data-open="lang"><span><i data-i="languages"></i>Language</span><em data-lang-name>English</em></button>
+      <button class="row-link" data-toast="Opens search" data-close><span><i data-i="search"></i>Search Đà Lạt</span><i data-i="chevron-right"></i></button>
+    </div>
+    <span class="fog-cap cap gcap">Explore</span>
+    <nav class="links" aria-label="Explore">
+      <a href="https://dalat.app/events/upcoming" data-go="Events">Events</a><a href="https://dalat.app/experiences" data-go="Experiences">Experiences</a><a href="https://dalat.app/moments" data-go="Moments">Moments</a><a href="https://dalat.app/map" data-go="Map">Map</a><a href="https://dalat.app/calendar" data-go="Calendar">Calendar</a><a href="https://dalat.app/rentals" data-go="Rentals">Rentals</a><a href="https://dalat.app/venues" data-go="Venues">Venues</a><a href="https://dalat.app/news" data-go="News">News</a><a href="https://dalat.app/people" data-go="People">People</a><a href="https://dalat.app/games" data-go="Games">Games</a><a href="https://dalat.app/activity" data-go="Activity">Activity</a><a href="https://dalat.app/loyalty" data-go="Loyalty">Loyalty</a><a href="https://dalat.app/dating" data-go="Dating">Dating</a>
+    </nav>
+    <span class="fog-cap cap gcap v-signed">Your account</span>
+    <nav class="links v-signed" aria-label="Your account">
+      <a href="https://dalat.app/settings/profile" data-go="Edit profile">Edit profile</a><a href="https://dalat.app/settings" data-go="Settings, where the theme lives">Settings</a><a href="https://dalat.app/experiences" data-go="Experiences">Experiences</a><a href="https://dalat.app/loyalty" data-go="Loyalty, with your tier and points">Loyalty</a><a class="role" href="https://dalat.app/venues/manage" data-go="My venues (venue managers only)">My venues</a><a class="role" href="https://dalat.app/staff" data-go="Staff desk (arrival staff only)">Staff desk</a><a class="role" href="https://dalat.app/organizer" data-go="Organizer (verified organizers only)">Organizer</a><a class="role" href="https://dalat.app/admin" data-go="Admin (admin roles only)">Admin</a>
+    </nav>
+    <span class="fog-cap cap gcap">About</span>
+    <nav class="links" aria-label="About">
+      <a href="https://dalat.app/about" data-go="About">About</a><a href="https://dalat.app/blog" data-go="Blog">Blog</a><a href="https://dalat.app/discover" data-go="Discover">Discover</a><a href="https://dalat.app/feed.xml" data-go="RSS">RSS</a><a href="https://dalat.app/" data-go="the install steps for the app">Install the app</a>
+    </nav>
+    <a class="txt built" href="https://goldenfocus.io" data-go="goldenfocus.io">Built by goldenfocus.io</a>
+  </section>
+</div>
+
+<!-- Reviewer sheet. For the owner: opened from the "The room" eyebrow, never part of the page a visitor reads. -->
+<div class="ovl" id="review" hidden>
+  <button class="ovl-bg" data-close aria-label="Close"></button>
+  <section class="sheet review" role="dialog" aria-modal="true" aria-labelledby="review-h">
+    <div class="grab"></div>
+    <div class="sheet-h"><h2 id="review-h">Review this mock</h2><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <span class="tagline">For the owner. Not part of the page.</span>
+    <h3>Who is looking</h3>
+    <p>A stranger sees seats. A member sees names. A guest sits in the ring.</p>
+    <div class="seg" role="group" aria-label="Viewer">
+      <button data-view="stranger" aria-pressed="true">Stranger</button><button data-view="member" aria-pressed="false">Member</button><button data-view="going" aria-pressed="false">Going</button>
+    </div>
+    <h3>A thin room, as a stranger sees it</h3>
+    <p>The count shows from 3 going. Below that no number is printed: the host holds the room and last time's photos follow.</p>
+    <div class="seg" role="group" aria-label="Room size">
+      <button data-size="11" aria-pressed="true">11 going</button><button data-size="3" aria-pressed="false">3 going</button><button data-size="0" aria-pressed="false">Under 3</button>
+    </div>
+    <h3>Proposal · needs your OK</h3>
+    <div class="tog">
+      <div><p><b>Faces by choice.</b> A guest who switches on “show me on public guest lists” appears to strangers by first name and photo, nothing else. Previewed with Ami and your own account only.</p></div>
+      <button class="switch" role="switch" aria-checked="false" aria-label="Preview opt-in public faces" data-faces></button>
+    </div>
+  </section>
+</div>
+
+<!-- Poster full screen (F51). The page answers the poster right under it. -->
+<div class="box" id="posterbox" hidden>
+  <div class="box-top"><span>The poster</span><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+  <div class="box-stage"><img src="img/poster.jpg" alt="Event poster, full size: Bonfire Night, an international get-together in central Đà Lạt, Wed Dec 2, 6 to 9 PM."></div>
+  <div class="box-foot">
+    <p>No DM needed. The address is on this page, and “I'm in” saves your spot.</p>
+    <button class="fog-cta" data-when="guest" data-cta>I'm in</button>
+  </div>
+</div>
+
+<!-- Photo full screen (F61) with the per-photo actions that used to sit under every tile (F59 F60) -->
+<div class="box" id="photobox" hidden>
+  <div class="box-top"><span id="ph-n">1 / 14</span><button class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+  <div class="box-stage">
+    <img id="ph-img" src="img/selfie-peace.jpg" alt="">
+    <div class="endcard" id="ph-end" hidden><b>2 more in the album</b><a href="https://dalat.app/events/bonfire-night-20261128/moments" data-go="November 28 Moments, the full album">See all 14 photos<i data-i="arrow-right"></i></a></div>
+    <button class="nav prev" data-step="-1" aria-label="Previous photo"><i data-i="chevron-left"></i></button>
+    <button class="nav next" data-step="1" aria-label="Next photo"><i data-i="chevron-right"></i></button>
+  </div>
+  <div class="box-foot">
+    <p id="ph-cap">The last Bonfire Night · Sat, Nov 28</p>
+    <div class="box-acts" id="ph-acts">
+      <button data-toast="Shares this photo's Moments link"><i data-i="share-2"></i>Share</button>
+      <button data-toast="Saves to Photos. In Zalo, a helper shows the steps"><i data-i="download"></i>Save</button>
+      <button data-toast="Opens this photo in Moments"><i data-i="images"></i>Moments</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+var $ = function (s) { return root.querySelector(s); };
+var $$ = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
+var scroller = $('.scroll'), pageEl = $('.page'), roomEl = $('#room');
+var lastFocus = null, toastTimer = null, internal = 0;
+
+/* ---- the mock's fixture. Names come from the brief; nothing else is known about anyone but the host. ---- */
+var OTHERS = [['jay', 'Minh Tran'], ['olivier', 'Lucas'], ['loan', 'Hoa'], ['thao', 'Linh'], ['kim', 'Dara'], ['mai', 'Vy'], ['tina', 'Nora'], ['sean', 'Tom'], ['greg', 'Ben K']];
+var YAN = ['yan', 'Yan Lovez'], SOFIA = ['natalie', 'Sofia'];
+/* viewer: stranger (signed out) or member (signed in). me: who the signed-in viewer is. 'yan' = the owner's own seat,
+   the brief's going fixture (11 going, you included); 'new' = someone who joined inside the mock (the count becomes 12). */
+var S = { viewer: 'stranger', me: 'none', int: false, plus: false, name: '', size: 11, faces: false, intent: 'in', sound: true };
+
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function initial(n) { n = (n || '').trim(); return n ? n.charAt(0).toUpperCase() : '?'; }
+function mark(n) { n = (n || '').trim(); return n ? esc(n.charAt(0).toUpperCase()) : '<i data-i="user"></i>'; }
+function toast(msg, top) {
+  var t = $('#toast');
+  t.textContent = msg; t.hidden = false; t.classList.toggle('top', !!top);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.hidden = true; }, 2600);
+}
+function closeAll() {
+  $$('.ovl, .box').forEach(function (o) { o.hidden = true; });
+  if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} }
+}
+function open(id, from) {
+  var o = root.getElementById(id);
+  if (!o) return;
+  $$('.ovl, .box').forEach(function (x) { x.hidden = true; });
+  lastFocus = from || null;
+  o.hidden = false;
+  var f = o.querySelector('.sheet') || o;
+  f.setAttribute('tabindex', '-1');
+  f.scrollTop = 0;
+  try { f.focus({ preventScroll: true }); } catch (e) {}
+}
+function jump(id) {
+  var el = root.getElementById(id);
+  if (!el) return;
+  var top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 4;
+  scroller.scrollTo({ top: top, behavior: 'smooth' });
+}
+function setState(st) { if (kit.getState() !== st) { internal++; kit.setState(st); } }
+
+/* ---- seats on a ring: host at the head, your seat at the foot, everyone else on the two arcs ---- */
+function arc(k, gap) {
+  var r = Math.ceil(k / 2), l = k - r, out = [], j, g;
+  g = Math.max(180 / (r + 1), r > 1 ? gap || 0 : 0);
+  for (j = 1; j <= r; j++) out.push(r > 1 ? -90 + g + (180 - 2 * g) * (j - 1) / (r - 1) : 0);
+  g = Math.max(180 / (l + 1), l > 1 ? gap || 0 : 0);
+  for (j = 1; j <= l; j++) out.push(l > 1 ? 90 + g + (180 - 2 * g) * (j - 1) / (l - 1) : 180);
+  return out;
+}
+function place(a, R) { var t = a * Math.PI / 180; return { x: 50 + R * Math.cos(t), y: 50 + R * Math.sin(t), cx: Math.cos(t), cy: Math.sin(t) }; }
+function sty(a, k) {
+  var p = place(a, 41);
+  return ' style="left:' + p.x.toFixed(2) + '%;top:' + p.y.toFixed(2) + '%;--k:' + k + ';--fx:' + Math.round(50 - 50 * p.cx) + '%;--fy:' + Math.round(50 - 50 * p.cy) + '%"';
+}
+function side(a) { var c = Math.cos(a * Math.PI / 180); return c > 0.5 ? ' lr' : c < -0.5 ? ' ll' : ''; }
+function hostSeat() { return '<button class="seat host"' + sty(-90, 0) + ' data-peek="ami" aria-label="Ami, host. Open profile peek"><img src="img/avatar-ami.svg" alt=""><span class="lbl">Ami<em>Host</em></span></button>'; }
+function anonSeat(a, k) { return '<span class="seat anon"' + sty(a, k) + '></span>'; }
+function openSeat(k) { return '<button class="seat open"' + sty(90, k) + ' data-cta aria-label="An open seat. Join the event"><i data-i="plus"></i><span class="lbl">You?</span></button>'; }
+function namedSeat(p, a, k, maybe) {
+  return '<button class="seat mono' + (maybe ? ' maybe' : '') + side(a) + '"' + sty(a, k) + ' data-peek="' + p[0] + '" aria-label="' + esc(p[1]) + (maybe ? ', interested' : ', going') + '. Open profile peek"><b>' + esc(initial(p[1])) + '</b><span class="lbl">' + esc(p[1]) + '</span></button>';
+}
+function pubSeat(a, k) { return '<span class="seat mono"' + sty(a, k) + '><b>Y</b><span class="lbl">Yan</span></span>'; }
+function youSeat(k, letter, maybe, plus) {
+  return '<button class="seat mono you' + (maybe ? ' maybe' : '') + '"' + sty(90, k) + ' data-peek="you" aria-label="Your seat. See how members see you"><b>' + letter + '</b>' + (plus ? '<span class="plus1">+1</span>' : '') + '<span class="lbl">You</span></button>';
+}
+function ringHTML(seats, n, ints) {
+  return '<span class="orbit"></span><span class="glow"></span><div class="ring-c"><span class="big">' + n + '</span><span class="l">going</span>' +
+    (ints ? '<span class="s">' + ints + ' interested</span>' : '') + '</div>' + seats.join('');
+}
+function sealHTML(dots, tail, num, pubAt) {
+  var a = arc(dots), h = '<svg viewBox="0 0 100 100" aria-hidden="true">', i, p;
+  for (i = 0; i < a.length; i++) { p = place(a[i], 39); h += '<circle class="' + (i === pubAt ? 'd-pub' : 'd') + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + (i === pubAt ? 6 : 4.4) + '"/>'; }
+  h += tail === 'you' ? '<circle class="d-you" cx="50" cy="89" r="6"/>' : '<circle class="d-open" cx="50" cy="89" r="7"/>';
+  return h + '</svg><img class="seal-host" src="img/avatar-ami.svg" alt=""><span class="n">' + num + '</span>';
+}
+
+function render() {
+  var stranger = S.viewer === 'stranger';
+  var rosterG = OTHERS.concat(S.me === 'yan' ? [] : [YAN]);          /* named guests a not-going viewer would see */
+  var meGo = S.me === 'new' ? 'new' : 'yan';                        /* who "You" is in the going state */
+  var rosterGo = OTHERS.concat(meGo === 'yan' ? [] : [YAN]);
+  var nGuest = stranger ? S.size : 1 + rosterG.length;
+  var nGoing = 1 + rosterGo.length + 1 + (S.plus ? 1 : 0);
+  var ints = 1 + (S.int ? 1 : 0);
+  var seats, a, k, others;
+
+  /* Tier 0: identical seats sized to the count. No initials, no names, nothing per person. */
+  if (S.size >= 3) {
+    a = arc(S.size - 1, 35); seats = [hostSeat()];
+    for (k = 0; k < a.length; k++) seats.push(S.faces && S.size === 11 && k === 6 ? pubSeat(a[k], k + 1) : anonSeat(a[k], k + 1));
+    seats.push(openSeat(S.size));
+    $('#ring-anon').innerHTML = ringHTML(seats, S.size, S.size === 11 ? 1 : 0);
+    $('#ring-anon').setAttribute('aria-label', S.size + ' going' + (S.size === 11 ? ', 1 interested' : '') + '. Ami is hosting. One seat is open for you.');
+    $('#seal-guest').innerHTML = sealHTML(nGuest - 1, 'open', nGuest, stranger && S.faces && S.size === 11 ? 6 : -1);
+  }
+  if (!stranger) $('#seal-guest').innerHTML = sealHTML(nGuest - 1, 'open', nGuest, -1);
+  roomEl.setAttribute('data-size', stranger ? String(S.size) : '11');
+  $('#who').classList.toggle('thin', stranger && S.size < 3);
+
+  /* Tier 1: names, as today. Only visible names get a seat; the ring holds twelve, the rest live in the full list. */
+  others = rosterG.slice();
+  if (1 + others.length + 1 < 12) others.push(SOFIA);
+  a = arc(others.length); seats = [hostSeat()];
+  for (k = 0; k < others.length; k++) seats.push(namedSeat(others[k], a[k], k + 1, others[k] === SOFIA));
+  seats.push(S.int ? youSeat(others.length + 1, S.me === 'yan' ? 'Y' : mark(S.name), true, false) : openSeat(others.length + 1));
+  $('#ring-member').innerHTML = ringHTML(seats, nGuest, ints);
+  $('#ring-member').setAttribute('aria-label', nGuest + ' going, ' + ints + ' interested. Names are shown to members.');
+
+  /* Tier 2: you are in the ring. A plus-one is "+1" on your seat, never a seat of its own. */
+  others = rosterGo.slice();
+  if (1 + others.length + 1 < 12) others.push(SOFIA);
+  a = arc(others.length); seats = [hostSeat()];
+  for (k = 0; k < others.length; k++) seats.push(namedSeat(others[k], a[k], k + 1, others[k] === SOFIA));
+  seats.push(youSeat(others.length + 1, meGo === 'yan' ? 'Y' : mark(S.name), false, S.plus));
+  $('#ring-going').innerHTML = ringHTML(seats, nGoing, 1);
+  $('#ring-going').setAttribute('aria-label', nGoing + ' going, you included, and 1 interested.');
+  $('#seal-going').innerHTML = sealHTML(rosterGo.length, 'you', nGoing, -1);
+
+  /* the same numbers everywhere */
+  var going = kit.getState() === 'going';
+  $('#roomcol').setAttribute('aria-label', going ? nGoing + ' going, you included. Hosted by Ami.' : (stranger && S.size < 3 ? 'Hosted by Ami.' : nGuest + ' going. Hosted by Ami.'));
+  $('#bar-s').textContent = 'Free' + (stranger && S.size < 3 ? '' : ' · ' + nGuest + ' going');
+  $$('[data-me="guest"]').forEach(function (e) { e.innerHTML = S.me === 'yan' ? 'Y' : mark(S.name); });
+  $$('[data-me="going"]').forEach(function (e) { e.innerHTML = meGo === 'yan' ? 'Y' : mark(S.name); });
+  var isYan = going ? meGo === 'yan' : S.me === 'yan';
+  $$('[data-unread]').forEach(function (e) { e.hidden = !isYan; });
+  $$('[data-unread-l]').forEach(function (e) { e.textContent = isYan ? '2 unread' : ''; });
+  $$('[data-me-name]').forEach(function (e) { e.textContent = isYan ? 'Yan Lovez' : (S.name || 'You'); });
+  $('#plus-l').textContent = S.plus ? 'Coming alone after all' : 'Bring a friend';
+
+  /* the full guest list: visible rows only, and no word about any difference from the count */
+  var list = going ? rosterGo : rosterG, h = '<span class="fog-cap cap gcap">Going (' + (list.length + 1 + (going ? 1 : 0)) + ')</span><div class="ruled">';
+  h += '<button class="person" data-peek="ami"><span class="pm sm"><img src="img/avatar-ami.svg" alt=""></span><span>Ami</span><em>Host</em><i data-i="chevron-right"></i></button>';
+  if (going) h += '<button class="person" data-peek="you"><span class="pm sm you">' + esc(isYan ? 'Y' : initial(S.name)) + '</span><span>' + esc(isYan ? 'Yan Lovez' : (S.name || 'You')) + (S.plus ? ' +1' : '') + '</span><em>You</em><i data-i="chevron-right"></i></button>';
+  list.forEach(function (p) { h += '<button class="person" data-peek="' + p[0] + '"><span class="pm sm">' + esc(initial(p[1])) + '</span><span>' + esc(p[1]) + '</span><i data-i="chevron-right"></i></button>'; });
+  h += '</div><span class="fog-cap cap gcap">Interested (' + ints + ')</span><div class="ruled">';
+  if (!going && S.int) h += '<button class="person" data-peek="you"><span class="pm sm maybe">' + esc(isYan ? 'Y' : initial(S.name)) + '</span><span>' + esc(isYan ? 'Yan Lovez' : (S.name || 'You')) + '</span><em>You</em><i data-i="chevron-right"></i></button>';
+  h += '<button class="person" data-peek="natalie"><span class="pm sm maybe">N</span><span>Sofia</span><i data-i="chevron-right"></i></button></div>';
+  $('#list-b').innerHTML = h;
+
+  /* preview labels: only ever shown after the reviewer switched a preview on */
+  var pv = $('#pv'), msg = '';
+  if (stranger && S.size === 3) msg = 'Preview · a room of 3';
+  else if (stranger && S.size < 3) msg = 'Preview · fewer than 3 going, so no number is shown';
+  else if (stranger && S.faces) msg = 'Preview · proposal: Ami and Yan chose to be visible';
+  pv.textContent = msg; pv.hidden = !msg;
+  $$('[data-view]').forEach(function (b) { b.setAttribute('aria-pressed', (going ? 'going' : S.viewer) === b.getAttribute('data-view') ? 'true' : 'false'); });
+  $$('.seg [data-size]').forEach(function (b) { b.setAttribute('aria-pressed', String(S.size) === b.getAttribute('data-size') ? 'true' : 'false'); });
+  $('[data-faces]').setAttribute('aria-checked', S.faces ? 'true' : 'false');
+
+  host.setAttribute('data-gl-viewer', S.viewer);
+  host.setAttribute('data-gl-int', S.int ? '1' : '0');
+  kit.hydrateIcons();
+}
+
+/* The action bar belongs to the page: it shows only for people who have not answered and only while the in-page action is off screen. */
+var bar = $('#bar'), cta = $('#cta');
+function syncBar() {
+  var off = cta.getBoundingClientRect().bottom < scroller.getBoundingClientRect().top + 8;
+  bar.classList.toggle('on', kit.getState() === 'guest' && off);
+}
+scroller.addEventListener('scroll', syncBar, { passive: true });
+
+/* The gallery's own Guest / Going control changes the state from outside: Guest is always the stranger, Going the owner's seat. */
+var mo = new MutationObserver(function () {
+  if (!pageEl.isConnected) { mo.disconnect(); return; }
+  if (internal > 0) { internal = 0; render(); syncBar(); return; }
+  if (host.dataset.state === 'guest') { S.viewer = 'stranger'; S.me = 'none'; S.int = false; S.plus = false; }
+  else if (S.viewer === 'stranger') { S.me = 'none'; }
+  render(); syncBar();
+});
+mo.observe(host, { attributes: true, attributeFilter: ['data-state'] });
+
+/* ---- who is in the room. Names reach the page only after sign-in. ---- */
+var HOSTED = '<span class="fog-cap cap">Hosted before</span><p>Bonfire Night at Ami\'s · Sat, Nov 28</p><p>Badminton Meet up · Thu, Nov 19</p><p>Potluck around the lake · Tue, Nov 17</p>';
+function person(id) {
+  var going = kit.getState() === 'going', isYan = going ? S.me !== 'new' : S.me === 'yan', i, all = OTHERS.concat([YAN]);
+  if (id === 'ami') return { name: 'Ami', img: 'img/avatar-ami.svg', tags: ['Host'], body: '<p>Hosting tonight. Three events hosted before this one.</p>' + HOSTED + '<a class="row-link" href="https://dalat.app/ami" data-go="dalat.app/ami"><span>Open Ami\'s profile</span><i data-i="chevron-right"></i></a>' };
+  if (id === 'you' && isYan) return { name: 'Yan Lovez', you: true, yan: true, tags: ['You'], sample: 'Regular · sample label', body: '<p class="soft">This is how members see you tonight.</p><span class="fog-cap cap">Here for</span><p>New friends · language practice</p><span class="fog-cap cap">Into</span><p>Photography · coffee · hiking</p><span class="fog-cap cap">Speaks</span><p>English · Français</p><div class="tags" style="margin-top:14px"><span class="fog-chip sample">Sample card · Meet People</span></div><button class="row-link" data-toast="Opens your Meet People card to edit"><span>Edit what you share</span><i data-i="chevron-right"></i></button>' };
+  if (id === 'you') return { name: S.name || 'You', you: true, maybe: S.int && !going, tags: ['You'], body: '<p class="soft">This is all members see for now: the name you picked.</p><button class="row-link" data-toast="Opens your profile to add a photo or a Meet People card"><span>Add a photo or a little about you</span><i data-i="chevron-right"></i></button>' };
+  if (id === 'natalie') return { name: 'Sofia', maybe: true, tags: ['Interested'] };
+  for (i = 0; i < all.length; i++) if (all[i][0] === id) return { name: all[i][1], tags: ['Going'] };
+  return null;
+}
+function peek(id, from) {
+  var p = person(id);
+  if (!p) return;
+  var m = $('#peek-m');
+  m.className = 'pm' + (p.you ? ' you' : '') + (p.maybe ? ' maybe' : '');
+  m.innerHTML = p.img ? '<img src="' + p.img + '" alt="">' : (p.you && !S.name && !p.yan ? '<i data-i="user"></i>' : esc(initial(p.name)));
+  $('#peek-h').textContent = p.name;
+  $('#peek-t').innerHTML = p.tags.map(function (t) { return '<span class="fog-chip">' + t + '</span>'; }).join('') + (p.sample ? '<span class="fog-chip sample">' + p.sample + '</span>' : '');
+  var canTalk = kit.getState() === 'going' || S.int;
+  $('#peek-b').innerHTML = p.body || '<button class="row-link" data-toast="Opens ' + esc(p.name) + '\'s profile"><span>Open profile</span><i data-i="chevron-right"></i></button>' + (canTalk ? '<button class="row-link" data-jump="talk" data-close><span>Say hi in the conversation</span><i data-i="chevron-right"></i></button>' : '');
+  kit.hydrateIcons();
+  open('peek', from);
+}
+
+/* ---- photos from the last edition: the 12 files this mock holds, then the way to the other 2 ---- */
+var PHOTOS = [
+  ['img/selfie-peace.jpg', 'Two guests smile for a selfie under the canopy lights; one makes a peace sign.'],
+  ['img/crowd-phones.jpg', 'Guests huddle over their phones around a low table, playing the team game.'],
+  ['img/fire-smoke-crowd.jpg', 'Smoke rises from the fire under string lights while guests sit around it.'],
+  ['img/venue-wide.jpg', 'The whole venue at night: string lights, sail canopies, and guests gathered around the fire pit.'],
+  ['img/firepit-circle.jpg', 'Guests sit in a circle on the gravel around the fire pit.'],
+  ['img/crowd-tent.jpg', 'A long view of guests under the canopy; one takes a group selfie.'],
+  ['img/crowd-wide.jpg', 'A long table of guests; one holds up a phone for a group selfie.'],
+  ['img/crowd-selfie.jpg', 'Guests around a table; one takes a group selfie.'],
+  ['img/selfie-smile.jpg', 'Two guests smile for a selfie.'],
+  ['img/selfie-smile-2.jpg', 'Two guests smile for a selfie, a second take.'],
+  ['img/entrance-lights.jpg', 'The venue entrance with a lit canopy sculpture and ferns.'],
+  ['img/entrance-dalat-sign.jpg', 'A glowing Đà Lạt sign in the garden.']
+];
+var photoAt = 0;
+function showPhoto(i) {
+  var n = PHOTOS.length + 1;
+  photoAt = (i + n) % n;
+  var end = photoAt === PHOTOS.length, im = $('#ph-img');
+  im.hidden = end; $('#ph-end').hidden = !end;
+  if (!end) { im.src = PHOTOS[photoAt][0]; im.alt = PHOTOS[photoAt][1]; }
+  $('#ph-n').textContent = end ? '13 and 14 are in the album' : (photoAt + 1) + ' / 14';
+  $('#ph-cap').textContent = 'The last Bonfire Night · Sat, Nov 28';
+  $('#ph-acts').hidden = end;
+  $$('#photobox .nav').forEach(function (b) { b.hidden = false; });
+}
+function showEntrance() {
+  var im = $('#ph-img');
+  im.hidden = false; $('#ph-end').hidden = true;
+  im.src = 'img/entrance-lights.jpg'; im.alt = 'The venue entrance at night: a lit canopy sculpture above ferns.';
+  $('#ph-n').textContent = 'The entrance';
+  $('#ph-cap').textContent = 'Look for the lit canopy. Photo from Sat, Nov 28.';
+  $('#ph-acts').hidden = true;
+  $$('#photobox .nav').forEach(function (b) { b.hidden = true; });
+}
+
+function setLocale(code) {
+  var vi = code === 'vi', h = $('[data-title]');
+  $('#hero').setAttribute('data-locale', code);
+  $('#hero').classList.toggle('has-orig', vi);
+  h.textContent = vi ? 'Đêm lửa trại + Giao lưu ngôn ngữ và trò chơi' : 'Bonfire Night + Language Exchange and Games';
+  if (vi) h.setAttribute('lang', 'vi'); else h.removeAttribute('lang');
+  $$('[data-lang-name]').forEach(function (e) { e.textContent = vi ? 'Tiếng Việt' : 'English'; });
+  $$('[data-lang-tick]').forEach(function (t) { t.style.visibility = t.getAttribute('data-lang-tick') === code ? 'visible' : 'hidden'; });
+}
+
+/* ---- the join step ---- */
+function step(name) { $$('#join [data-step]').forEach(function (s) { s.hidden = s.getAttribute('data-step') !== name; }); }
+function openJoin(name, from, why) { $('#join-why').hidden = !why; step(name); open('join', from); }
+function joinNow() {
+  /* a new person takes a 12th seat; the owner's own account already holds one of the 11 */
+  if (S.me !== 'yan') S.me = 'new';
+  S.viewer = 'member'; S.int = false;
+  closeAll(); setState('going'); render(); syncBar();
+  var answer = $('.act[data-when="going"]');
+  scroller.scrollTop = 0;
+  scroller.scrollTop = Math.max(0, answer.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 14);
+  roomEl.classList.add('reveal');
+  setTimeout(function () { roomEl.classList.remove('reveal'); }, 2000);
+}
+function becomeMember(int, msg) {
+  if (S.me === 'none') S.me = 'new';
+  S.viewer = 'member'; S.int = !!int; S.plus = false;
+  closeAll(); setState('guest'); render(); syncBar();
+  if (msg) toast(msg);
+}
+
+root.addEventListener('click', function (e) {
+  var t = e.target.closest ? e.target.closest('a, button, summary') : null;
+  if (!t) {
+    if (e.target.closest && e.target.closest('.seat.anon')) toast('Names are for members. Take a seat to see who\'s coming.');
+    return;
+  }
+  if (t.tagName === 'SUMMARY') return;
+  if (t.tagName === 'A') {
+    e.preventDefault();
+    toast('Opens ' + (t.getAttribute('data-go') || t.getAttribute('href')));
+    return;
+  }
+  if (t.hasAttribute('data-cta')) {
+    if (kit.getState() === 'guest' && S.viewer === 'member') joinNow(); else openJoin('a', t, false);
+    return;
+  }
+  if (t.hasAttribute('data-next')) {
+    S.intent = t.getAttribute('data-next'); S.name = $('#name-in').value.trim();
+    $('#code-to').textContent = $('#email-in').value.trim() || 'your email';
+    $('#confirm-btn').textContent = S.intent === 'interested' ? 'Confirm · just interested' : 'Confirm · I\'m in';
+    step('b');
+    return;
+  }
+  if (t.hasAttribute('data-goto')) { step(t.getAttribute('data-goto')); return; }
+  if (t.hasAttribute('data-join')) { if (S.intent === 'interested') becomeMember(true, 'Saved as interested. No seat is held, and the conversation is open.'); else joinNow(); return; }
+  if (t.hasAttribute('data-signin-open')) { openJoin('c', t, false); return; }
+  if (t.hasAttribute('data-signin')) { becomeMember(false, 'Signed in. You can see names now.'); jump('room'); return; }
+  if (t.hasAttribute('data-interested')) { becomeMember(true, 'Saved as interested. No seat is held.'); return; }
+  if (t.hasAttribute('data-notint')) { becomeMember(false, 'Removed. Come back anytime.'); return; }
+  if (t.hasAttribute('data-tointerested')) { if (S.me === 'none') S.me = 'yan'; becomeMember(true, 'Moved to interested. Your seat is free again.'); scroller.scrollTop = 0; return; }
+  if (t.hasAttribute('data-leave')) { if (S.me === 'none') S.me = 'yan'; becomeMember(false, 'Seat released. Come back anytime.'); scroller.scrollTop = 0; return; }
+  if (t.hasAttribute('data-plus')) { S.plus = !S.plus; closeAll(); render(); toast(S.plus ? 'A friend added. Ami sees +1 next to your name.' : 'Back to just you.'); return; }
+  if (t.hasAttribute('data-sound')) { S.sound = !S.sound; t.setAttribute('aria-pressed', S.sound ? 'true' : 'false'); $('#sound-l').textContent = S.sound ? 'On' : 'Off'; return; }
+  if (t.hasAttribute('data-ask')) {
+    if (kit.getState() === 'going' || S.int) { jump('talk'); var si = $('#say-in'); if (si) { try { si.focus({ preventScroll: true }); } catch (err) {} } }
+    else if (S.viewer === 'member') { toast('Answer first: “I\'m in” or “Just interested” opens the conversation.'); scroller.scrollTo({ top: 0, behavior: 'smooth' }); }
+    else openJoin('a', t, true);
+    return;
+  }
+  if (t.hasAttribute('data-letter')) { var d = $('#letter'); d.open = true; jump('host'); return; }
+  if (t.hasAttribute('data-upload')) { toast('Your moments are added · View album', true); return; }
+  if (t.hasAttribute('data-view')) {
+    var v = t.getAttribute('data-view');
+    closeAll();
+    if (v === 'going') { if (S.viewer === 'stranger') S.me = 'none'; setState('going'); render(); }
+    else if (v === 'member') { becomeMember(false); }
+    else { S.viewer = 'stranger'; S.me = 'none'; S.int = false; S.plus = false; setState('guest'); render(); }
+    syncBar(); scroller.scrollTop = 0;
+    return;
+  }
+  if (t.hasAttribute('data-size') && t.closest('.seg')) {
+    S.size = +t.getAttribute('data-size'); if (S.size !== 11) S.faces = false;
+    S.viewer = 'stranger'; S.me = 'none'; S.int = false; S.plus = false;
+    closeAll(); setState('guest'); render(); syncBar(); scroller.scrollTop = 0;
+    return;
+  }
+  if (t.hasAttribute('data-faces')) {
+    S.faces = !S.faces; if (S.faces) S.size = 11;
+    S.viewer = 'stranger'; S.me = 'none'; S.int = false; S.plus = false;
+    closeAll(); setState('guest'); render(); syncBar(); jump('room');
+    return;
+  }
+  if (t.hasAttribute('data-locale')) { setLocale(t.getAttribute('data-locale')); }
+  if (t.hasAttribute('data-close')) { closeAll(); }
+  if (t.hasAttribute('data-toast')) { toast(t.getAttribute('data-toast')); }
+  if (t.hasAttribute('data-open')) { open(t.getAttribute('data-open'), t); return; }
+  if (t.hasAttribute('data-peek')) { peek(t.getAttribute('data-peek'), t); return; }
+  if (t.hasAttribute('data-jump')) { jump(t.getAttribute('data-jump')); return; }
+  if (t.hasAttribute('data-photo')) { showPhoto(+t.getAttribute('data-photo')); open('photobox', t); return; }
+  if (t.hasAttribute('data-entrance')) { showEntrance(); open('photobox', t); return; }
+  if (t.hasAttribute('data-step')) { showPhoto(photoAt + (+t.getAttribute('data-step'))); return; }
+  if (t.hasAttribute('data-switch')) { var on = t.getAttribute('aria-checked') !== 'true'; t.setAttribute('aria-checked', on ? 'true' : 'false'); toast(on ? 'Shared with members while you\'re going' : 'Hidden again'); return; }
+});
+root.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(); });
+root.addEventListener('submit', function (e) {
+  e.preventDefault();
+  var i = $('#say-in');
+  if (i && i.value.trim()) { i.value = ''; toast('Posted.'); }
+});
+
+/* Your seat takes your initial as you type your name. */
+var nameIn = $('#name-in');
+nameIn.addEventListener('input', function () {
+  var v = nameIn.value.trim(), seat = $('#myseat');
+  seat.textContent = v ? v.charAt(0).toUpperCase() : '+';
+  seat.classList.toggle('filled', !!v);
+  $('#myname').textContent = v || 'Your seat';
+});
+
+render();
+syncBar();
+</script>

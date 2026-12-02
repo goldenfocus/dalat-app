@@ -86,7 +86,7 @@ The specimen's poster says "DM to reserve and get the address" while the page pr
 
 ### D-14 · Which direction — **open**
 
-Six directions were designed in the December 2026 ritual. The owner picks one (and any grafts). Record the choice here with the date, then run the Prototype Ritual.
+Six directions were designed in the December 2026 ritual (gallery and scores: `ritual-2026-12/README.md`). Recommendation: A (Poster First) with grafts from F, C, E and B. The owner picks one (and any grafts). Record the choice here with the date, then run the Prototype Ritual.
 
 ## C. How to add a decision
 
