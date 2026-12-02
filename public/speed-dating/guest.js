@@ -617,7 +617,8 @@ export function mountGuest(root, client) {
         const message = fields.get("text").trim();
         if (message) void run("sendMessage", { matchId: activeMatchId, text: message }, () => {
           composingText = "";
-          form.reset();
+          const composer = panel.querySelector('[data-guest-form="message"] input[name="text"]');
+          if (composer) composer.value = "";
         });
         break;
       }
