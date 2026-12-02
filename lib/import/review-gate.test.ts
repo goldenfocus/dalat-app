@@ -24,7 +24,10 @@ import {
   isUrlOrCtaTitle,
   implausibleSingleNightDuration,
   hasMultiDayEvidence,
+  hasStoredMultiDayEvidence,
+  hasDistinctDatesInRange,
   personalPhotoHeroWaiver,
+  implausibleDurationWaiver,
   readReviewOverrides,
   type ReviewEventSnapshot,
   whatsappPmTimeMismatch,
@@ -918,7 +921,26 @@ describe("personal_photo_hero waiver", () => {
     expect(
       reviewIngestSchema.safeParse({
         action: "override",
+        id: "6f186e32-069c-45aa-8ee0-59d62986e23b",
+        overrides: [
+          {
+            code: "implausible_duration",
+            reason: "Official five-day race schedule in the organiser graphic",
+          },
+        ],
+      }).success,
+    ).toBe(true);
+    expect(
+      reviewIngestSchema.safeParse({
+        action: "override",
         id: "7c7c92a7-68e6-4b92-9beb-9ff54f896b7f",
+      }).success,
+    ).toBe(false);
+    expect(
+      reviewIngestSchema.safeParse({
+        action: "override",
+        id: "7c7c92a7-68e6-4b92-9beb-9ff54f896b7f",
+        overrides: [{ code: "inferred_time", reason: "looks fine" }],
       }).success,
     ).toBe(false);
   });
@@ -979,5 +1001,124 @@ describe("implausible single-night duration", () => {
     });
     expect(hasMultiDayEvidence(ev.description ?? "")).toBe(true);
     expect(implausibleSingleNightDuration(ev)).toBe(false);
+  });
+
+  const prennStart = "2026-12-09T07:00:00.000Z"; // 09/12 14:00 ICT
+  const prennEnd = "2026-12-13T08:00:00.000Z"; // 13/12 15:00 ICT
+  const prennStages =
+    "Lịch trình sự kiện dự kiến / Expected Event Schedule\nexpo 09/12, 250km 10/12, 100mi and 100km 11/12, 75/55km 12/12, short races, awards and close 13/12";
+
+  it("does not flag a multi-day race with dated stages in the source text", () => {
+    const ev = event({
+      title: "Prenn Trail Summit 2026",
+      starts_at: prennStart,
+      ends_at: prennEnd,
+      description: prennStages,
+      location_name: "Tea Resort Prenn, Đà Lạt",
+      source_metadata: {
+        source_url: "https://prenntrailchallenge.vn/vi/information",
+      },
+    });
+    expect(hasDistinctDatesInRange(prennStages, prennStart, prennEnd)).toBe(true);
+    expect(hasStoredMultiDayEvidence(ev)).toBe(true);
+    expect(implausibleSingleNightDuration(ev)).toBe(false);
+    expect(
+      evaluateDraftQuality(ev, qualityOptions()).map((r) => r.code),
+    ).not.toContain("implausible_duration");
+  });
+
+  it("accepts compact and Vietnamese date-span wording", () => {
+    expect(hasMultiDayEvidence("Official programme 09–13/12 in Đà Lạt.")).toBe(true);
+    expect(hasMultiDayEvidence("Race week from 9 to 13 December 2026")).toBe(true);
+    expect(hasMultiDayEvidence("Lịch trình từ 09/12 đến 13/12 tại Tea Resort Prenn")).toBe(
+      true,
+    );
+    const ev = event({
+      title: "Prenn Trail Summit 2026",
+      starts_at: prennStart,
+      ends_at: prennEnd,
+      description: "Five-stage race at Tea Resort Prenn, Đà Lạt.",
+      source_metadata: { source_text_evidence: "09/12–13/12" },
+    });
+    expect(implausibleSingleNightDuration(ev)).toBe(false);
+  });
+
+  it("accepts OCR / extraction text stored on source_metadata", () => {
+    const ev = event({
+      title: "Prenn Trail Summit 2026",
+      starts_at: prennStart,
+      ends_at: prennEnd,
+      description: "A trail race at Tea Resort Prenn, Đà Lạt.",
+      source_metadata: {
+        source_url: "https://prenntrailchallenge.vn/vi/information",
+        hero_ocr: prennStages,
+      },
+    });
+    expect(hasStoredMultiDayEvidence(ev)).toBe(true);
+    expect(implausibleSingleNightDuration(ev)).toBe(false);
+  });
+
+  it("accepts an explicit multi-day / race extraction flag", () => {
+    const ev = event({
+      title: "Prenn Trail Summit 2026",
+      starts_at: prennStart,
+      ends_at: prennEnd,
+      description: "A trail event at Tea Resort Prenn, Đà Lạt.",
+      source_metadata: { event_kind: "race", multi_day: true },
+    });
+    expect(hasStoredMultiDayEvidence(ev)).toBe(true);
+    expect(implausibleSingleNightDuration(ev)).toBe(false);
+  });
+
+  it("still flags a long single night with no multi-day evidence", () => {
+    const ev = event({
+      title: "Prenn Trail Summit 2026",
+      starts_at: prennStart,
+      ends_at: prennEnd,
+      description: "A trail event at Tea Resort Prenn, Đà Lạt.",
+      source_metadata: {
+        source_url: "https://prenntrailchallenge.vn/vi/information",
+        source_text_evidence: "Tea Resort Prenn, Quốc lộ 20, Phường 3, Đà Lạt",
+      },
+    });
+    expect(hasStoredMultiDayEvidence(ev)).toBe(false);
+    expect(implausibleSingleNightDuration(ev)).toBe(true);
+    expect(
+      evaluateDraftQuality(ev, qualityOptions()).map((r) => r.code),
+    ).toContain("implausible_duration");
+  });
+
+  it("ignores a date that falls outside the start–end range", () => {
+    const ev = event({
+      title: "D.L.T. × Phonolith",
+      starts_at: "2026-12-05T13:00:00.000Z",
+      ends_at: "2026-12-06T06:00:00.000Z",
+      description: "Tickets on sale 01/12. Show: DECEMBER 5, 20:00 – 01:00 at Cù Rú, Đà Lạt.",
+    });
+    expect(implausibleSingleNightDuration(ev)).toBe(true);
+  });
+
+  it("honors a reviewer override for implausible_duration", () => {
+    const ev = event({
+      title: "Prenn Trail Summit 2026",
+      starts_at: prennStart,
+      ends_at: prennEnd,
+      description: "A trail event at Tea Resort Prenn, Đà Lạt.",
+      source_metadata: {
+        source_url: "https://prenntrailchallenge.vn/vi/information",
+        review_overrides: [
+          {
+            code: "implausible_duration",
+            reason:
+              "Organiser schedule graphic covers expo 09/12 through close 13/12",
+          },
+        ],
+      },
+    });
+    expect(implausibleSingleNightDuration(ev)).toBe(false);
+    expect(
+      evaluateDraftQuality(ev, qualityOptions()).map((r) => r.code),
+    ).not.toContain("implausible_duration");
+    expect(implausibleDurationWaiver(ev)?.via).toBe("review_override");
   });
 });
