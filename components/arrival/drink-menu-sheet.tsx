@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { formatVnd } from "@/lib/menu/format";
 import type { ArrivalContext } from "@/lib/arrival/types";
-import { isGaneyaLaunchOffer } from "@/lib/arrival/ganeya-offer";
+import { hasGaneyaFreeSet, isGaneyaLaunchOffer } from "@/lib/arrival/ganeya-offer";
 import { cartTotal, type ArrivalQuantities } from "./arrival-menu";
 import { GaneyaOfferNotice } from "./ganeya-offer-notice";
 
@@ -32,6 +32,7 @@ export function DrinkMenuSheet({ context, open, onLater, busy, failed, quantitie
   const locale = useLocale();
   const { isGodMode } = useViewer();
   const ganeya = isGaneyaLaunchOffer(context.event.slug);
+  const ganeyaFreeSet = hasGaneyaFreeSet(context);
   const free = canChooseFreeDrink(context);
   const drinks = context.menu.flatMap(section => section.items).filter(item => !item.is_sold_out && context.event.sponsorship?.eligibleItemIds.includes(item.id));
   const drink = free ? drinks.find(item => item.id === readSelection(selected || "").item_id) : undefined;
@@ -51,9 +52,10 @@ export function DrinkMenuSheet({ context, open, onLater, busy, failed, quantitie
     <SheetContent side="bottom" className="mx-auto flex max-h-[88dvh] max-w-xl flex-col gap-0 rounded-t-xl p-0">
       <SheetHeader className="shrink-0 border-b px-5 py-4 text-left">
         <SheetTitle className="pr-7 text-xl">{t(ganeya ? "ganeyaOptionalPreorder" : "chooseFromMenu")}</SheetTitle>
+        {ganeyaFreeSet && <GaneyaOfferNotice confirmed amount={formatVnd(0, locale)} />}
       </SheetHeader>
       <div className="min-h-0 overflow-y-auto px-5 py-4">
-        {ganeya && <div className="mb-5"><GaneyaOfferNotice /></div>}
+        {ganeya && !ganeyaFreeSet && <div className="mb-5"><GaneyaOfferNotice /></div>}
         {free && drinks.length > 0 && <section className="mb-6">
           <h3 className="text-base font-semibold">{ganeya ? t("ganeyaFreeSet") : <DrinkSponsorLink>{t("complimentary")}</DrinkSponsorLink>}</h3>
           <ul>{drinks.map(item => <DrinkMenuItem key={item.id} item={item} complimentary selected={selected} onSelect={selectDrink} quantities={quantities} onChange={onChange} disabled={busy} />)}</ul>
@@ -62,8 +64,8 @@ export function DrinkMenuSheet({ context, open, onLater, busy, failed, quantitie
           <h3 className="text-base font-semibold">{t("paid")}</h3>
           {paidSections.map(section => <section key={section.id} className="mt-5">
             {(!free || section.items.some(item => !context.event.sponsorship?.eligibleItemIds.includes(item.id))) && <h4 className="text-sm text-muted-foreground">{section.title}</h4>}
-            {section.note && <p className="mt-1 text-sm text-muted-foreground">{section.note}</p>}
-            {section.originalTitle && (section.title !== section.originalTitle || section.note !== section.originalNote) && <OriginalText text={[section.originalTitle, section.originalNote].filter(Boolean).join("\n")} />}
+            {!ganeya && section.note && <p className="mt-1 text-sm text-muted-foreground">{section.note}</p>}
+            {section.originalTitle && (section.title !== section.originalTitle || !ganeya && section.note !== section.originalNote) && <OriginalText text={[section.originalTitle, !ganeya && section.originalNote].filter(Boolean).join("\n")} />}
             <ul>{section.items.map(item => <DrinkMenuItem key={item.id} item={item} selected={null} onSelect={selectDrink} quantities={quantities} onChange={next => onChange(selected ? { ...next, [selected]: Math.min(next[selected] || 0, 19) } : next)} disabled={busy} />)}</ul>
           </section>)}
         </section>
@@ -72,7 +74,7 @@ export function DrinkMenuSheet({ context, open, onLater, busy, failed, quantitie
       </div>
       <div className={`shrink-0 space-y-2 border-t bg-background px-5 pt-3 ${isGodMode ? "pb-20" : "pb-[max(1rem,env(safe-area-inset-bottom))]"}`}>
         {failed && <p role="alert" className="text-sm text-destructive">{common("errorGeneric")}</p>}
-        {(drink || hasExtras) && <p className="flex justify-between text-sm"><span>{t("youPay")}</span><strong>{formatVnd(guestTotal, locale)}</strong></p>}
+        {(drink || hasExtras) && <p className="flex justify-between text-sm"><span>{t(ganeya ? "ganeyaPaidExtrasDue" : "youPay")}</span><strong>{formatVnd(guestTotal, locale)}</strong></p>}
         <Button className="min-h-12 w-full" loading={busy} disabled={busy || (!drink && !hasExtras) || Boolean(drink && !selectionReady)} onClick={onReserve}>{confirmLabel || t(!ganeya && drink && !hasExtras ? "reserveFreeDrink" : "reserve")}</Button>
         <Button variant="ghost" className="min-h-11 w-full" disabled={busy} onClick={onLater}>{t(ganeya ? "ganeyaSkipPreorder" : "chooseAtVenue")}</Button>
       </div>

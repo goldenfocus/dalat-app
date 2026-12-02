@@ -4398,6 +4398,11 @@
     "sponsorSettleAfterServed": "Pembayaran dapat dicatat setelah minuman disajikan.",
     "registration": {
       "ganeyaSkipPreorder": "Lewati prapesan berbayar",
+      "ganeyaYourFreeSet": "Set sushi dan bir gratis untukmu",
+      "ganeyaClaimAtVenue": "Ambil di Ganeya. Kamu bisa melewati pemesanan awal.",
+      "ganeyaPaidExtrasDue": "Biaya tambahan dibayar di Ganeya",
+      "viewItemPhoto": "Lihat foto {name}",
+      "zoomItemPhoto": "Perbesar foto",
       "ganeyaFreeSet": "Paket sushi dan bir gratis",
       "ganeyaFreeSetAtVenue": "20 tamu pertama yang mengonfirmasi kehadiran mendapat satu paket sushi dan satu bir gratis. Ambil di Ganeya tanpa perlu membeli atau memesan sebelumnya.",
       "ganeyaOptionalPreorder": "Prapesan berbayar opsional",

@@ -4398,6 +4398,11 @@
     "sponsorSettleAfterServed": "饮品上桌后即可记录结算。",
     "registration": {
       "ganeyaSkipPreorder": "跳过付费预订",
+      "ganeyaYourFreeSet": "你的免费寿司套餐和啤酒",
+      "ganeyaClaimAtVenue": "到 Ganeya 领取。你可以跳过预订。",
+      "ganeyaPaidExtrasDue": "加点菜品在 Ganeya 付款",
+      "viewItemPhoto": "查看{name}的照片",
+      "zoomItemPhoto": "放大照片",
       "ganeyaFreeSet": "免费寿司套餐和啤酒",
       "ganeyaFreeSetAtVenue": "前20位确认参加的来宾可免费领取一份寿司套餐和一杯啤酒。到 Ganeya 店内领取，无需消费或预订。",
       "ganeyaOptionalPreorder": "可选付费预订",

@@ -4398,6 +4398,11 @@
     "sponsorSettleAfterServed": "Le règlement peut être enregistré une fois la boisson servie.",
     "registration": {
       "ganeyaSkipPreorder": "Passer la précommande payante",
+      "ganeyaYourFreeSet": "Votre sushi et votre bière offerts",
+      "ganeyaClaimAtVenue": "Récupérez-les chez Ganeya. Vous pouvez passer la précommande.",
+      "ganeyaPaidExtrasDue": "Suppléments à payer chez Ganeya",
+      "viewItemPhoto": "Voir la photo de {name}",
+      "zoomItemPhoto": "Agrandir la photo",
       "ganeyaFreeSet": "Assortiment de sushis et bière offerts",
       "ganeyaFreeSetAtVenue": "Les 20 premières personnes à confirmer leur présence reçoivent un assortiment de sushis et une bière. À récupérer chez Ganeya, sans achat ni précommande.",
       "ganeyaOptionalPreorder": "Précommande payante facultative",

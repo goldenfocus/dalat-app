@@ -16,7 +16,8 @@ import { ArrivalOrderView } from "./arrival-receipt";
 import { DrinkMenuSheet, canChooseFreeDrink, reservationQuantities } from "./drink-menu-sheet";
 import { EventPractice } from "@/components/practice/event-practice";
 import { ExistingDrinkOffer } from "./existing-drink-offer";
-import { isGaneyaLaunchOffer } from "@/lib/arrival/ganeya-offer";
+import { formatVnd } from "@/lib/menu/format";
+import { hasGaneyaFreeSet, isGaneyaLaunchOffer } from "@/lib/arrival/ganeya-offer";
 import { GaneyaOfferNotice } from "./ganeya-offer-notice";
 
 type PreparationContext = ArrivalContext & { rsvpStatus?: string | null };
@@ -80,6 +81,10 @@ export function EventPreparation({ slug }: { slug: string }) {
     finally { lock.current = false; setBusy(false); }
   };
 
+  const ganeyaFreeSet = context ? hasGaneyaFreeSet(context) : false;
+  const ganeyaOffer = ganeya ? <GaneyaOfferNotice confirmed={ganeyaFreeSet}
+    amount={ganeyaFreeSet ? formatVnd(0, locale) : undefined} /> : null;
+
   return <main className="mx-auto max-w-xl px-4 pb-32 pt-5">
     {step !== "done" && <Link href={`/events/${slug}`} className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" aria-hidden />{common("backToEvent")}</Link>}
     <h1 className="flex items-center gap-3 text-3xl font-semibold tracking-tight">{step === "done" && <Check className="h-7 w-7 shrink-0 text-primary" aria-hidden />}{t(step === "done" ? "ready" : "prepare")}</h1>
@@ -90,9 +95,9 @@ export function EventPreparation({ slug }: { slug: string }) {
         {profile?.avatar_url && <Image src={profile.avatar_url} alt="" width={48} height={48} className="h-12 w-12 rounded-lg object-cover" />}
         <p className="font-semibold">{context.profile?.name || profile?.display_name || profile?.username}</p>
       </div>}
-      {step === "languages" && <section className="space-y-6">{ganeya && <GaneyaOfferNotice />}<p className="text-muted-foreground">{t("intro")}</p><LanguageSetup value={preferences} onChange={setPreferences} disabled={busy} /><Button className="min-h-12 w-full" disabled={busy || !languagePreferencesSchema.safeParse(preferences).success} onClick={() => void saveLanguages()}>{common(busy ? "submitting" : "continue")}</Button></section>}
+      {step === "languages" && <section className="space-y-6">{ganeyaOffer}<p className="text-muted-foreground">{t("intro")}</p><LanguageSetup value={preferences} onChange={setPreferences} disabled={busy} /><Button className="min-h-12 w-full" disabled={busy || !languagePreferencesSchema.safeParse(preferences).success} onClick={() => void saveLanguages()}>{common(busy ? "submitting" : "continue")}</Button></section>}
       {step === "menu" && <DrinkMenuSheet context={context} open onLater={() => setStep("done")} busy={busy} failed={failed} quantities={quantities} onChange={setQuantities} selected={selected} onSelect={setSelected} note={note} onNoteChange={setNote} onReserve={() => void reserve()} />}
-      {step === "done" && <section className="space-y-4 pt-6">{ganeya && <GaneyaOfferNotice />}{order && <><ArrivalOrderView order={order} compact /><ExistingDrinkOffer eligible={context.sponsorEligibility?.eligible} event={context.event} order={order} onClaimed={setOrder} /></>}{!order && <Button className="min-h-12 w-full" onClick={() => setStep("menu")}>{t(ganeya ? "ganeyaOptionalPreorder" : canChooseFreeDrink(context) ? "chooseFreeDrink" : "chooseFromMenu")}</Button>}<Button asChild className="min-h-12 w-full"><Link href={`/events/${slug}`}>{common("backToEvent")}</Link></Button><Button variant="ghost" className="min-h-11" onClick={() => setStep("languages")}>{t("editLanguages")}</Button></section>}
+      {step === "done" && <section className="space-y-4 pt-6">{ganeyaOffer}{order && <><ArrivalOrderView order={order} compact /><ExistingDrinkOffer eligible={context.sponsorEligibility?.eligible} event={context.event} order={order} onClaimed={setOrder} /></>}{!order && <Button className="min-h-12 w-full" onClick={() => setStep("menu")}>{t(ganeya ? "ganeyaOptionalPreorder" : canChooseFreeDrink(context) ? "chooseFreeDrink" : "chooseFromMenu")}</Button>}<Button asChild className="min-h-12 w-full"><Link href={`/events/${slug}`}>{common("backToEvent")}</Link></Button><Button variant="ghost" className="min-h-11" onClick={() => setStep("languages")}>{t("editLanguages")}</Button></section>}
     </>}
     {failed && <p className="mt-4 text-destructive" role="alert">{common("errorGeneric")}</p>}
   </main>;

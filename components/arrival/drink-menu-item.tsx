@@ -1,8 +1,10 @@
 "use client";
 
-import { Check, ChevronDown, Coffee, CupSoda, UtensilsCrossed } from "lucide-react";
+import { useState } from "react";
+import { Check, ChevronDown, Coffee, CupSoda, UtensilsCrossed, ZoomIn, ZoomOut } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { OriginalText } from "@/components/ui/original-text";
 import { ItemOptions } from "@/components/menu/item-options";
 import { ItemOrderControl } from "@/components/menu/item-order-control";
@@ -17,6 +19,8 @@ export function DrinkMenuItem({ item, complimentary = false, selected, onSelect,
 }) {
   const t = useTranslations("arrival.registration");
   const locale = useLocale();
+  const common = useTranslations("common");
+  const [zoomed, setZoomed] = useState(false);
   const active = complimentary && readSelection(selected || "").item_id === item.id;
   const itemName = item.originalName || item.name;
   const count = Object.entries(quantities).filter(([key]) => readSelection(key).item_id === item.id).reduce((sum, [, qty]) => sum + qty, 0);
@@ -24,9 +28,33 @@ export function DrinkMenuItem({ item, complimentary = false, selected, onSelect,
   const defaults = Object.fromEntries((item.option_groups || []).filter(group => group.default).map(group => [group.id, group.default!]));
   const header = <div className="flex items-center gap-4">
       <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground">
-        {item.image_url ?
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.image_url} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Icon aria-hidden className="h-8 w-8" strokeWidth={1.4} />}
+        {item.image_url ? <Dialog onOpenChange={open => { if (!open) setZoomed(false); }}>
+          <DialogTrigger asChild>
+            <button type="button" aria-label={t("viewItemPhoto", { name: item.name })}
+              className="relative h-full w-full cursor-zoom-in focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              onClick={event => event.stopPropagation()}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={item.image_url} alt="" loading="lazy" className="h-full w-full object-contain" />
+              <span className="absolute bottom-1 right-1 rounded-full bg-black/65 p-1 text-white">
+                <ZoomIn aria-hidden className="h-3 w-3" />
+              </span>
+            </button>
+          </DialogTrigger>
+          <DialogContent closeLabel={common("close")} className="max-w-2xl overflow-hidden rounded-xl p-0">
+            <div className="flex min-h-12 items-center justify-between gap-2 pl-4 pr-12">
+              <DialogTitle className="text-base">{item.name}</DialogTitle>
+              <Button type="button" size="icon" variant="ghost" aria-label={t("zoomItemPhoto")}
+                aria-pressed={zoomed} onClick={() => setZoomed(value => !value)}>
+                {zoomed ? <ZoomOut aria-hidden /> : <ZoomIn aria-hidden />}
+              </Button>
+            </div>
+            <div className="max-h-[75dvh] overflow-auto bg-muted">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={item.image_url} alt={item.name}
+                className={zoomed ? "w-[180%] max-w-none" : "mx-auto max-h-[75dvh] w-full object-contain"} />
+            </div>
+          </DialogContent>
+        </Dialog> : <Icon aria-hidden className="h-8 w-8" strokeWidth={1.4} />}
       </div>
       <div className="min-w-0 flex-1"><h4 className="font-semibold leading-snug">{item.name}</h4><p className={`mt-1 text-sm font-medium tabular-nums ${complimentary ? "text-primary" : "text-muted-foreground"}`}>{complimentary ? t("free") : formatVnd(item.price_vnd, locale)}</p></div>
     </div>;

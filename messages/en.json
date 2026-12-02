@@ -4398,6 +4398,11 @@
     "sponsorSettleAfterServed": "Settlement can be recorded after the drink is served.",
     "registration": {
       "ganeyaSkipPreorder": "Skip paid preorder",
+      "ganeyaYourFreeSet": "Your free sushi set + beer",
+      "ganeyaClaimAtVenue": "Claim it at Ganeya. You can skip the preorder.",
+      "ganeyaPaidExtrasDue": "Paid extras due at Ganeya",
+      "viewItemPhoto": "View photo of {name}",
+      "zoomItemPhoto": "Zoom photo",
       "ganeyaFreeSet": "Free sushi set + beer",
       "ganeyaFreeSetAtVenue": "The first 20 guests who RSVP as Going get one free sushi set and one beer. Claim it at Ganeya; no purchase or preorder is needed.",
       "ganeyaOptionalPreorder": "Optional paid preorder",
