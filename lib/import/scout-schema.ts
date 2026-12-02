@@ -17,8 +17,8 @@ const httpUrl = z
 
 const visualProvenance = z.enum(["owner_authorized_source", "ai_generated"]);
 
-/** Hero plus a 2–4 item promo gallery. Do not invent or duplicate images. */
-export const MIN_DISTINCT_SCOUT_IMAGES = 3;
+/** One source or og image is enough for a scout draft. Review still judges the hero. Do not invent or duplicate images. */
+export const MIN_DISTINCT_SCOUT_IMAGES = 1;
 
 export function distinctScoutImageUrls(input: {
   source_image_urls?: string[] | undefined;
@@ -109,7 +109,7 @@ export const scoutIngestSchema = z
         code: "custom",
         path: ["source_image_urls"],
         message:
-          "Provide at least 3 distinct source/promo image URLs (hero + 2–4 promo), or visual_gap_reason. Do not invent or duplicate images.",
+          "Provide at least one source or og image URL, or visual_gap_reason. Do not invent or duplicate images.",
       });
     }
   });
