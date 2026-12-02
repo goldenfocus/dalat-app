@@ -2900,9 +2900,9 @@
       "floor2": "Tres salones VIP privados",
       "floor3": "Comedor grande para grupos",
       "entrance": "Ver el vídeo de la entrada",
-      "exchange": "Intercambio de idiomas los miércoles",
-      "schedule": "Previsto · {start}–{end}",
-      "exchangeNote": "Se prevé un menú especial por encargo y comida de cortesía para quienes se inscriban antes de las {cutoff}. La fecha de inicio está por anunciar."
+      "exchange": "Intercambio de idiomas todos los jueves",
+      "schedule": "{start}–{end}",
+      "exchangeNote": "En el estreno del 3 de diciembre, las primeras 20 personas que confirmen su asistencia recibirán un surtido de sushi y una cerveza gratis, cortesía de ĐàLạt.app. Los demás pedidos anticipados son de pago."
     },
     "title": "Lugares",
     "subtitle": "Lugares para explorar en Đà Lạt",

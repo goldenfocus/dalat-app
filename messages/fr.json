@@ -2849,9 +2849,9 @@
       "floor2": "Trois salons VIP privés",
       "floor3": "Grande salle pour les groupes",
       "entrance": "Voir la vidéo de l’entrée",
-      "exchange": "Échange linguistique du mercredi",
-      "schedule": "Prévu · {start}–{end}",
-      "exchangeNote": "Un menu à précommander et de la nourriture offerte aux personnes inscrites avant {cutoff} sont prévus. La date de lancement sera annoncée."
+      "exchange": "Échange linguistique tous les jeudis",
+      "schedule": "{start}–{end}",
+      "exchangeNote": "Pour le lancement du 3 décembre, ĐàLạt.app offre un assortiment de sushis et une bière à chacune des 20 premières personnes qui confirment leur présence. Les autres précommandes sont payantes."
     },
     "title": "Lieux",
     "subtitle": "Lieux à explorer à Đà Lạt",

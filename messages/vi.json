@@ -2835,9 +2835,9 @@
       "floor2": "Ba phòng VIP riêng",
       "floor3": "Phòng ăn lớn dành cho nhóm",
       "entrance": "Xem video lối vào",
-      "exchange": "Giao lưu ngôn ngữ thứ Tư",
-      "schedule": "Dự kiến · {start}–{end}",
-      "exchangeNote": "Dự kiến có thực đơn đặt trước riêng và món tặng cho khách đăng ký trước {cutoff}. Ngày bắt đầu sẽ được thông báo sau."
+      "exchange": "Giao lưu ngôn ngữ vào thứ Năm hằng tuần",
+      "schedule": "{start}–{end}",
+      "exchangeNote": "Trong buổi khai mạc ngày 3/12, 20 khách đầu tiên xác nhận tham gia sẽ được ĐàLạt.app tặng mỗi người một phần sushi và một ly bia. Các món đặt trước khác có tính phí."
     },
     "title": "Địa điểm",
     "subtitle": "Khám phá các địa điểm tại Đà Lạt",

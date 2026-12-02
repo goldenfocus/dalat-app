@@ -2835,9 +2835,9 @@
       "floor2": "三间独立 VIP 包间",
       "floor3": "适合团体的大型用餐区",
       "entrance": "观看入口短片",
-      "exchange": "周三语言交流",
-      "schedule": "筹备中 · {start}–{end}",
-      "exchangeNote": "计划推出预订特供菜单，并为 {cutoff} 前报名的客人提供免费餐点。首场日期将另行公布。"
+      "exchange": "每周四语言交流",
+      "schedule": "{start}–{end}",
+      "exchangeNote": "12 月 3 日首场活动中，最先确认参加的 20 位来宾每人可免费获赠一份寿司套餐和一杯啤酒，由 ĐàLạt.app 提供。其他预订餐点需另付费。"
     },
     "title": "场馆",
     "subtitle": "探索大叻的各个场所",
