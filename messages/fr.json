@@ -4397,6 +4397,7 @@
     "sponsorStaffNone": "Aucune boisson offerte par EZViet",
     "sponsorSettleAfterServed": "Le règlement peut être enregistré une fois la boisson servie.",
     "registration": {
+      "ganeyaSkipPreorder": "Passer la précommande payante",
       "ganeyaFreeSet": "Assortiment de sushis et bière offerts",
       "ganeyaFreeSetAtVenue": "Les 20 premières personnes à confirmer leur présence reçoivent un assortiment de sushis et une bière. À récupérer chez Ganeya, sans achat ni précommande.",
       "ganeyaOptionalPreorder": "Précommande payante facultative",

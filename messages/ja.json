@@ -4397,6 +4397,7 @@
     "sponsorStaffNone": "EZViet負担のドリンクなし",
     "sponsorSettleAfterServed": "入金はドリンクの提供後に記録できます。",
     "registration": {
+      "ganeyaSkipPreorder": "有料の事前注文をスキップ",
       "ganeyaFreeSet": "寿司セットとビールが無料",
       "ganeyaFreeSetAtVenue": "参加を表明した先着20名に、寿司セット1つとビール1杯を無料で提供します。Ganeyaの店頭でお受け取りください。購入や事前注文は不要です。",
       "ganeyaOptionalPreorder": "有料の事前注文（任意）",

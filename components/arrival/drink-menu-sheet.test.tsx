@@ -64,6 +64,7 @@ it("keeps Ganeya's in-venue free offer separate when no in-app sponsorship is co
   render(<DrinkMenuSheet context={noCampaign} open onLater={vi.fn()} busy={false} failed={false} quantities={{}} onChange={vi.fn()} selected={null} onSelect={vi.fn()} note="" onNoteChange={vi.fn()} onReserve={onReserve} />);
   expect(screen.getByText("ganeyaFreeSetAtVenue")).toBeVisible();
   expect(screen.getByRole("heading", { name: "ganeyaOptionalPreorder" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "ganeyaSkipPreorder" })).toBeVisible();
   expect(screen.getAllByRole("button", { name: "add" })).toHaveLength(2);
   expect(screen.getByRole("button", { name: "reserve" })).toBeDisabled();
   expect(onReserve).not.toHaveBeenCalled();

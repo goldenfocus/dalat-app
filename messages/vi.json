@@ -4397,6 +4397,7 @@
     "sponsorStaffNone": "Không có đồ uống được tài trợ",
     "sponsorSettleAfterServed": "Có thể ghi nhận thanh toán sau khi đồ uống được phục vụ.",
     "registration": {
+      "ganeyaSkipPreorder": "Bỏ qua đặt món trả phí",
       "ganeyaFreeSet": "Tặng một phần sushi và một ly bia",
       "ganeyaFreeSetAtVenue": "20 khách đầu tiên xác nhận tham gia sẽ được tặng mỗi người một phần sushi và một ly bia. Nhận tại Ganeya, không cần mua hay đặt món trước.",
       "ganeyaOptionalPreorder": "Đặt món trả phí (không bắt buộc)",

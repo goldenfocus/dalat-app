@@ -74,7 +74,7 @@ export function DrinkMenuSheet({ context, open, onLater, busy, failed, quantitie
         {failed && <p role="alert" className="text-sm text-destructive">{common("errorGeneric")}</p>}
         {(drink || hasExtras) && <p className="flex justify-between text-sm"><span>{t("youPay")}</span><strong>{formatVnd(guestTotal, locale)}</strong></p>}
         <Button className="min-h-12 w-full" loading={busy} disabled={busy || (!drink && !hasExtras) || Boolean(drink && !selectionReady)} onClick={onReserve}>{confirmLabel || t(!ganeya && drink && !hasExtras ? "reserveFreeDrink" : "reserve")}</Button>
-        <Button variant="ghost" className="min-h-11 w-full" disabled={busy} onClick={onLater}>{t("chooseAtVenue")}</Button>
+        <Button variant="ghost" className="min-h-11 w-full" disabled={busy} onClick={onLater}>{t(ganeya ? "ganeyaSkipPreorder" : "chooseAtVenue")}</Button>
       </div>
     </SheetContent>
   </Sheet>;

@@ -4397,6 +4397,7 @@
     "sponsorStaffNone": "Sin bebida patrocinada",
     "sponsorSettleAfterServed": "El pago puede registrarse después de servir la bebida.",
     "registration": {
+      "ganeyaSkipPreorder": "Omitir el pedido de pago",
       "ganeyaFreeSet": "Menú de sushi y cerveza gratis",
       "ganeyaFreeSetAtVenue": "Los primeros 20 invitados que confirmen su asistencia reciben un menú de sushi y una cerveza gratis. Recógelos en Ganeya; no hace falta comprar ni reservar un pedido.",
       "ganeyaOptionalPreorder": "Pedido anticipado de pago opcional",

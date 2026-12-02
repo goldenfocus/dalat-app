@@ -4397,6 +4397,7 @@
     "sponsorStaffNone": "Kein gesponsertes Getränk",
     "sponsorSettleAfterServed": "Die Zahlung kann erfasst werden, sobald das Getränk serviert wurde.",
     "registration": {
+      "ganeyaSkipPreorder": "Bezahlte Vorbestellung überspringen",
       "ganeyaFreeSet": "Kostenloses Sushi-Set und Bier",
       "ganeyaFreeSetAtVenue": "Die ersten 20 Gäste, die ihre Teilnahme zusagen, erhalten je ein kostenloses Sushi-Set und ein Bier. Vor Ort bei Ganeya abholen; kein Kauf und keine Vorbestellung nötig.",
       "ganeyaOptionalPreorder": "Optionale kostenpflichtige Vorbestellung",

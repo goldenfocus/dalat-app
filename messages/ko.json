@@ -4397,6 +4397,7 @@
     "sponsorStaffNone": "후원 음료 없음",
     "sponsorSettleAfterServed": "음료를 제공한 후 정산 내역을 기록할 수 있습니다.",
     "registration": {
+      "ganeyaSkipPreorder": "유료 사전 주문 건너뛰기",
       "ganeyaFreeSet": "무료 스시 세트와 맥주",
       "ganeyaFreeSetAtVenue": "참석을 확정한 선착순 20명에게 스시 세트 1개와 맥주 1잔을 무료로 드립니다. Ganeya 현장에서 받으세요. 구매나 사전 주문은 필요 없습니다.",
       "ganeyaOptionalPreorder": "선택 유료 사전 주문",
