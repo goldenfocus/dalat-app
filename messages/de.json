@@ -4157,7 +4157,11 @@
     "closed": "Geschlossen",
     "save": "Speichern",
     "saving": "Wird gespeichert…",
-    "saved": "Gespeichert"
+    "saved": "Gespeichert",
+    "address": "Adresse",
+    "setPin": "Kartenmarkierung setzen",
+    "pinSet": "Kartenmarkierung gesetzt",
+    "pinRequired": "Neue Adresse – setzen Sie die Markierung, damit die Route bis vor Ihre Tür führt."
   },
   "venueMenu": {
     "menuTitle": "Speisekarte",

@@ -4157,7 +4157,11 @@
     "closed": "Cerrado",
     "save": "Guardar",
     "saving": "Guardando…",
-    "saved": "Guardado"
+    "saved": "Guardado",
+    "address": "Dirección",
+    "setPin": "Colocar marcador en el mapa",
+    "pinSet": "Marcador colocado",
+    "pinRequired": "Nueva dirección: coloca el marcador para que la ruta llegue hasta tu puerta."
   },
   "venueMenu": {
     "menuTitle": "Menú",

@@ -4157,7 +4157,11 @@
     "closed": "定休日",
     "save": "保存",
     "saving": "保存中…",
-    "saved": "保存しました"
+    "saved": "保存しました",
+    "address": "住所",
+    "setPin": "地図にピンを立てる",
+    "pinSet": "ピンを設定しました",
+    "pinRequired": "新しい住所ですね — 道案内が入口まで届くよう、ピンを立ててください。"
   },
   "venueMenu": {
     "menuTitle": "メニュー",
