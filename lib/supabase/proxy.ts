@@ -189,34 +189,31 @@ export async function updateSession(request: NextRequest) {
   const isSocialCrawler = socialCrawlerPattern.test(request.headers.get('user-agent') || '');
   const isIndexingCrawler = indexingCrawlerPattern.test(request.headers.get('user-agent') || '');
 
-  // Search/answer crawlers get a true 404 for missing event leaves instead of
-  // Next's streamed soft-404 status. Collection routes never enter this path.
-  if (isIndexingCrawler) {
-    const eventMatch = pathname.match(eventDetailPathRegex);
-    const eventSlug = eventMatch?.[2];
-    if (
-      eventSlug &&
-      !eventCollectionSegments.has(eventSlug)
-    ) {
-      const canonicalSlug = await resolvePublishedEventSlug(eventSlug);
-      if (canonicalSlug === null) {
-        return new NextResponse(null, {
-          status: 404,
-          headers: {
-            'Content-Language': eventMatch?.[1] || routing.defaultLocale,
-            'X-Robots-Tag': 'noindex, nofollow',
-          },
-        });
-      }
-      if (canonicalSlug !== eventSlug) {
-        const locale = eventMatch?.[1];
-        const prefix = locale && locale !== routing.defaultLocale
-          ? `/${locale}`
-          : '';
-        const canonicalUrl = request.nextUrl.clone();
-        canonicalUrl.pathname = `${prefix}/events/${canonicalSlug}`;
-        return NextResponse.redirect(canonicalUrl, { status: 308 });
-      }
+  // Leaf event URLs: 308 a previous_slugs alias for every agent (logged-out
+  // browsers included). Next's streamed permanentRedirect can flush a 200
+  // shell first and only meta-refresh to the canonical, which looks like a
+  // dateless page. Indexing crawlers still get a true 404 for a miss.
+  const eventMatch = pathname.match(eventDetailPathRegex);
+  const eventSlug = eventMatch?.[2];
+  if (eventSlug && !eventCollectionSegments.has(eventSlug)) {
+    const canonicalSlug = await resolvePublishedEventSlug(eventSlug);
+    if (canonicalSlug && canonicalSlug !== eventSlug) {
+      const locale = eventMatch?.[1];
+      const prefix = locale && locale !== routing.defaultLocale
+        ? `/${locale}`
+        : '';
+      const canonicalUrl = request.nextUrl.clone();
+      canonicalUrl.pathname = `${prefix}/events/${canonicalSlug}`;
+      return NextResponse.redirect(canonicalUrl, { status: 308 });
+    }
+    if (isIndexingCrawler && canonicalSlug === null) {
+      return new NextResponse(null, {
+        status: 404,
+        headers: {
+          'Content-Language': eventMatch?.[1] || routing.defaultLocale,
+          'X-Robots-Tag': 'noindex, nofollow',
+        },
+      });
     }
   }
 
