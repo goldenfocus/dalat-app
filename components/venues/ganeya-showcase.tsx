@@ -135,7 +135,7 @@ export async function GaneyaDetails({
       <section className={sectionClass}>
         <h2 className={headingClass}><CalendarDays className="h-4 w-4" aria-hidden="true" />{t("exchange")}</h2>
         <p className="mt-2 text-sm font-medium">{t("schedule", { start: time(18), end: time(21) })}</p>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t("exchangeNote", { cutoff: time(16) })}</p>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t("exchangeNote")}</p>
       </section>
     </div>
   );

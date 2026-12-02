@@ -2900,9 +2900,9 @@
       "floor2": "Tiga ruang VIP pribadi",
       "floor3": "Ruang makan besar untuk rombongan",
       "entrance": "Tonton video pintu masuk",
-      "exchange": "Pertukaran bahasa hari Rabu",
-      "schedule": "Direncanakan · {start}–{end}",
-      "exchangeNote": "Menu khusus prapesan dan makanan gratis direncanakan untuk tamu yang mendaftar sebelum {cutoff}. Tanggal mulai akan diumumkan."
+      "exchange": "Pertukaran bahasa setiap Kamis",
+      "schedule": "{start}–{end}",
+      "exchangeNote": "Pada acara perdana 3 Desember, 20 tamu pertama yang mengonfirmasi kehadiran masing-masing mendapat satu set sushi dan satu bir gratis dari ĐàLạt.app. Prapesan lainnya berbayar."
     },
     "title": "Tempat",
     "subtitle": "Tempat untuk dijelajahi di Đà Lạt",
@@ -4397,6 +4397,11 @@
     "sponsorStaffNone": "Tanpa minuman yang ditanggung EZViet",
     "sponsorSettleAfterServed": "Pembayaran dapat dicatat setelah minuman disajikan.",
     "registration": {
+      "ganeyaSkipPreorder": "Lewati prapesan berbayar",
+      "ganeyaFreeSet": "Paket sushi dan bir gratis",
+      "ganeyaFreeSetAtVenue": "20 tamu pertama yang mengonfirmasi kehadiran mendapat satu paket sushi dan satu bir gratis. Ambil di Ganeya tanpa perlu membeli atau memesan sebelumnya.",
+      "ganeyaOptionalPreorder": "Prapesan berbayar opsional",
+      "ganeyaViewOrder": "Lihat pesanan Anda",
       "prepare": "Bersiap untuk acara pertukaran bahasa",
       "intro": "Beri tahu kami bahasa yang bisa Anda gunakan dan bahasa yang ingin Anda praktikkan. Jawaban Anda akan kami simpan.",
       "complimentary": "Gratis dari EZViet",

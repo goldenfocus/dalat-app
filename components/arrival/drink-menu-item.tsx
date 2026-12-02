@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Coffee, CupSoda, Plus, UtensilsCrossed } from "lucide-react";
+import { Check, ChevronDown, Coffee, CupSoda, UtensilsCrossed } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { OriginalText } from "@/components/ui/original-text";
@@ -29,14 +29,24 @@ export function DrinkMenuItem({ item, complimentary = false, selected, onSelect,
           <img src={item.image_url} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Icon aria-hidden className="h-8 w-8" strokeWidth={1.4} />}
       </div>
       <div className="min-w-0 flex-1"><h4 className="font-semibold leading-snug">{item.name}</h4><p className={`mt-1 text-sm font-medium tabular-nums ${complimentary ? "text-primary" : "text-muted-foreground"}`}>{complimentary ? t("free") : formatVnd(item.price_vnd, locale)}</p></div>
-      {!complimentary && <span className="flex items-center gap-2">{count > 0 && <span className="text-sm font-semibold tabular-nums">{count}</span>}<Plus aria-hidden className="h-5 w-5 shrink-0" /></span>}
     </div>;
   const description = <>
     {item.description && <p className="py-2 text-sm text-muted-foreground">{item.description}</p>}
     {item.originalName && (item.originalName !== item.name || item.originalDescription !== item.description) && <OriginalText text={[item.originalName, item.originalDescription].filter(Boolean).join("\n")} />}
   </>;
-  if (!complimentary) return <li className="border-b border-border py-4 last:border-0"><details>
-    <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">{header}</summary>
+  if (!complimentary && !item.option_groups?.length) return <li className="border-b border-border py-4 last:border-0">
+    <div className="flex items-center gap-3">
+      <div className="min-w-0 flex-1">{header}</div>
+      <ItemOrderControl item={item} quantities={quantities} onChange={onChange} disabled={disabled} inlineQuantity />
+    </div>
+    {description}
+  </li>;
+  if (!complimentary) return <li className="border-b border-border py-4 last:border-0"><details className="group">
+    <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+      <div className="min-w-0 flex-1">{header}</div>
+      {count > 0 && <span className="text-sm font-semibold tabular-nums">{count}</span>}
+      <ChevronDown aria-hidden className="h-5 w-5 shrink-0 group-open:rotate-180" />
+    </summary>
     <div className="mt-3">{description}<ItemOrderControl item={item} quantities={quantities} onChange={onChange} disabled={disabled} /></div>
   </details></li>;
   return <li className={`border-b border-border py-4 last:border-0 ${active ? "bg-primary/5" : ""}`}>

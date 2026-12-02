@@ -2835,9 +2835,9 @@
       "floor2": "Drei private VIP-Räume",
       "floor3": "Großer Saal für Gruppen",
       "entrance": "Video vom Eingang ansehen",
-      "exchange": "Sprachaustausch am Mittwoch",
-      "schedule": "Geplant · {start}–{end}",
-      "exchangeNote": "Ein Menü zur Vorbestellung und kostenlose Speisen für Gäste mit Anmeldung vor {cutoff} sind geplant. Der Starttermin folgt."
+      "exchange": "Sprachaustausch jeden Donnerstag",
+      "schedule": "{start}–{end}",
+      "exchangeNote": "Zum Auftakt am 3. Dezember erhalten die ersten 20 Gäste, die ihre Teilnahme zusagen, von ĐàLạt.app jeweils ein Sushi-Set und ein Bier gratis. Weitere Vorbestellungen sind kostenpflichtig."
     },
     "title": "Veranstaltungsorte",
     "subtitle": "Orte zum Entdecken in Đà Lạt",
@@ -4397,6 +4397,11 @@
     "sponsorStaffNone": "Kein gesponsertes Getränk",
     "sponsorSettleAfterServed": "Die Zahlung kann erfasst werden, sobald das Getränk serviert wurde.",
     "registration": {
+      "ganeyaSkipPreorder": "Bezahlte Vorbestellung überspringen",
+      "ganeyaFreeSet": "Kostenloses Sushi-Set und Bier",
+      "ganeyaFreeSetAtVenue": "Die ersten 20 Gäste, die ihre Teilnahme zusagen, erhalten je ein kostenloses Sushi-Set und ein Bier. Vor Ort bei Ganeya abholen; kein Kauf und keine Vorbestellung nötig.",
+      "ganeyaOptionalPreorder": "Optionale kostenpflichtige Vorbestellung",
+      "ganeyaViewOrder": "Bestellung ansehen",
       "prepare": "Mach dich bereit für den Sprachaustausch",
       "intro": "Sag uns, welche Sprachen du sprichst und üben möchtest. Wir merken uns deine Angaben.",
       "complimentary": "Von EZViet spendiert",

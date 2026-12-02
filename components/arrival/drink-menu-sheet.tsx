@@ -10,7 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { formatVnd } from "@/lib/menu/format";
 import type { ArrivalContext } from "@/lib/arrival/types";
+import { isGaneyaLaunchOffer } from "@/lib/arrival/ganeya-offer";
 import { cartTotal, type ArrivalQuantities } from "./arrival-menu";
+import { GaneyaOfferNotice } from "./ganeya-offer-notice";
 
 export function reservationQuantities(extra: ArrivalQuantities, freeDrink: string | null) {
   return freeDrink ? { ...extra, [freeDrink]: (extra[freeDrink] || 0) + 1 } : extra;
@@ -29,6 +31,7 @@ export function DrinkMenuSheet({ context, open, onLater, busy, failed, quantitie
   const common = useTranslations("arrival");
   const locale = useLocale();
   const { isGodMode } = useViewer();
+  const ganeya = isGaneyaLaunchOffer(context.event.slug);
   const free = canChooseFreeDrink(context);
   const drinks = context.menu.flatMap(section => section.items).filter(item => !item.is_sold_out && context.event.sponsorship?.eligibleItemIds.includes(item.id));
   const drink = free ? drinks.find(item => item.id === readSelection(selected || "").item_id) : undefined;
@@ -39,16 +42,20 @@ export function DrinkMenuSheet({ context, open, onLater, busy, failed, quantitie
     onSelect(key);
     if (key && (quantities[key] || 0) > 19) onChange({ ...quantities, [key]: 19 });
   };
-  const paidSections = context.menu.map(section => ({ ...section, items: section.items.filter(item => !free || !drinks.some(drink => drink.id === item.id) || item.id === drink?.id || Object.entries(quantities).some(([key, qty]) => qty > 0 && readSelection(key).item_id === item.id)) })).filter(section => section.items.length > 0);
+  const paidSections = context.menu.map(section => ({ ...section, items: section.items.filter(item => {
+    if (ganeya) return !context.event.sponsorship?.eligibleItemIds.includes(item.id);
+    return !free || !drinks.some(drink => drink.id === item.id) || item.id === drink?.id || Object.entries(quantities).some(([key, qty]) => qty > 0 && readSelection(key).item_id === item.id);
+  }) })).filter(section => section.items.length > 0);
   const hasExtras = Object.values(quantities).some(qty => qty > 0);
   return <Sheet open={open} onOpenChange={next => { if (!next && !busy) onLater(); }}>
     <SheetContent side="bottom" className="mx-auto flex max-h-[88dvh] max-w-xl flex-col gap-0 rounded-t-xl p-0">
       <SheetHeader className="shrink-0 border-b px-5 py-4 text-left">
-        <SheetTitle className="pr-7 text-xl">{t("chooseFromMenu")}</SheetTitle>
+        <SheetTitle className="pr-7 text-xl">{t(ganeya ? "ganeyaOptionalPreorder" : "chooseFromMenu")}</SheetTitle>
       </SheetHeader>
       <div className="min-h-0 overflow-y-auto px-5 py-4">
+        {ganeya && <div className="mb-5"><GaneyaOfferNotice /></div>}
         {free && drinks.length > 0 && <section className="mb-6">
-          <h3 className="text-base font-semibold"><DrinkSponsorLink>{t("complimentary")}</DrinkSponsorLink></h3>
+          <h3 className="text-base font-semibold">{ganeya ? t("ganeyaFreeSet") : <DrinkSponsorLink>{t("complimentary")}</DrinkSponsorLink>}</h3>
           <ul>{drinks.map(item => <DrinkMenuItem key={item.id} item={item} complimentary selected={selected} onSelect={selectDrink} quantities={quantities} onChange={onChange} disabled={busy} />)}</ul>
         </section>}
         <section>
@@ -66,8 +73,8 @@ export function DrinkMenuSheet({ context, open, onLater, busy, failed, quantitie
       <div className={`shrink-0 space-y-2 border-t bg-background px-5 pt-3 ${isGodMode ? "pb-20" : "pb-[max(1rem,env(safe-area-inset-bottom))]"}`}>
         {failed && <p role="alert" className="text-sm text-destructive">{common("errorGeneric")}</p>}
         {(drink || hasExtras) && <p className="flex justify-between text-sm"><span>{t("youPay")}</span><strong>{formatVnd(guestTotal, locale)}</strong></p>}
-        <Button className="min-h-12 w-full" loading={busy} disabled={busy || (!drink && !hasExtras) || Boolean(drink && !selectionReady)} onClick={onReserve}>{confirmLabel || t(drink && !hasExtras ? "reserveFreeDrink" : "reserve")}</Button>
-        <Button variant="ghost" className="min-h-11 w-full" disabled={busy} onClick={onLater}>{t("chooseAtVenue")}</Button>
+        <Button className="min-h-12 w-full" loading={busy} disabled={busy || (!drink && !hasExtras) || Boolean(drink && !selectionReady)} onClick={onReserve}>{confirmLabel || t(!ganeya && drink && !hasExtras ? "reserveFreeDrink" : "reserve")}</Button>
+        <Button variant="ghost" className="min-h-11 w-full" disabled={busy} onClick={onLater}>{t(ganeya ? "ganeyaSkipPreorder" : "chooseAtVenue")}</Button>
       </div>
     </SheetContent>
   </Sheet>;

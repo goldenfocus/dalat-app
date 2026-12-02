@@ -2835,9 +2835,9 @@
       "floor2": "VIP個室3室",
       "floor3": "グループ向けの広い食事スペース",
       "entrance": "入口の動画を見る",
-      "exchange": "水曜日の言語交流会",
-      "schedule": "開催予定 · {start}〜{end}",
-      "exchangeNote": "事前注文用の特別メニューと、{cutoff}より前に参加登録した方への無料の料理を予定しています。開始日は後日お知らせします。"
+      "exchange": "毎週木曜日の言語交流会",
+      "schedule": "{start}〜{end}",
+      "exchangeNote": "12月3日の初回は、参加を確定した先着20名に、ĐàLạt.appから寿司セットとビール1杯を無料で提供します。その他の事前注文は有料です。"
     },
     "title": "会場",
     "subtitle": "ダラットで探索する場所",
@@ -4397,6 +4397,11 @@
     "sponsorStaffNone": "EZViet負担のドリンクなし",
     "sponsorSettleAfterServed": "入金はドリンクの提供後に記録できます。",
     "registration": {
+      "ganeyaSkipPreorder": "有料の事前注文をスキップ",
+      "ganeyaFreeSet": "寿司セットとビールが無料",
+      "ganeyaFreeSetAtVenue": "参加を表明した先着20名に、寿司セット1つとビール1杯を無料で提供します。Ganeyaの店頭でお受け取りください。購入や事前注文は不要です。",
+      "ganeyaOptionalPreorder": "有料の事前注文（任意）",
+      "ganeyaViewOrder": "注文を確認",
       "prepare": "言語交流の準備をしましょう",
       "intro": "話せる言語と練習したい言語を教えてください。回答は次回のために保存します。",
       "complimentary": "EZVietからのサービス",
