@@ -124,7 +124,7 @@ export function HostWorkspace({ slug, initialTab = "arrivals" }: { slug: string;
         </div>
         {error && <p role="alert" className="mb-4 border-l-2 border-destructive bg-destructive/5 p-3 text-sm">{error}</p>}
         {data && <>
-          <HostTabs value={visibleTab} onChange={setTab} label={t("hostTabs")} items={tabs.map(value=>({value,label:value === "tables" ? game("tablesTab") : value === "arrivals" ? game("checkInTab") : t(`host${value === "orders" ? "Orders" : value === "sponsor" ? "Sponsor" : "Team"}`)}))}>
+          <HostTabs value={visibleTab} onChange={setTab} label={t("hostTabs")} items={tabs.map(value=>({value,label:value === "tables" ? game("tablesTab") : value === "arrivals" ? game("checkInTab") : value === "sponsor" && data.event.sponsorship ? data.event.sponsorship.sponsorName : t(`host${value === "orders" ? "Orders" : value === "sponsor" ? "Sponsor" : "Team"}`)}))}>
           {visibleTab === "tables" && <EventPractice slug={slug} />}
           {visibleTab === "arrivals" && data.access.canWelcome && <HostArrivals data={data} slug={slug} guestPath={guestPath} busy={busy} onSaved={reload} />}
           {visibleTab === "orders" && data.access.canOrder && <HostOrders ganeya={isGaneyaLaunchOffer(slug)} orders={data.orders} busy={busy} act={act} />}
