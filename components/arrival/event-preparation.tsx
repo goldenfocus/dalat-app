@@ -71,19 +71,33 @@ export function EventPreparation({ slug }: { slug: string }) {
     if (lock.current || !context) return;
     lock.current = true; setBusy(true); setFailed(false);
     const freeDrink = canChooseFreeDrink(context) ? selected : null;
-    const body = JSON.stringify({ items: cartLines(context.menu, reservationQuantities(quantities, freeDrink)), note, sponsoredItemId: freeDrink ? readSelection(freeDrink).item_id : undefined });
+    const body = JSON.stringify({
+      items: cartLines(context.menu, reservationQuantities(quantities, freeDrink)),
+      note,
+      sponsoredItemId: freeDrink ? readSelection(freeDrink).item_id : undefined,
+      addItems: ganeya && order && ["pending", "confirmed"].includes(order.status) ? true : undefined,
+    });
     if (pending.current?.body !== body) pending.current = { body, id: crypto.randomUUID() };
     try {
       const response = await fetch(`${endpoint}/reserve`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...JSON.parse(body), requestId: pending.current.id }) });
       if (!response.ok) throw new Error("reserve");
-      const data: { order: ArrivalOrder } = await response.json(); setOrder(data.order); setStep("done");
+      const data: { order: ArrivalOrder } = await response.json();
+      if (data.order.sponsor_item_id && context.sponsorEligibility) {
+        setContext({ ...context, sponsorEligibility: { ...context.sponsorEligibility, eligible: false, claimed: true } });
+      }
+      pending.current = null;
+      setQuantities({}); setSelected(null); setNote("");
+      setOrder(data.order); setStep("done");
     } catch { setFailed(true); }
     finally { lock.current = false; setBusy(false); }
   };
 
   const ganeyaFreeSet = context ? hasGaneyaFreeSet(context) : false;
+  const activeOrder = order && ["pending", "confirmed"].includes(order.status);
   const ganeyaOffer = ganeya ? <GaneyaOfferNotice confirmed={ganeyaFreeSet}
-    amount={ganeyaFreeSet ? formatVnd(0, locale) : undefined} /> : null;
+    amount={ganeyaFreeSet ? formatVnd(0, locale) : undefined}
+    canChooseDrink={!!context && canChooseFreeDrink(context)}
+    reservedDrink={context?.sponsorEligibility?.claimed} /> : null;
 
   return <main className="mx-auto max-w-xl px-4 pb-32 pt-5">
     {step !== "done" && <Link href={`/events/${slug}`} className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" aria-hidden />{common("backToEvent")}</Link>}
@@ -96,8 +110,8 @@ export function EventPreparation({ slug }: { slug: string }) {
         <p className="font-semibold">{context.profile?.name || profile?.display_name || profile?.username}</p>
       </div>}
       {step === "languages" && <section className="space-y-6">{ganeyaOffer}<p className="text-muted-foreground">{t("intro")}</p><LanguageSetup value={preferences} onChange={setPreferences} disabled={busy} /><Button className="min-h-12 w-full" disabled={busy || !languagePreferencesSchema.safeParse(preferences).success} onClick={() => void saveLanguages()}>{common(busy ? "submitting" : "continue")}</Button></section>}
-      {step === "menu" && <DrinkMenuSheet context={context} open onLater={() => setStep("done")} busy={busy} failed={failed} quantities={quantities} onChange={setQuantities} selected={selected} onSelect={setSelected} note={note} onNoteChange={setNote} onReserve={() => void reserve()} />}
-      {step === "done" && <section className="space-y-4 pt-6">{ganeyaOffer}{order && <><ArrivalOrderView order={order} compact /><ExistingDrinkOffer eligible={context.sponsorEligibility?.eligible} event={context.event} order={order} onClaimed={setOrder} /></>}{!order && <Button className="min-h-12 w-full" onClick={() => setStep("menu")}>{t(ganeya ? "ganeyaOptionalPreorder" : canChooseFreeDrink(context) ? "chooseFreeDrink" : "chooseFromMenu")}</Button>}<Button asChild className="min-h-12 w-full"><Link href={`/events/${slug}`}>{common("backToEvent")}</Link></Button><Button variant="ghost" className="min-h-11" onClick={() => setStep("languages")}>{t("editLanguages")}</Button></section>}
+      {step === "menu" && <DrinkMenuSheet context={context} open onLater={() => setStep("done")} busy={busy} failed={failed} quantities={quantities} onChange={setQuantities} selected={selected} onSelect={setSelected} note={note} onNoteChange={setNote} onReserve={() => void reserve()} addingToOrder={Boolean(ganeya && activeOrder)} />}
+      {step === "done" && <section className="space-y-4 pt-6">{ganeyaOffer}{order && <><ArrivalOrderView order={order} compact />{!ganeya && <ExistingDrinkOffer eligible={context.sponsorEligibility?.eligible} event={context.event} order={order} onClaimed={setOrder} />}</>}{(!order || ganeya && (!activeOrder || !order.paid_at)) && <Button className="min-h-12 w-full" onClick={() => setStep("menu")}>{t(ganeya && order ? "ganeyaAddToOrder" : ganeya ? "ganeyaOptionalPreorder" : canChooseFreeDrink(context) ? "chooseFreeDrink" : "chooseFromMenu")}</Button>}<Button asChild className="min-h-12 w-full"><Link href={`/events/${slug}`}>{common("backToEvent")}</Link></Button><Button variant="ghost" className="min-h-11" onClick={() => setStep("languages")}>{t("editLanguages")}</Button></section>}
     </>}
     {failed && <p className="mt-4 text-destructive" role="alert">{common("errorGeneric")}</p>}
   </main>;

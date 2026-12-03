@@ -21,11 +21,11 @@ export function canChooseFreeDrink(context: ArrivalContext) {
   return Boolean(context.event.sponsorship && context.sponsorEligibility?.eligible === true);
 }
 
-export function DrinkMenuSheet({ context, open, onLater, busy, failed, quantities, onChange, selected, onSelect, note, onNoteChange, onReserve, confirmLabel }: {
+export function DrinkMenuSheet({ context, open, onLater, busy, failed, quantities, onChange, selected, onSelect, note, onNoteChange, onReserve, confirmLabel, addingToOrder = false }: {
   context: ArrivalContext; open: boolean; onLater: () => void; busy: boolean; failed: boolean;
   quantities: ArrivalQuantities; onChange: (value: ArrivalQuantities) => void;
   selected: string | null; onSelect: (value: string | null) => void;
-  note: string; onNoteChange: (value: string) => void; onReserve: () => void; confirmLabel?: string;
+  note: string; onNoteChange: (value: string) => void; onReserve: () => void; confirmLabel?: string; addingToOrder?: boolean;
 }) {
   const t = useTranslations("arrival.registration");
   const common = useTranslations("arrival");
@@ -44,7 +44,7 @@ export function DrinkMenuSheet({ context, open, onLater, busy, failed, quantitie
     if (key && (quantities[key] || 0) > 19) onChange({ ...quantities, [key]: 19 });
   };
   const paidSections = context.menu.map(section => ({ ...section, items: section.items.filter(item => {
-    if (ganeya) return !context.event.sponsorship?.eligibleItemIds.includes(item.id);
+    if (ganeya) return true;
     return !free || !drinks.some(drink => drink.id === item.id) || item.id === drink?.id || Object.entries(quantities).some(([key, qty]) => qty > 0 && readSelection(key).item_id === item.id);
   }) })).filter(section => section.items.length > 0);
   const hasExtras = Object.values(quantities).some(qty => qty > 0);
@@ -52,18 +52,25 @@ export function DrinkMenuSheet({ context, open, onLater, busy, failed, quantitie
     <SheetContent side="bottom" className="mx-auto flex max-h-[88dvh] max-w-xl flex-col gap-0 rounded-t-xl p-0">
       <SheetHeader className="shrink-0 border-b px-5 py-4 text-left">
         <SheetTitle className="pr-7 text-xl">{t(ganeya ? "ganeyaOptionalPreorder" : "chooseFromMenu")}</SheetTitle>
-        {ganeyaFreeSet && <GaneyaOfferNotice confirmed amount={formatVnd(0, locale)} />}
+        {ganeyaFreeSet && <GaneyaOfferNotice confirmed amount={formatVnd(0, locale)} canChooseDrink={free && drinks.length > 0} reservedDrink={context.sponsorEligibility?.claimed} />}
       </SheetHeader>
       <div className="min-h-0 overflow-y-auto px-5 py-4">
         {ganeya && !ganeyaFreeSet && <div className="mb-5"><GaneyaOfferNotice /></div>}
-        {free && drinks.length > 0 && <section className="mb-6">
-          <h3 className="text-base font-semibold">{ganeya ? t("ganeyaFreeSet") : <DrinkSponsorLink>{t("complimentary")}</DrinkSponsorLink>}</h3>
+        {free && drinks.length > 0 && (ganeya ? <label className="mb-5 block space-y-2 font-semibold">
+          <span>{t("ganeyaChooseDrink")}</span>
+          <select className="min-h-12 w-full rounded-md border bg-background px-3 font-normal"
+            value={selected || ""} disabled={busy} onChange={event => selectDrink(event.target.value || null)}>
+            <option value="">{t("ganeyaDefaultDrink")}</option>
+            {drinks.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+        </label> : <section className="mb-6">
+          <h3 className="text-base font-semibold"><DrinkSponsorLink>{t("complimentary")}</DrinkSponsorLink></h3>
           <ul>{drinks.map(item => <DrinkMenuItem key={item.id} item={item} complimentary selected={selected} onSelect={selectDrink} quantities={quantities} onChange={onChange} disabled={busy} />)}</ul>
-        </section>}
+        </section>)}
         <section>
           <h3 className="text-base font-semibold">{t("paid")}</h3>
           {paidSections.map(section => <section key={section.id} className="mt-5">
-            {(!free || section.items.some(item => !context.event.sponsorship?.eligibleItemIds.includes(item.id))) && <h4 className="text-sm text-muted-foreground">{section.title}</h4>}
+            {(ganeya || !free || section.items.some(item => !context.event.sponsorship?.eligibleItemIds.includes(item.id))) && <h4 className="text-sm text-muted-foreground">{section.title}</h4>}
             {!ganeya && section.note && <p className="mt-1 text-sm text-muted-foreground">{section.note}</p>}
             {section.originalTitle && (section.title !== section.originalTitle || !ganeya && section.note !== section.originalNote) && <OriginalText text={[section.originalTitle, !ganeya && section.originalNote].filter(Boolean).join("\n")} />}
             <ul>{section.items.map(item => <DrinkMenuItem key={item.id} item={item} selected={null} onSelect={selectDrink} quantities={quantities} onChange={next => onChange(selected ? { ...next, [selected]: Math.min(next[selected] || 0, 19) } : next)} disabled={busy} />)}</ul>
@@ -75,7 +82,7 @@ export function DrinkMenuSheet({ context, open, onLater, busy, failed, quantitie
       <div className={`shrink-0 space-y-2 border-t bg-background px-5 pt-3 ${isGodMode ? "pb-20" : "pb-[max(1rem,env(safe-area-inset-bottom))]"}`}>
         {failed && <p role="alert" className="text-sm text-destructive">{common("errorGeneric")}</p>}
         {(drink || hasExtras) && <p className="flex justify-between text-sm"><span>{t(ganeya ? "ganeyaPaidExtrasDue" : "youPay")}</span><strong>{formatVnd(guestTotal, locale)}</strong></p>}
-        <Button className="min-h-12 w-full" loading={busy} disabled={busy || (!drink && !hasExtras) || Boolean(drink && !selectionReady)} onClick={onReserve}>{confirmLabel || t(!ganeya && drink && !hasExtras ? "reserveFreeDrink" : "reserve")}</Button>
+        <Button className="min-h-12 w-full" loading={busy} disabled={busy || (!drink && !hasExtras) || Boolean(drink && !selectionReady)} onClick={onReserve}>{confirmLabel || t(addingToOrder ? "ganeyaAddToOrder" : drink && !hasExtras ? "reserveFreeDrink" : "reserve")}</Button>
         <Button variant="ghost" className="min-h-11 w-full" disabled={busy} onClick={onLater}>{t(ganeya ? "ganeyaSkipPreorder" : "chooseAtVenue")}</Button>
       </div>
     </SheetContent>

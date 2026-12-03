@@ -40,3 +40,27 @@ it("shows the paid menu after the free-drink cutoff and lets the guest choose at
   expect(await screen.findByText("ready")).toBeVisible();
   expect(fetcher.mock.calls.every(([url]) => !url.includes("/reserve"))).toBe(true);
 });
+
+it("adds one free Ganeya drink and a paid extra to an existing order, then hides the used offer", async () => {
+  const slug = "sushi-language-exchange-ganeya-2026-12-03";
+  const oldOrder = { id: "order", status: "pending", items: [], total_vnd: 50000, paid_at: null };
+  const launch = { ...data, event: { ...data.event, slug }, priorOrder: oldOrder };
+  const updated = { ...oldOrder, total_vnd: 140000, sponsored_vnd: 45000, guest_due_vnd: 95000, sponsor_item_id: coffee.id };
+  const fetcher = vi.fn(async (url: string, _init?: RequestInit) => ({ ok: true, json: async () =>
+    url.includes("/reserve") ? { order: updated } : url.includes("/languages") ? { preferences } : launch,
+  }));
+  vi.stubGlobal("fetch", fetcher);
+  render(<EventPreparation slug={slug} />);
+  fireEvent.click(await screen.findByRole("button", { name: "ganeyaAddToOrder" }));
+  fireEvent.change(screen.getByLabelText("ganeyaChooseDrink"), { target: { value: coffee.id } });
+  fireEvent.click(screen.getByRole("button", { name: "add Coffee" }));
+  fireEvent.click(screen.getByRole("button", { name: "ganeyaAddToOrder" }));
+  await screen.findByText("ganeyaDrinkReserved");
+  const request = fetcher.mock.calls.find(([url]) => url.endsWith("/reserve"));
+  expect(JSON.parse(request![1]!.body as string)).toMatchObject({
+    addItems: true, sponsoredItemId: coffee.id, items: [{ item_id: coffee.id, qty: 2 }],
+  });
+  fireEvent.click(screen.getByRole("button", { name: "ganeyaAddToOrder" }));
+  expect(screen.queryByLabelText("ganeyaChooseDrink")).toBeNull();
+  expect(screen.getByRole("button", { name: "add Coffee" })).toBeVisible();
+});

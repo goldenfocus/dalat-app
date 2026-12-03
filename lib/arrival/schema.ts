@@ -36,6 +36,7 @@ export const reservationSchema = z.object({
   items: z.array(orderItem).min(1).max(30),
   note: z.string().trim().max(500).optional().default(""),
   sponsoredItemId: z.uuid().optional(),
+  addItems: z.boolean().optional(),
 }).strict().refine((value) => new Set(value.items.map(orderKey)).size === value.items.length, "duplicate_items");
 
 export const staffActionSchema = z.discriminatedUnion("action", [

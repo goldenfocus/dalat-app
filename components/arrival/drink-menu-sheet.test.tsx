@@ -70,12 +70,12 @@ it("keeps Ganeya's in-venue free offer separate when no in-app sponsorship is co
   expect(onReserve).not.toHaveBeenCalled();
 });
 
-it("does not list a configured Ganeya sponsored set as a paid extra for an ineligible guest", () => {
+it("offers all Ganeya drinks as paid extras even to an ineligible guest", () => {
   const ineligible = { ...context, event: { ...context.event, slug: GANEYA_LAUNCH_EVENT_SLUG }, sponsorEligibility: { eligible: false, position: 21, limit: 20, claimed: false } };
   render(<DrinkMenuSheet context={ineligible} open onLater={vi.fn()} busy={false} failed={false} quantities={{}} onChange={vi.fn()} selected={null} onSelect={vi.fn()} note="" onNoteChange={vi.fn()} onReserve={vi.fn()} />);
-  expect(screen.queryByText("Coffee")).toBeNull();
+  expect(screen.getByText("Coffee")).toBeVisible();
   expect(screen.getByText("Cake")).toBeVisible();
-  expect(screen.getAllByRole("button", { name: "add" })).toHaveLength(1);
+  expect(screen.getAllByRole("button", { name: "add" })).toHaveLength(2);
 });
 it("shows paid extras separately from the free selection", () => {
   render(<DrinkMenuSheet context={context} open onLater={vi.fn()} busy={false} failed={false} quantities={{ cake: 1 }} onChange={vi.fn()} selected="coffee" onSelect={vi.fn()} note="" onNoteChange={vi.fn()} onReserve={vi.fn()} />);

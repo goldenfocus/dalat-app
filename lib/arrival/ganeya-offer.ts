@@ -9,6 +9,6 @@ export function isGaneyaLaunchOffer(slug: string) {
 
 export function hasGaneyaFreeSet(context: ArrivalContext) {
   const position = context.sponsorEligibility?.position;
-  return isGaneyaLaunchOffer(context.event.slug) && !context.event.sponsorship
+  return isGaneyaLaunchOffer(context.event.slug)
     && context.rsvpStatus === "going" && position != null && position <= GANEYA_FREE_SET_RSVP_LIMIT;
 }
