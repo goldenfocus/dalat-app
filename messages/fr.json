@@ -5020,6 +5020,7 @@
   "games": {
     "teamChallenge": "Défi d’indices en équipe",
     "teamChallengeDescription": "Résolvez ensemble des énigmes bilingues.",
+    "teamInviteHint": "Vous rejoignez une équipe pour la première fois ? Demandez le lien d’invitation à votre capitaine.",
     "resumeGame": "Reprendre la partie",
     "exitGame": "Quitter la partie",
     "watchAsGuest": "Regarder en tant qu’invité",

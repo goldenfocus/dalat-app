@@ -5020,6 +5020,7 @@
   "games": {
     "teamChallenge": "팀 단서 챌린지",
     "teamChallengeDescription": "팀원과 함께 두 언어로 된 단서를 풀어 보세요.",
+    "teamInviteHint": "팀에 처음 참여하나요? 팀장에게 초대를 요청하세요.",
     "resumeGame": "게임 다시 열기",
     "exitGame": "게임 나가기",
     "watchAsGuest": "게스트로 관전",

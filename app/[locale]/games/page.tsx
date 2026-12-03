@@ -4,8 +4,9 @@ import { Flame, MessageCircle } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link, type Locale } from "@/lib/i18n/routing";
 import { generateLocalizedMetadata } from "@/lib/metadata";
+import { createClient } from "@/lib/supabase/server";
 
-type Props = { params: Promise<{ locale: Locale }> };
+type Props = { params: Promise<{ locale: Locale }>; searchParams: Promise<{ venue?: string | string[] }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
@@ -18,10 +19,34 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-export default async function GamesPage({ params }: Props) {
-  const { locale } = await params;
+export default async function GamesPage({ params, searchParams }: Props) {
+  const [{ locale }, query] = await Promise.all([params, searchParams]);
   setRequestLocale(locale);
   const t = await getTranslations("games");
+
+  if (query.venue === "ganeya") {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    const signedIn = user && !user.is_anonymous;
+    const next = `${locale === "en" ? "" : `/${locale}`}/games?venue=ganeya`;
+    return (
+      <section className="mx-auto max-w-lg space-y-5 px-4 pb-28 pt-10">
+        <h1 className="text-3xl font-bold tracking-tight">Ganeya</h1>
+        {signedIn ? (
+          <ClueGameResume locale={locale} label={t("resumeGame")} hostLabel={t("hostRoom")} teamLabel={t("captains")} requested />
+        ) : (
+          <Link href={{ pathname: "/auth/login", query: { next } }}
+            className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-semibold text-primary-foreground">
+            {t("signInOptional")}
+          </Link>
+        )}
+        <p className="text-sm text-muted-foreground">{t("teamInviteHint")}</p>
+        <Link href="/ganeya-sushi-da-lat" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">
+          Ganeya Sushi Đà Lạt
+        </Link>
+      </section>
+    );
+  }
 
   return (
     <section className="mx-auto max-w-4xl px-4 pb-28 pt-6 sm:pt-12">

@@ -5020,6 +5020,7 @@
   "games": {
     "teamChallenge": "Hinweis-Challenge für Teams",
     "teamChallengeDescription": "Löst zweisprachige Hinweise gemeinsam im Team.",
+    "teamInviteHint": "Trittst du zum ersten Mal einem Team bei? Bitte die Teamleitung um die Einladung.",
     "resumeGame": "Spiel fortsetzen",
     "exitGame": "Spiel verlassen",
     "watchAsGuest": "Als Gast zuschauen",

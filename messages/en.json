@@ -5020,6 +5020,7 @@
   "games": {
     "teamChallenge": "Team Clue Challenge",
     "teamChallengeDescription": "Solve bilingual clues together in teams.",
+    "teamInviteHint": "Joining a team for the first time? Ask your captain for the team invite.",
     "resumeGame": "Resume game",
     "exitGame": "Exit game",
     "watchAsGuest": "Watch as a guest",

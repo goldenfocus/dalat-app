@@ -5020,6 +5020,7 @@
   "games": {
     "teamChallenge": "เกมทายคำใบ้แบบทีม",
     "teamChallengeDescription": "ช่วยกันไขคำใบ้สองภาษากับทีมของคุณ",
+    "teamInviteHint": "เข้าทีมครั้งแรกใช่ไหม ขอคำเชิญจากกัปตันทีมได้เลย",
     "resumeGame": "กลับเข้าเกม",
     "exitGame": "ออกจากเกม",
     "watchAsGuest": "ชมในฐานะแขก",

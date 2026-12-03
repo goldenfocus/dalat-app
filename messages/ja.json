@@ -5020,6 +5020,7 @@
   "games": {
     "teamChallenge": "チーム・ヒントチャレンジ",
     "teamChallengeDescription": "チームで二言語のヒントを解きましょう。",
+    "teamInviteHint": "初めてチームに参加する場合は、キャプテンに招待をもらってください。",
     "resumeGame": "ゲームに戻る",
     "exitGame": "ゲームを退出",
     "watchAsGuest": "ゲストとして観戦",

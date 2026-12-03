@@ -5020,6 +5020,7 @@
   "games": {
     "teamChallenge": "团队线索挑战",
     "teamChallengeDescription": "组队一起解开双语谜题。",
+    "teamInviteHint": "第一次加入队伍？请向队长索取队伍邀请。",
     "resumeGame": "返回游戏",
     "exitGame": "退出游戏",
     "watchAsGuest": "以访客身份观看",

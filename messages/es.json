@@ -5020,6 +5020,7 @@
   "games": {
     "teamChallenge": "Desafío de pistas por equipos",
     "teamChallengeDescription": "Resuelvan juntos pistas bilingües por equipos.",
+    "teamInviteHint": "¿Te unes a un equipo por primera vez? Pídele la invitación a tu capitán.",
     "resumeGame": "Volver al juego",
     "exitGame": "Salir del juego",
     "watchAsGuest": "Ver como invitado",
