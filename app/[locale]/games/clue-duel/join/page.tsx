@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ClueGameJoin } from "@/components/games/clue-game-join";
 import { issueClueAccountProof } from "@/lib/games/clue-account";
 import { clueJoinPath, clueRoomScope, isClueInvite, isClueRole, isClueRoom } from "@/lib/games/clue-room";
+import { generateLocalizedMetadata } from "@/lib/metadata";
 import type { Locale } from "@/lib/i18n/routing";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,7 +16,14 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "games" });
-  return { title: t("teamChallenge"), robots: { index: false, follow: false }, referrer: "no-referrer" };
+  return {
+    ...generateLocalizedMetadata({
+      locale, path: "/games/clue-duel/join", title: t("teamChallenge"),
+      description: t("teamChallengeDescription"), index: false,
+    }),
+    robots: { index: false, follow: false },
+    referrer: "no-referrer",
+  };
 }
 
 export default async function ClueDuelJoin({ params, searchParams }: Props) {

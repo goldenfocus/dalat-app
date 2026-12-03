@@ -72,7 +72,7 @@ export default async function Home({ params }: PageProps) {
       />
 
       <div className="flex-1 container max-w-6xl mx-auto px-4 pb-4 lg:pb-6">
-        <ClueGameResume locale={locale} label={games("resumeGame")} auto />
+        <ClueGameResume locale={locale} label={games("resumeGame")} hostLabel={games("hostRoom")} teamLabel={games("captains")} auto />
         {/* Your Events - personalized section for logged-in users */}
         <Suspense fallback={null}>
           <YourEventsSection locale={locale} />

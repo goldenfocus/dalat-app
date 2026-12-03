@@ -3,8 +3,12 @@
 import { useEffect, useState } from "react";
 import { clueJoinPath, isClueRole, isClueRoom } from "@/lib/games/clue-room";
 
-export function ClueGameResume({ locale, label, auto = false }: { locale: string; label: string; auto?: boolean }) {
-  const [active, setActive] = useState<{ room: string; role: string }>();
+type ActiveRoom = { room: string; role: string; teamName?: string };
+
+export function ClueGameResume({ locale, label, hostLabel, teamLabel, auto = false }: {
+  locale: string; label: string; hostLabel: string; teamLabel: string; auto?: boolean;
+}) {
+  const [rooms, setRooms] = useState<ActiveRoom[]>([]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -13,14 +17,18 @@ export function ClueGameResume({ locale, label, auto = false }: { locale: string
         const response = await fetch("/api/games/clue-duel/sessions", { signal: controller.signal, cache: "no-store" });
         if (!response.ok) return;
         const { active } = await response.json();
-        if (!isClueRoom(active?.room) || !isClueRole(active?.role)) return;
-        let paused = true;
-        try { paused = Boolean(sessionStorage.getItem(`clue-duel:paused:${active.room}`)); } catch {}
-        if (auto && !paused) {
-          location.replace(clueJoinPath(active.room, active.role, locale));
-          return;
+        if (!Array.isArray(active)) return;
+        const valid = active.filter((item): item is ActiveRoom => isClueRoom(item?.room) && isClueRole(item?.role));
+        if (auto && valid.length === 1) {
+          const [room] = valid;
+          let paused = true;
+          try { paused = Boolean(sessionStorage.getItem(`clue-duel:paused:${room.room}`)); } catch {}
+          if (!paused) {
+            location.replace(clueJoinPath(room.room, room.role, locale));
+            return;
+          }
         }
-        setActive(active);
+        setRooms(valid);
       } catch {}
     }
     if ("prerendering" in document && document.prerendering === true) document.addEventListener("prerenderingchange", findRoom, { once: true });
@@ -31,10 +39,20 @@ export function ClueGameResume({ locale, label, auto = false }: { locale: string
     };
   }, [locale, auto]);
 
-  if (!active) return null;
-  return <a className="my-3 inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-semibold text-primary-foreground"
-    href={clueJoinPath(active.room, active.role, locale)}
-    onClick={() => { try { sessionStorage.removeItem(`clue-duel:paused:${active.room}`); } catch {} }}>
-    {label}
-  </a>;
+  if (!rooms.length) return null;
+  return (
+    <div className="my-3 flex flex-wrap gap-2">
+      {rooms.map((room) => {
+        const role = room.role === "host" ? hostLabel : room.teamName || `${teamLabel} ${room.role.charCodeAt(0) - 96}`;
+        return (
+          <a key={`${room.room}:${room.role}`}
+            className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-semibold text-primary-foreground"
+            href={clueJoinPath(room.room, room.role, locale)}
+            onClick={() => { try { sessionStorage.removeItem(`clue-duel:paused:${room.room}`); } catch {} }}>
+            {rooms.length === 1 ? label : `${label} · ${role} · ${room.room}`}
+          </a>
+        );
+      })}
+    </div>
+  );
 }

@@ -61,7 +61,11 @@ export async function checkClueRoomAccess({ room, role, key }: ClueRoomReference
         !Number.isFinite(access.expires) || access.expires <= Date.now() || !["lobby", "guess", "reveal", "finished"].includes(String(access.phase))) {
       return null;
     }
-    return { expires: new Date(access.expires).toISOString(), phase: String(access.phase) };
+    return {
+      expires: new Date(access.expires).toISOString(),
+      phase: String(access.phase),
+      teamName: typeof access.teamName === "string" ? access.teamName.slice(0, 24) : undefined,
+    };
   } catch {
     return null;
   }

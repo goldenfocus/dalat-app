@@ -39,12 +39,13 @@ export default async function ClueDuelPage({ params, searchParams }: Props) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     const proof = user && !user.is_anonymous ? issueClueAccountProof(user.id, "host:create") : null;
-    const availablePacks = new Set(["rehearsal", "sushi", "food", "culture", "japan", "vietnam", "tabletalk"]);
+    const availablePacks = new Set(["rehearsal", "sushi", "food", "culture-mix"]);
     const selected = typeof query.pack === "string" && availablePacks.has(query.pack) ? query.pack : "sushi";
     const gameUrl = new URL(getClueDuelUrl("teams", "culture", locale, length));
     gameUrl.searchParams.set("integrated", "1");
     gameUrl.searchParams.set("preset", "ganeya");
     gameUrl.searchParams.set("pack", selected);
+    if (selected === "rehearsal") gameUrl.searchParams.set("teams", "2");
     if (proof) gameUrl.hash = new URLSearchParams({ account: proof }).toString();
 
     const pathname = locale === "en" ? "/games/clue-duel" : `/${locale}/games/clue-duel`;

@@ -27,7 +27,7 @@ export default async function GamesPage({ params }: Props) {
     <section className="mx-auto max-w-4xl px-4 pb-28 pt-6 sm:pt-12">
       <h1 className="text-4xl font-bold tracking-tight">{t("title")}</h1>
       <p className="mt-2 text-muted-foreground">{t("description")}</p>
-      <ClueGameResume locale={locale} label={t("resumeGame")} />
+      <ClueGameResume locale={locale} label={t("resumeGame")} hostLabel={t("hostRoom")} teamLabel={t("captains")} />
       <div className="mt-7 grid gap-4 sm:grid-cols-2">
         <article className="flex flex-col items-start gap-3 rounded-2xl border bg-card p-5">
           <Flame className="size-7 text-amber-600 dark:text-amber-400" aria-hidden="true" />

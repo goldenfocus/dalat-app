@@ -7,7 +7,7 @@ const headers = { "Cache-Control": "private, no-store" };
 export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user || user.is_anonymous) return NextResponse.json({ active: null }, { headers });
+  if (!user || user.is_anonymous) return NextResponse.json({ active: [] }, { headers });
 
   const { data } = await supabase.from("clue_duel_sessions")
     .select("room_code,role,invite_key").eq("user_id", user.id)
@@ -16,9 +16,9 @@ export async function GET() {
     const session = readClueRoomReference({ room: row.room_code, role: row.role, key: row.invite_key });
     if (!session) return null;
     const access = await checkClueRoomAccess(session);
-    return access && access.phase !== "finished" ? { room: session.room, role: session.role } : null;
+    return access && access.phase !== "finished" ? { room: session.room, role: session.role, teamName: access.teamName } : null;
   }));
-  return NextResponse.json({ active: sessions.find(Boolean) ?? null }, { headers });
+  return NextResponse.json({ active: sessions.filter(Boolean) }, { headers });
 }
 
 export async function POST(request: Request) {
