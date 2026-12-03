@@ -3,7 +3,7 @@ import { z } from "zod";
 import { isGaneyaLaunchOffer } from "@/lib/arrival/ganeya-offer";
 import { arrivalContext, mapOrder } from "@/lib/arrival/server";
 import { arrivalFailure, arrivalJson, arrivalMutationAllowed, readArrivalBody } from "@/lib/arrival/http";
-import { reservationSchema } from "@/lib/arrival/schema";
+import { menuItemIdSchema, reservationSchema } from "@/lib/arrival/schema";
 
 export const dynamic = "force-dynamic";
 export async function POST(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
@@ -24,7 +24,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   } catch (error) { return arrivalFailure(error); }
 }
 
-const editSchema = z.object({ requestId: z.uuid(), itemId: z.uuid() }).strict();
+const editSchema = z.object({ requestId: z.uuid(), itemId: menuItemIdSchema }).strict();
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   if (!arrivalMutationAllowed(request)) return arrivalJson({ code: "forbidden" }, 403);
