@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import {
@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { cloudflareLoader } from "@/lib/image-cdn";
+import { cinemaShareUrl } from "@/lib/cinema/share-url";
 import { useShare } from "@/lib/hooks/use-share";
 import type { CinemaEventMeta } from "../moments-view-container";
 
@@ -67,11 +68,6 @@ export function CinemaEndCard({
     return () => clearTimeout(timer);
   }, []);
 
-  const shareUrl = useMemo(() => {
-    if (typeof window === "undefined") return "";
-    return `${window.location.origin}${locale === "en" ? "" : `/${locale}`}/events/${eventSlug}/moments?view=cinema`;
-  }, [eventSlug, locale]);
-
   const shareText = eventMeta
     ? `${eventMeta.title} — ${t("albumStats", { count: totalMoments })}`
     : t("albumStats", { count: totalMoments });
@@ -81,7 +77,7 @@ export function CinemaEndCard({
     nativeShare({
       title: eventMeta?.title ?? t("moments"),
       text: shareText,
-      url: shareUrl,
+      url: cinemaShareUrl(window.location.href, locale, eventSlug),
     });
   };
 

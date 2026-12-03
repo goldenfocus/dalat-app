@@ -5,7 +5,8 @@ import { useVideoStatus } from "@/lib/hooks/use-video-status";
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { getPathname, type Locale } from "@/lib/i18n/routing";
 import {
   X,
   ChevronLeft,
@@ -106,6 +107,7 @@ export function MomentLightbox({
   const [isLandscape, setIsLandscape] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchDiff, setTouchDiff] = useState(0);
+  const locale = useLocale() as Locale;
   const t = useTranslations("moments.lightbox");
   const videoText = useTranslations("moments");
   const { share: nativeShare, copied: shared } = useShare();
@@ -246,13 +248,10 @@ export function MomentLightbox({
   const handleShare = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
-      const slug = moment.event_slug || eventSlug;
-      const shareUrl = slug
-        ? `${window.location.origin}/events/${slug}/moments/${moment.id}`
-        : `${window.location.origin}/moments/${moment.id}`;
-      nativeShare({ title: moment.text_content || "Moment", url: shareUrl });
+      const url = new URL(getPathname({ locale, href: momentPermalink }), window.location.origin);
+      nativeShare({ title: moment?.text_content || undefined, url: url.href });
     },
-    [moment, eventSlug, nativeShare],
+    [moment?.text_content, momentPermalink, locale, nativeShare],
   );
 
   if (!isOpen || !moment) return null;

@@ -71,12 +71,14 @@ beforeEach(() =>
 );
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, "", "/");
   vi.clearAllMocks();
   vi.unstubAllGlobals();
 });
 
 describe("localized album journey", () => {
   it("localizes cinema stats/actions and shares the current-language album URL", () => {
+    window.history.replaceState(null, "", "/de/events/language-night/moments?from=invite#evening");
     const replay = vi.fn(),
       add = vi.fn(),
       browse = vi.fn();
@@ -106,7 +108,7 @@ describe("localized album journey", () => {
     expect(mocks.share).toHaveBeenCalledWith({
       title: "Sprachaustausch",
       text: "Sprachaustausch — 18 Momente",
-      url: `${window.location.origin}/de/events/language-night/moments?view=cinema`,
+      url: `${window.location.origin}/de/events/language-night/moments?from=invite&view=cinema#evening`,
     });
     fireEvent.click(screen.getByRole("button", { name: "Erneut ansehen" }));
     expect(replay).toHaveBeenCalledOnce();
@@ -134,8 +136,10 @@ describe("localized album journey", () => {
     expect(screen.queryByRole("button", { name: "Immersiv" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Kino" }));
     const cinema = await screen.findByRole("dialog");
+    window.history.replaceState(null, "", "/de/events/language-night/moments?from=invite&view=cinema#evening");
     fireEvent.click(within(cinema).getByRole("button", { name: "Kino schließen" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(window.location.search + window.location.hash).toBe("?from=invite#evening");
     expect(screen.getByTestId("gallery-grid")).toBeVisible();
   });
 

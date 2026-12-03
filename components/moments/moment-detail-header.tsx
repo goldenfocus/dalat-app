@@ -30,13 +30,8 @@ export function MomentDetailHeader({
   const tc = useTranslations("common");
   const { share, copied } = useShare();
 
-  const momentUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/events/${eventSlug}/moments/${momentId}`
-      : "";
-
   const handleShare = () =>
-    share({ title: eventTitle, url: momentUrl });
+    share({ title: eventTitle, url: window.location.href });
 
   return (
     <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-sm border-b">

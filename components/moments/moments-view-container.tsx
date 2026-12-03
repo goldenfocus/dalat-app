@@ -174,6 +174,11 @@ export function MomentsViewContainer({
   }, [openCinemaInitially, cinemaMoments.length, openCinema]);
 
   const closeCinema = () => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("view") === "cinema") {
+      url.searchParams.delete("view");
+      window.history.replaceState(window.history.state, "", url);
+    }
     setShowCinema(false);
     requestAnimationFrame(() => cinemaButtonRef.current?.focus({ preventScroll: true }));
   };
