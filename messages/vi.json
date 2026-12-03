@@ -4406,6 +4406,12 @@
     "sponsorSettleAfterServed": "Có thể ghi nhận thanh toán sau khi đồ uống được phục vụ.",
     "registration": {
       "ganeyaSkipPreorder": "Bỏ qua đặt món trả phí",
+      "ganeyaFreeOrder": "Phần miễn phí của bạn",
+      "ganeyaEditDrink": "Đổi đồ uống",
+      "ganeyaSushiSet": "Phần sushi",
+      "ganeyaSushiUpgrade": "Đã trừ tiền phần sushi vào Combo 2",
+      "ganeyaPreorderExtras": "Đặt thêm món (tùy chọn)",
+      "ganeyaSushiCredit": "Sushi do ĐàLạt.app tài trợ",
       "ganeyaYourFreeSet": "Sushi và đồ uống miễn phí của bạn",
       "ganeyaChooseDrinkOrDefault": "Chọn một đồ uống miễn phí bên dưới hoặc nhận bia Sapporo tại Ganeya.",
       "ganeyaDrinkReserved": "Đồ uống miễn phí của bạn đã được đặt. Nhận cùng sushi tại Ganeya.",

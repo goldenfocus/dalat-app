@@ -4406,6 +4406,12 @@
     "sponsorSettleAfterServed": "Pembayaran dapat dicatat setelah minuman disajikan.",
     "registration": {
       "ganeyaSkipPreorder": "Lewati prapesan berbayar",
+      "ganeyaFreeOrder": "Pesanan gratis kamu",
+      "ganeyaEditDrink": "Ubah minuman",
+      "ganeyaSushiSet": "Set sushi",
+      "ganeyaSushiUpgrade": "Kredit sushi diterapkan ke paket 2",
+      "ganeyaPreorderExtras": "Pesan tambahan (opsional)",
+      "ganeyaSushiCredit": "Sushi ditanggung ĐàLạt.app",
       "ganeyaYourFreeSet": "Set sushi dan minuman gratis untukmu",
       "ganeyaChooseDrinkOrDefault": "Pilih minuman gratis di bawah ini atau ambil Sapporo di Ganeya.",
       "ganeyaDrinkReserved": "Minuman gratis kamu sudah dipesan. Ambil bersama sushi di Ganeya.",

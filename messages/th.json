@@ -4406,6 +4406,12 @@
     "sponsorSettleAfterServed": "บันทึกการรับชำระได้หลังเสิร์ฟเครื่องดื่มแล้ว",
     "registration": {
       "ganeyaSkipPreorder": "ข้ามการสั่งล่วงหน้าแบบชำระเงิน",
+      "ganeyaFreeOrder": "ออเดอร์ฟรีของคุณ",
+      "ganeyaEditDrink": "เปลี่ยนเครื่องดื่ม",
+      "ganeyaSushiSet": "ชุดซูชิ",
+      "ganeyaSushiUpgrade": "ใช้เครดิตซูชิกับชุดที่ 2 แล้ว",
+      "ganeyaPreorderExtras": "สั่งเพิ่มล่วงหน้า (ไม่บังคับ)",
+      "ganeyaSushiCredit": "ซูชิสนับสนุนโดย ĐàLạt.app",
       "ganeyaYourFreeSet": "ชุดซูชิและเครื่องดื่มฟรีของคุณ",
       "ganeyaChooseDrinkOrDefault": "เลือกเครื่องดื่มฟรีด้านล่าง หรือรับเบียร์ซัปโปโรที่ Ganeya",
       "ganeyaDrinkReserved": "จองเครื่องดื่มฟรีของคุณแล้ว รับพร้อมชุดซูชิที่ Ganeya",

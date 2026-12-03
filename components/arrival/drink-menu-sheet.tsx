@@ -21,11 +21,11 @@ export function canChooseFreeDrink(context: ArrivalContext) {
   return Boolean(context.event.sponsorship && context.sponsorEligibility?.eligible === true);
 }
 
-export function DrinkMenuSheet({ context, open, onLater, busy, failed, quantities, onChange, selected, onSelect, note, onNoteChange, onReserve, confirmLabel, addingToOrder = false }: {
+export function DrinkMenuSheet({ context, open, onLater, busy, failed, quantities, onChange, selected, onSelect, note, onNoteChange, onReserve, confirmLabel, addingToOrder = false, paidOnly = false }: {
   context: ArrivalContext; open: boolean; onLater: () => void; busy: boolean; failed: boolean;
   quantities: ArrivalQuantities; onChange: (value: ArrivalQuantities) => void;
   selected: string | null; onSelect: (value: string | null) => void;
-  note: string; onNoteChange: (value: string) => void; onReserve: () => void; confirmLabel?: string; addingToOrder?: boolean;
+  note: string; onNoteChange: (value: string) => void; onReserve: () => void; confirmLabel?: string; addingToOrder?: boolean; paidOnly?: boolean;
 }) {
   const t = useTranslations("arrival.registration");
   const common = useTranslations("arrival");
@@ -33,7 +33,7 @@ export function DrinkMenuSheet({ context, open, onLater, busy, failed, quantitie
   const { isGodMode } = useViewer();
   const ganeya = isGaneyaLaunchOffer(context.event.slug);
   const ganeyaFreeSet = hasGaneyaFreeSet(context);
-  const free = canChooseFreeDrink(context);
+  const free = !paidOnly && canChooseFreeDrink(context);
   const drinks = context.menu.flatMap(section => section.items).filter(item => !item.is_sold_out && context.event.sponsorship?.eligibleItemIds.includes(item.id));
   const drink = free ? drinks.find(item => item.id === readSelection(selected || "").item_id) : undefined;
   const drinkPrice = drink ? optionPrice(drink, readSelection(selected || "").selected_options) : null;
@@ -52,10 +52,10 @@ export function DrinkMenuSheet({ context, open, onLater, busy, failed, quantitie
     <SheetContent side="bottom" className="mx-auto flex max-h-[88dvh] max-w-xl flex-col gap-0 rounded-t-xl p-0">
       <SheetHeader className="shrink-0 border-b px-5 py-4 text-left">
         <SheetTitle className="pr-7 text-xl">{t(ganeya ? "ganeyaOptionalPreorder" : "chooseFromMenu")}</SheetTitle>
-        {ganeyaFreeSet && <GaneyaOfferNotice confirmed amount={formatVnd(0, locale)} canChooseDrink={free && drinks.length > 0} reservedDrink={context.sponsorEligibility?.claimed} />}
+        {!paidOnly && ganeyaFreeSet && <GaneyaOfferNotice confirmed amount={formatVnd(0, locale)} canChooseDrink={free && drinks.length > 0} reservedDrink={context.sponsorEligibility?.claimed} />}
       </SheetHeader>
       <div className="min-h-0 overflow-y-auto px-5 py-4">
-        {ganeya && !ganeyaFreeSet && <div className="mb-5"><GaneyaOfferNotice /></div>}
+        {!paidOnly && ganeya && !ganeyaFreeSet && <div className="mb-5"><GaneyaOfferNotice /></div>}
         {free && drinks.length > 0 && (ganeya ? <label className="mb-5 block space-y-2 font-semibold">
           <span>{t("ganeyaChooseDrink")}</span>
           <select className="min-h-12 w-full rounded-md border bg-background px-3 font-normal"
@@ -83,7 +83,7 @@ export function DrinkMenuSheet({ context, open, onLater, busy, failed, quantitie
         {failed && <p role="alert" className="text-sm text-destructive">{common("errorGeneric")}</p>}
         {(drink || hasExtras) && <p className="flex justify-between text-sm"><span>{t(ganeya ? "ganeyaPaidExtrasDue" : "youPay")}</span><strong>{formatVnd(guestTotal, locale)}</strong></p>}
         <Button className="min-h-12 w-full" loading={busy} disabled={busy || (!drink && !hasExtras) || Boolean(drink && !selectionReady)} onClick={onReserve}>{confirmLabel || t(addingToOrder ? "ganeyaAddToOrder" : drink && !hasExtras ? "reserveFreeDrink" : "reserve")}</Button>
-        <Button variant="ghost" className="min-h-11 w-full" disabled={busy} onClick={onLater}>{t(ganeya ? "ganeyaSkipPreorder" : "chooseAtVenue")}</Button>
+        <Button variant="ghost" className="min-h-11 w-full" disabled={busy} onClick={onLater}>{(paidOnly ? common("back") : t(ganeya ? "ganeyaSkipPreorder" : "chooseAtVenue"))}</Button>
       </div>
     </SheetContent>
   </Sheet>;

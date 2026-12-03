@@ -4406,6 +4406,12 @@
     "sponsorSettleAfterServed": "饮品上桌后即可记录结算。",
     "registration": {
       "ganeyaSkipPreorder": "跳过付费预订",
+      "ganeyaFreeOrder": "你的免费订单",
+      "ganeyaEditDrink": "更换饮品",
+      "ganeyaSushiSet": "寿司套餐",
+      "ganeyaSushiUpgrade": "寿司抵扣已用于套餐 2",
+      "ganeyaPreorderExtras": "预订加点（可选）",
+      "ganeyaSushiCredit": "寿司由 ĐàLạt.app 赞助",
       "ganeyaYourFreeSet": "你的免费寿司套餐和饮品",
       "ganeyaChooseDrinkOrDefault": "在下方选择一款免费饮品，或到 Ganeya 领取札幌啤酒。",
       "ganeyaDrinkReserved": "你的免费饮品已预订，请到 Ganeya 与寿司一起领取。",

@@ -4406,6 +4406,12 @@
     "sponsorSettleAfterServed": "Le règlement peut être enregistré une fois la boisson servie.",
     "registration": {
       "ganeyaSkipPreorder": "Passer la précommande payante",
+      "ganeyaFreeOrder": "Votre commande offerte",
+      "ganeyaEditDrink": "Modifier la boisson",
+      "ganeyaSushiSet": "Assortiment de sushis",
+      "ganeyaSushiUpgrade": "Crédit sushi appliqué à la formule 2",
+      "ganeyaPreorderExtras": "Précommander des extras (facultatif)",
+      "ganeyaSushiCredit": "Sushis offerts par ĐàLạt.app",
       "ganeyaYourFreeSet": "Votre sushi et votre boisson offerts",
       "ganeyaChooseDrinkOrDefault": "Choisissez une boisson offerte ci-dessous ou récupérez une Sapporo chez Ganeya.",
       "ganeyaDrinkReserved": "Votre boisson offerte est réservée. Récupérez-la avec votre sushi chez Ganeya.",

@@ -4406,6 +4406,12 @@
     "sponsorSettleAfterServed": "入金はドリンクの提供後に記録できます。",
     "registration": {
       "ganeyaSkipPreorder": "有料の事前注文をスキップ",
+      "ganeyaFreeOrder": "無料のご注文",
+      "ganeyaEditDrink": "ドリンクを変更",
+      "ganeyaSushiSet": "寿司セット",
+      "ganeyaSushiUpgrade": "寿司の割引をセット2に適用済み",
+      "ganeyaPreorderExtras": "追加の事前注文（任意）",
+      "ganeyaSushiCredit": "寿司はĐàLạt.app負担",
       "ganeyaYourFreeSet": "無料の寿司セットとドリンク",
       "ganeyaChooseDrinkOrDefault": "下から無料のドリンクを選ぶか、Ganeyaでサッポロビールを受け取ってください。",
       "ganeyaDrinkReserved": "無料のドリンクを予約しました。Ganeyaで寿司と一緒にお受け取りください。",

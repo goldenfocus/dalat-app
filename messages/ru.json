@@ -4406,6 +4406,12 @@
     "sponsorSettleAfterServed": "Получение оплаты можно отметить после подачи напитка.",
     "registration": {
       "ganeyaSkipPreorder": "Пропустить платный предзаказ",
+      "ganeyaFreeOrder": "Ваш бесплатный заказ",
+      "ganeyaEditDrink": "Изменить напиток",
+      "ganeyaSushiSet": "Сет суши",
+      "ganeyaSushiUpgrade": "Стоимость суши зачтена в комбо 2",
+      "ganeyaPreorderExtras": "Предзаказать дополнения (по желанию)",
+      "ganeyaSushiCredit": "Суши оплачивает ĐàLạt.app",
       "ganeyaYourFreeSet": "Ваш бесплатный сет суши и напиток",
       "ganeyaChooseDrinkOrDefault": "Выберите бесплатный напиток ниже или получите Sapporo в Ganeya.",
       "ganeyaDrinkReserved": "Ваш бесплатный напиток забронирован. Получите его вместе с суши в Ganeya.",

@@ -4406,6 +4406,12 @@
     "sponsorSettleAfterServed": "음료를 제공한 후 정산 내역을 기록할 수 있습니다.",
     "registration": {
       "ganeyaSkipPreorder": "유료 사전 주문 건너뛰기",
+      "ganeyaFreeOrder": "무료 주문",
+      "ganeyaEditDrink": "음료 변경",
+      "ganeyaSushiSet": "스시 세트",
+      "ganeyaSushiUpgrade": "스시 할인 금액을 세트 2에 적용",
+      "ganeyaPreorderExtras": "추가 사전 주문(선택)",
+      "ganeyaSushiCredit": "스시는 ĐàLạt.app에서 부담",
       "ganeyaYourFreeSet": "무료 스시 세트와 음료",
       "ganeyaChooseDrinkOrDefault": "아래에서 무료 음료를 선택하거나 Ganeya에서 삿포로 맥주를 받으세요.",
       "ganeyaDrinkReserved": "무료 음료가 예약됐어요. Ganeya에서 스시와 함께 받으세요.",

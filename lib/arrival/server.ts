@@ -10,7 +10,7 @@ import type { ArrivalAccess, ArrivalEvent, ArrivalOrder, ArrivalParticipant, Arr
 
 const noAccess: ArrivalAccess = { canWelcome: false, canOrder: false, canManage: false };
 export const participantColumns = "id,event_id,user_id,nickname,practice_language,english_level,vietnamese_level,checked_in_at,language_preferences";
-export const orderColumns = "id,participant_id,user_id,status,total_vnd,sponsored_vnd,guest_due_vnd,sponsor_status,sponsor_item_id,sponsor_settled_at,is_reservation,note,paid_at,created_at,event_preorder_items(menu_item_id,name_snapshot,qty,unit_price_vnd)";
+export const orderColumns = "id,participant_id,user_id,status,total_vnd,sponsored_vnd,ganeya_sushi_credit_vnd,guest_due_vnd,sponsor_status,sponsor_item_id,sponsor_settled_at,is_reservation,note,paid_at,created_at,event_preorder_items(menu_item_id,name_snapshot,qty,unit_price_vnd)";
 
 export function arrivalAdmin() {
   return createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {

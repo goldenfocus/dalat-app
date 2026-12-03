@@ -4406,6 +4406,12 @@
     "sponsorSettleAfterServed": "Die Zahlung kann erfasst werden, sobald das Getränk serviert wurde.",
     "registration": {
       "ganeyaSkipPreorder": "Bezahlte Vorbestellung überspringen",
+      "ganeyaFreeOrder": "Deine kostenlose Bestellung",
+      "ganeyaEditDrink": "Getränk ändern",
+      "ganeyaSushiSet": "Sushi-Set",
+      "ganeyaSushiUpgrade": "Sushi-Guthaben auf Menü 2 angerechnet",
+      "ganeyaPreorderExtras": "Extras vorbestellen (optional)",
+      "ganeyaSushiCredit": "Sushi von ĐàLạt.app übernommen",
       "ganeyaYourFreeSet": "Dein kostenloses Sushi-Set mit Getränk",
       "ganeyaChooseDrinkOrDefault": "Wähle unten ein kostenloses Getränk oder hole dir ein Sapporo bei Ganeya.",
       "ganeyaDrinkReserved": "Dein kostenloses Getränk ist reserviert. Hol es mit deinem Sushi bei Ganeya ab.",

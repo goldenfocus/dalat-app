@@ -32,12 +32,12 @@ export function HostOrders({ orders, busy, act, ganeya = false }: { orders: Host
     {visible.map(order => <article key={order.id} className="space-y-3 rounded-lg border bg-card p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-lg font-semibold">{order.guestName || t("hostGuest")}</h3>
-        <span className="font-medium tabular-nums">{formatVnd(order.total_vnd, locale)}</span>
+        <span className="font-medium tabular-nums">{formatVnd(ganeya ? order.guest_due_vnd ?? order.total_vnd : order.total_vnd, locale)}</span>
       </div>
       <p className="text-sm text-muted-foreground">{t(statusKeys[order.status])} · {new Date(order.created_at).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })} · #{order.id.slice(-6).toUpperCase()}</p>
       <ul className="space-y-1">{order.items.map((item, index) => <li key={`${item.name_snapshot}-${index}`}><span className="mr-2 font-semibold tabular-nums">{item.qty}×</span>{item.name_snapshot}</li>)}</ul>
       {order.note && <p className="border-l-2 pl-3 text-sm">{order.note}</p>}
-      {(order.sponsored_vnd ?? 0) > 0 && <OrderPaymentSummary order={order} staff ganeya={ganeya} />}
+      {((order.sponsored_vnd ?? 0) > 0 || (order.ganeya_sushi_credit_vnd ?? 0) > 0) && <OrderPaymentSummary order={order} staff ganeya={ganeya} />}
       {order.ready_for_preparation === false && order.status !== "cancelled" && <p className="border-l-2 border-primary pl-3 text-sm font-medium">{t("sponsorWaitForCheckIn")}</p>}
       <div className="flex flex-wrap gap-2 border-t pt-3">
         {nextStatus[order.status] && <button type="button" disabled={busy || order.ready_for_preparation === false} onClick={() => void act({ action: "setOrderStatus", orderId: order.id, status: nextStatus[order.status], expectedStatus: order.status })} className="min-h-12 rounded-lg bg-primary px-4 font-medium text-primary-foreground disabled:opacity-50">{t(actionKeys[order.status]!)}</button>}
