@@ -29,7 +29,6 @@ import type { CinemaEventMeta } from "../moments-view-container";
 import { CinemaEndCard } from "./cinema-end-card";
 import { CinemaSoundButton, CinemaTrackAnnouncer } from "./cinema-music-chip";
 import { useAudioPlayerStore } from "@/lib/stores/audio-player-store";
-import { primeAudioForLaterPlayback } from "@/lib/audio/user-gesture-unlock";
 import { requestVideoPlayback } from "@/lib/cinema/video-playback";
 import { getCinemaClosingCredits } from "@/lib/cinema/closing-credits";
 import { CinemaFirstVisitHint, useFirstVisitHint } from "./cinema-first-visit-hint";
@@ -131,8 +130,6 @@ export function CinemaSlideshow({
       void requestVideoPlayback(video, true, true).then((started) => {
         if (started && !video.muted) setBlockedVideoId(null);
       });
-    } else if (!video) {
-      void primeAudioForLaterPlayback(cinemaVideo);
     }
   };
 
@@ -308,7 +305,7 @@ export function CinemaSlideshow({
   }, [exit, onClose, onShowGrid]);
 
   const { flashIcon, handleClickCapture, handleClick, handleTouchStart, handleTouchEnd } =
-    useCinemaInput(handleExit, eventSlug);
+    useCinemaInput(handleExit, eventSlug, cinemaVideo);
 
   // First-visit hint: chrome starts hidden so the hint teaches the tap.
   const chromeVisible = useCinemaShowControls();

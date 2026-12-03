@@ -163,6 +163,8 @@ export function MomentsViewContainer({
     } else if (!audio.isPlaying) {
       audio.show();
       void audio.play();
+    } else {
+      audio.prepareCinemaMix();
     }
   }, [eventSlug, initialPlaylist]);
 

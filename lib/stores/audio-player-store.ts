@@ -59,6 +59,7 @@ interface AudioPlayerState {
   // Volume state
   cinemaVolumeScale: number;
   setCinemaVolumeScale: (scale: number) => void;
+  prepareCinemaMix: () => void;
   volume: number; // 0.0 to 1.0
   isMuted: boolean;
 
@@ -369,6 +370,15 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
     } else {
       set({ shuffle: false });
     }
+  },
+
+  // A deep link may have started the current track natively before a gesture
+  // was available to unlock Web Audio. Upgrade it on the first cinema tap.
+  prepareCinemaMix: () => {
+    const { audioElement, tracks, currentIndex, isPlaying, isLoading } = get();
+    const track = tracks[currentIndex];
+    if (!audioElement || !track || (!isPlaying && !isLoading) || !musicOutput) return;
+    if (musicOutput.select(track.file_url) !== audioElement) void get().play();
   },
 
   // Cinema mixing is temporary and never changes the saved listening volume.
