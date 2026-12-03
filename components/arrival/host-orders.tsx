@@ -16,7 +16,7 @@ const actionKeys: Partial<Record<OrderStatus, string>> = {
   pending: "hostAccept", confirmed: "hostServe",
 };
 
-export function HostOrders({ orders, busy, act }: { orders: HostOrder[]; busy: boolean; act: HostAction }) {
+export function HostOrders({ orders, busy, act, ganeya = false }: { orders: HostOrder[]; busy: boolean; act: HostAction; ganeya?: boolean }) {
   const t = useTranslations("arrival");
   const locale = useLocale();
   const [showDone, setShowDone] = useState(false);
@@ -27,7 +27,7 @@ export function HostOrders({ orders, busy, act }: { orders: HostOrder[]; busy: b
       <h2 className="text-xl font-semibold">{t("hostOrderQueue")}</h2>
       <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={showDone} onChange={event => setShowDone(event.target.checked)} className="h-5 w-5 accent-primary" />{t("hostShowDone")}</label>
     </div>
-    <p className="text-sm text-muted-foreground">{t("sponsorHostPaymentHint")}</p>
+    <p className="text-sm text-muted-foreground">{t(ganeya ? "ganeyaHostPaymentHint" : "sponsorHostPaymentHint")}</p>
     {!visible.length && <p className="border-y py-8 text-muted-foreground">{t("hostNoOrders")}</p>}
     {visible.map(order => <article key={order.id} className="space-y-3 rounded-lg border bg-card p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -37,7 +37,7 @@ export function HostOrders({ orders, busy, act }: { orders: HostOrder[]; busy: b
       <p className="text-sm text-muted-foreground">{t(statusKeys[order.status])} · {new Date(order.created_at).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })} · #{order.id.slice(-6).toUpperCase()}</p>
       <ul className="space-y-1">{order.items.map((item, index) => <li key={`${item.name_snapshot}-${index}`}><span className="mr-2 font-semibold tabular-nums">{item.qty}×</span>{item.name_snapshot}</li>)}</ul>
       {order.note && <p className="border-l-2 pl-3 text-sm">{order.note}</p>}
-      {(order.sponsored_vnd ?? 0) > 0 && <OrderPaymentSummary order={order} staff />}
+      {(order.sponsored_vnd ?? 0) > 0 && <OrderPaymentSummary order={order} staff ganeya={ganeya} />}
       {order.ready_for_preparation === false && order.status !== "cancelled" && <p className="border-l-2 border-primary pl-3 text-sm font-medium">{t("sponsorWaitForCheckIn")}</p>}
       <div className="flex flex-wrap gap-2 border-t pt-3">
         {nextStatus[order.status] && <button type="button" disabled={busy || order.ready_for_preparation === false} onClick={() => void act({ action: "setOrderStatus", orderId: order.id, status: nextStatus[order.status], expectedStatus: order.status })} className="min-h-12 rounded-lg bg-primary px-4 font-medium text-primary-foreground disabled:opacity-50">{t(actionKeys[order.status]!)}</button>}

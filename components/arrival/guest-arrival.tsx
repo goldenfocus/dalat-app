@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { ArrivalContext, ArrivalReceipt } from "@/lib/arrival/types";
 import { ArrivalMenu, cartLines, type ArrivalQuantities } from "./arrival-menu";
+import { isGaneyaLaunchOffer } from "@/lib/arrival/ganeya-offer";
 import { ArrivalOrderView, ArrivalReceiptView } from "./arrival-receipt";
 import { SaveAccountCard } from "./save-account-card";
 import { StaffDeskEntry } from "./staff-desk-entry";
@@ -209,7 +210,7 @@ export function GuestArrival({ slug }: { slug: string }) {
       {receipt && /^language-exchange-social-house-z8oc-\d{8}$/.test(slug) && <EventPractice slug={slug} />}
       {loading ? <p className="py-16 text-muted-foreground" role="status">{t("loading")}</p> : !context ? (
         <div className="space-y-4 py-12"><p role="alert">{t("loadError")}</p><Button className="scroll-mb-28 min-h-12" onClick={() => void refresh()}>{t("retry")}</Button></div>
-      ) : receipt ? <><ArrivalReceiptView receipt={receipt} stale={stale} onRefresh={() => void refresh()} />{!receipt.participant.user_id && <SaveAccountCard />}</> : !context.event.isOpen ? (
+      ) : receipt ? <><ArrivalReceiptView ganeya={isGaneyaLaunchOffer(slug)} receipt={receipt} stale={stale} onRefresh={() => void refresh()} />{!receipt.participant.user_id && <SaveAccountCard />}</> : !context.event.isOpen ? (
         <div className="space-y-4 py-12"><h1 className="text-2xl font-semibold">{context.event.title}</h1><time dateTime={context.event.startsAt} className="block text-foreground">{new Intl.DateTimeFormat(locale, { dateStyle: "full", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(context.event.startsAt))}</time><p role="status" className="text-muted-foreground">{t("errorClosed")}</p><Button variant="outline" className="scroll-mb-28 min-h-12" onClick={() => void refresh()}>{t("refresh")}</Button></div>
       ) : (
         <>
@@ -242,7 +243,7 @@ export function GuestArrival({ slug }: { slug: string }) {
           {context.profile && step === 1 && (
             <div className="space-y-6">
               {context.profile && context.rsvpStatus === "going" && !context.priorOrder && menu.length > 0 && <DrinkMenuSheet context={context} open={showDrinkMenu} onLater={() => setShowDrinkMenu(false)} busy={busy} failed={!!error} quantities={quantities} onChange={setQuantities} selected={selectedSponsored} onSelect={setSelectedSponsored} note={note} onNoteChange={setNote} onReserve={() => void submit(true, true)} confirmLabel={t("checkInAndOrder")} />}
-              {context.priorOrder ? <><ArrivalOrderView order={context.priorOrder} />{context.rsvpStatus === "going" && <ExistingDrinkOffer eligible={context.sponsorEligibility?.eligible} event={context.event} order={context.priorOrder} onClaimed={order => setContext({ ...context, priorOrder: order })} />}</> : menu.length > 0 && <details className="rounded-lg border border-border p-3">
+              {context.priorOrder ? <><ArrivalOrderView ganeya={isGaneyaLaunchOffer(slug)} order={context.priorOrder} />{context.rsvpStatus === "going" && <ExistingDrinkOffer eligible={context.sponsorEligibility?.eligible} event={context.event} order={context.priorOrder} onClaimed={order => setContext({ ...context, priorOrder: order })} />}</> : menu.length > 0 && <details className="rounded-lg border border-border p-3">
                 <summary className="flex min-h-11 cursor-pointer items-center font-medium">{t(context.sponsorEligibility?.eligible ? "registration.chooseFreeDrink" : "registration.chooseFromMenu")}</summary>
                 <p className="mb-4 mt-2 text-sm text-muted-foreground">{t("menuHint")}</p>
                 <ArrivalMenu sections={menu} quantities={quantities} onChange={setQuantities} note={note} onNoteChange={setNote} disabled={busy} />

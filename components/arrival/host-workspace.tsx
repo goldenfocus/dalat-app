@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ArrowLeft, RefreshCw } from "lucide-react";
 import { Link } from "@/lib/i18n/routing";
 import { HostArrivals } from "./host-arrivals";
+import { isGaneyaLaunchOffer } from "@/lib/arrival/ganeya-offer";
 import { HostOrders } from "./host-orders";
 import { HostTeam } from "./host-team";
 import { DrinkOfferSettings } from "./drink-offer-settings";
@@ -125,7 +126,7 @@ export function HostWorkspace({ slug }: { slug: string }) {
           <HostTabs value={visibleTab} onChange={setTab} label={t("hostTabs")} items={tabs.map(value=>({value,label:value === "tables" ? game("tablesTab") : value === "arrivals" ? game("checkInTab") : t(`host${value === "orders" ? "Orders" : value === "sponsor" ? "Sponsor" : "Team"}`)}))}>
           {visibleTab === "tables" && <EventPractice slug={slug} />}
           {visibleTab === "arrivals" && data.access.canWelcome && <HostArrivals data={data} slug={slug} guestPath={guestPath} busy={busy} onSaved={reload} />}
-          {visibleTab === "orders" && data.access.canOrder && <HostOrders orders={data.orders} busy={busy} act={act} />}
+          {visibleTab === "orders" && data.access.canOrder && <HostOrders ganeya={isGaneyaLaunchOffer(slug)} orders={data.orders} busy={busy} act={act} />}
           {visibleTab === "sponsor" && data.access.canManage && <>{data.event.sponsorship && <details className="mb-6"><summary className="cursor-pointer py-3 font-medium">{t("registration.editOffer")}</summary><DrinkOfferSettings key={`${data.event.sponsorship.rsvpLimit}:${data.event.sponsorship.eligibleItemIds.join(",")}`} slug={slug} limit={data.event.sponsorship.rsvpLimit ?? 100} itemIds={data.event.sponsorship.eligibleItemIds} menu={data.menu} onSaved={reload} /></details>}<SponsorLedger data={data} busy={busy} act={act} /></>}
           {visibleTab === "team" && data.access.canManage && <HostTeam staff={data.staff} busy={busy} act={act} />}
           </HostTabs>
