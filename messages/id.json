@@ -4482,6 +4482,10 @@
     "saveAccountLater": "Sepenuhnya opsional. Check-in kamu tetap aman."
   },
   "eventPractice": {
+    "ganeyaDinnerFloor": "Makan malam · lantai 2",
+    "ganeyaDinnerSeat": "Meja {table} · Kursi {seat}",
+    "ganeyaDinnerHelp": "Tanyakan tempat dudukmu kepada tuan rumah.",
+    "ganeyaGamesFloor": "Permainan kelompok · lantai 3",
     "sampleQr": "QR contoh",
     "checkInTab": "Check-in",
     "tablesTab": "Meja",

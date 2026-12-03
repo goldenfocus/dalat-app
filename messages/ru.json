@@ -4482,6 +4482,10 @@
     "saveAccountLater": "Совершенно необязательно. Ваша отметка сохранится в любом случае."
   },
   "eventPractice": {
+    "ganeyaDinnerFloor": "Ужин · 2-й этаж",
+    "ganeyaDinnerSeat": "Стол {table} · Место {seat}",
+    "ganeyaDinnerHelp": "Уточните своё место за ужином у ведущего.",
+    "ganeyaGamesFloor": "Групповые игры · 3-й этаж",
     "sampleQr": "Тестовый QR-код",
     "checkInTab": "Регистрация",
     "tablesTab": "Столы",

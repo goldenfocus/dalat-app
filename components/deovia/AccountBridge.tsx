@@ -3,12 +3,14 @@ import type { AuthChangeEvent } from '@supabase/supabase-js';
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { isPracticeEvent } from '@/lib/practice/events';
 export function AccountBridge() {
   const pathname = usePathname();
   useEffect(() => {
     if (/^\/(?:[a-z]{2}\/)?(?:auth|login|onboarding)(?:[/?]|$)/.test(location.pathname)) return;
     // Event entry must stay in DaLat, including fresh guest and staff sessions.
-    if (/^\/(?:[a-z]{2}\/)?(?:practice\/rehearsal(?:\/|$)|events\/language-exchange-social-house-z8oc-\d{8}(?:\/|$))/.test(location.pathname)) return;
+    const eventSlug = location.pathname.match(/^\/(?:[a-z]{2}\/)?events\/([^/]+)/)?.[1];
+    if (/^\/(?:[a-z]{2}\/)?practice\/rehearsal(?:\/|$)/.test(location.pathname) || (eventSlug && isPracticeEvent(eventSlug))) return;
     let stopped = false;
     let interrupted = false;
     const initialPath = location.pathname + location.search;

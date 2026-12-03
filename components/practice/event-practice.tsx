@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/lib/i18n/routing";
 import { useViewer } from "@/lib/hooks/use-viewer";
 import type { PracticeView } from "@/lib/practice/model";
+import { isGaneyaLaunchOffer } from "@/lib/arrival/ganeya-offer";
 import { PracticeCheckIn } from "./practice-check-in";
 import { PracticeHost } from "./practice-host";
 import { PracticeGuest } from "./practice-guest";
@@ -145,7 +146,12 @@ export function EventPractice({ slug, transport, hostPanel = "tables" }: { slug:
     {!transport && <div className="flex justify-end"><PracticeLanguage /></div>}
     <h2 id="practice-heading" className="sr-only">{t(view?.me ? "yourPartner" : view?.canStart ? "title" : "findPartner")}</h2>
     {!view && <p role="status">{t("loading")}</p>}
-    {view?.me && !view.canStart && <PracticeGuest gameKey={transport ? undefined : `dalat-game:${slug}`} view={view} busy={busy} act={act} remaining={remaining} onProfile={!transport && profile?.id ? () => setShowProfile(true) : undefined} />}
+    {view?.me && !view.canStart && view.dinner && view.presence === "present" && <div className="rounded-xl border border-primary/30 bg-primary/5 p-4">
+      <p className="text-sm text-muted-foreground">{t("ganeyaDinnerFloor")}</p>
+      <p className="mt-1 font-semibold">{view.dinner.mySeat ? t("ganeyaDinnerSeat", view.dinner.mySeat) : t("ganeyaDinnerHelp")}</p>
+    </div>}
+    {view?.me && !view.canStart && view.round && isGaneyaLaunchOffer(slug) && <p className="text-sm font-semibold">{t("ganeyaGamesFloor")}</p>}
+    {view?.me && !view.canStart && (!view.dinner || view.presence !== "present") && <PracticeGuest gameKey={transport ? undefined : `dalat-game:${slug}`} view={view} busy={busy} act={act} remaining={remaining} onProfile={!transport && profile?.id ? () => setShowProfile(true) : undefined} />}
     {!transport && profile?.id && <PracticeProfile key={profile.id} open={showProfile} onClose={() => { setShowProfile(false); void load(); }} />}
     {view && !view.me && !view.canStart && <div className="space-y-2">
       <Button asChild className="practice-primary min-h-12 w-full"><Link href={`/events/${slug}/arrive`}>{t("arrival")}</Link></Button>
@@ -157,6 +163,14 @@ export function EventPractice({ slug, transport, hostPanel = "tables" }: { slug:
         </form>
       </details>
     </div>}
+    {!!view?.dinner?.assigned?.length && <details className="rounded-xl border p-4" open>
+      <summary className="cursor-pointer font-semibold">{t("ganeyaDinnerFloor")}</summary>
+      <ul className="mt-3 divide-y">
+        {view.dinner.assigned.map(seat => <li key={seat.id} className="flex justify-between gap-3 py-2 text-sm">
+          <span>{seat.name}</span><span className="text-muted-foreground">{t("ganeyaDinnerSeat", { table: seat.table, seat: seat.seat })}</span>
+        </li>)}
+      </ul>
+    </details>}
     {view?.canStart && (hostPanel === "checkIn" ? <PracticeCheckIn view={view} busy={busy} act={act} /> : <PracticeHost view={view} ticket={transport ? undefined : issueTicket} busy={busy} act={act} remaining={remaining} changeoverRemaining={changeoverRemaining} />)}
     {(error || actionError) && <div role="alert" className="flex items-center justify-between gap-2 text-sm"><p>{t(actionError ?? (view ? "stale" : "error"))}</p><Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={t("refresh")} disabled={busy} onClick={() => void load()}><RefreshCw aria-hidden className="h-4 w-4" /></Button></div>}
   </section>;

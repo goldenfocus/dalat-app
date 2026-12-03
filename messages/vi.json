@@ -4482,6 +4482,10 @@
     "saveAccountLater": "Không bắt buộc đâu. Lượt check-in của bạn vẫn được giữ nguyên."
   },
   "eventPractice": {
+    "ganeyaDinnerFloor": "Dùng bữa · tầng 2",
+    "ganeyaDinnerSeat": "Bàn {table} · Chỗ {seat}",
+    "ganeyaDinnerHelp": "Hỏi người đón khách để được xếp chỗ dùng bữa nhé.",
+    "ganeyaGamesFloor": "Trò chơi nhóm · tầng 3",
     "sampleQr": "Mã QR mẫu",
     "checkInTab": "Điểm danh",
     "tablesTab": "Bàn",

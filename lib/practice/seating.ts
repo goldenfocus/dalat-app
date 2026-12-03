@@ -29,6 +29,7 @@ export function remapSeatingIdentity(
   return {
     ...state,
     numbers: map(state.numbers),
+    ...(state.dinnerSeating ? { dinnerSeating: map(state.dinnerSeating) } : {}),
     presence: map(state.presence),
     participation: map(state.participation),
     rounds: state.rounds.map((round) => ({

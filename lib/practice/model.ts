@@ -1,3 +1,4 @@
+import type { DinnerSeat, DinnerSeating } from "./dinner";
 import type { ArrivalParticipant } from "@/lib/arrival/types";
 import { learningTargets } from "@/lib/arrival/languages";
 
@@ -10,8 +11,8 @@ export type Person = { id: string; name: string; speaks: string[]; learns: strin
 export type Seating = { groups: Person[][]; assignments: TableAssignment[]; locked?: boolean };
 export type Round = { number: number; startedAt: string; minutes: number; groups: Person[][]; endsAt?: string; pausedAt?: string; remainingSeconds?: number; endedAt?: string; changeoverEndsAt?: string; assignments?: TableAssignment[] };
 export type Draft = { id: string; round: number; minutes: number; groups: Person[][]; assignments: TableAssignment[]; rosterFingerprint: string; createdAt: string };
-export type PracticeState = { rounds: Round[]; seating?: Seating; participation?: Record<string, Participation>; presence?: Record<string, Exclude<Presence, "pending">>; numbers?: Record<string, number>; tables?: Table[]; floorPolicy?: FloorPolicy; draft?: Draft | null };
-export type PracticeView = { canStart: boolean; count: number; round: Round | null; me: Person | null; groups: Person[][]; myGroup?: Person[]; myGroupNumber?: number | null; myTable?: TableAssignment | null; planned?: boolean; assignments?: TableAssignment[]; participation?: Participation | null; presence?: Presence | null; participants?: (Person & { participation: Participation; presence?: Presence })[]; revision?: number; serverNow?: string; tables?: Table[]; floorPolicy?: FloorPolicy; draft?: Draft | null };
+export type PracticeState = { rounds: Round[]; dinnerSeating?: DinnerSeating; seating?: Seating; participation?: Record<string, Participation>; presence?: Record<string, Exclude<Presence, "pending">>; numbers?: Record<string, number>; tables?: Table[]; floorPolicy?: FloorPolicy; draft?: Draft | null };
+export type PracticeView = { dinner?: { mySeat: DinnerSeat | null; assigned?: (DinnerSeat & { id: string; name: string })[] }; canStart: boolean; count: number; round: Round | null; me: Person | null; groups: Person[][]; myGroup?: Person[]; myGroupNumber?: number | null; myTable?: TableAssignment | null; planned?: boolean; assignments?: TableAssignment[]; participation?: Participation | null; presence?: Presence | null; participants?: (Person & { participation: Participation; presence?: Presence })[]; revision?: number; serverNow?: string; tables?: Table[]; floorPolicy?: FloorPolicy; draft?: Draft | null };
 
 export const DEFAULT_ROUND_MINUTES = 20;
 

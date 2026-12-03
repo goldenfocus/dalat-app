@@ -4482,6 +4482,10 @@
     "saveAccountLater": "任意です。どちらでもチェックインはそのまま残ります。"
   },
   "eventPractice": {
+    "ganeyaDinnerFloor": "夕食 · 2階",
+    "ganeyaDinnerSeat": "テーブル {table} · 座席 {seat}",
+    "ganeyaDinnerHelp": "夕食の座席は受付でお尋ねください。",
+    "ganeyaGamesFloor": "グループゲーム · 3階",
     "sampleQr": "サンプルQR",
     "checkInTab": "受付",
     "tablesTab": "テーブル",

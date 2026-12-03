@@ -4482,6 +4482,10 @@
     "saveAccountLater": "ไม่บังคับ การเช็กอินของคุณยังอยู่เหมือนเดิม"
   },
   "eventPractice": {
+    "ganeyaDinnerFloor": "อาหารเย็น · ชั้น 2",
+    "ganeyaDinnerSeat": "โต๊ะ {table} · ที่นั่ง {seat}",
+    "ganeyaDinnerHelp": "สอบถามเจ้าภาพเรื่องที่นั่งสำหรับมื้อเย็น",
+    "ganeyaGamesFloor": "เกมกลุ่ม · ชั้น 3",
     "sampleQr": "QR ตัวอย่าง",
     "checkInTab": "เช็กอิน",
     "tablesTab": "โต๊ะ",

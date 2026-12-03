@@ -12,7 +12,6 @@ export function initialPracticeState(slug: string): PracticeState {
     floorPolicy: "upstairs",
     tables: [
       ...Array.from({ length: 12 }, (_, index) => ({ number: index + 1, floor: "upstairs" as const, capacity: 5, available: true })),
-      ...[13, 14, 15].map(number => ({ number, floor: "downstairs" as const, capacity: 10, available: true })),
     ],
   };
 }
