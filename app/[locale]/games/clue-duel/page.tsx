@@ -3,6 +3,7 @@ import { ArrowDownRight, ChevronLeft } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { cluePacks, gameModes, getClueDuelUrl, selectCluePack, selectGameMode } from "@/lib/games/catalog";
 import { ClueGameFrame } from "@/components/games/clue-game-frame";
+import { ganeyaGameEventSlug } from "@/lib/games/clue-room";
 import { issueClueAccountProof } from "@/lib/games/clue-account";
 import { createClient } from "@/lib/supabase/server";
 import { Link, type Locale } from "@/lib/i18n/routing";
@@ -19,8 +20,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return generateLocalizedMetadata({
     locale,
     path: "/games/clue-duel",
-    title: t(event === "sushi-language-exchange-ganeya-2026-12-03" ? "teamChallenge" : "clueDuel"),
-    description: t(event === "sushi-language-exchange-ganeya-2026-12-03" ? "teamChallengeDescription" : "duelDescription"),
+    title: t(event === ganeyaGameEventSlug ? "teamChallenge" : "clueDuel"),
+    description: t(event === ganeyaGameEventSlug ? "teamChallengeDescription" : "duelDescription"),
   });
 }
 
@@ -33,7 +34,7 @@ export default async function ClueDuelPage({ params, searchParams }: Props) {
   const length = query.length === "3" ? 3 : 5;
   const event = typeof query.event === "string" && /^[a-z0-9-]{1,120}$/u.test(query.event) ? query.event : null;
 
-  const ganeya = event === "sushi-language-exchange-ganeya-2026-12-03";
+  const ganeya = event === ganeyaGameEventSlug;
   if (ganeya && mode?.id === "teams") {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
