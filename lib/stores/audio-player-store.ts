@@ -1,3 +1,4 @@
+import { createMusicOutput } from "@/lib/audio/music-output";
 import { isMediaAutoplayBlocked } from "@/lib/audio/user-gesture-unlock";
 import { create } from "zustand";
 
@@ -72,7 +73,7 @@ interface AudioPlayerState {
   setAudioElement: (element: HTMLAudioElement | null) => void;
   setPlaylist: (tracks: AudioTrack[], playlist: PlaylistInfo, startIndex?: number) => void;
   playTrack: (index: number) => void;
-  play: () => Promise<void>;
+  play: (restart?: boolean) => Promise<void>;
   pause: () => void;
   togglePlay: () => void;
   next: () => void;
@@ -135,6 +136,7 @@ function getStoredMuted(): boolean {
 }
 
 let playAttempt = 0;
+let musicOutput: ReturnType<typeof createMusicOutput> | null = null;
 
 export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
   // Initial state
@@ -166,10 +168,11 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
 
   // Store the audio element reference
   setAudioElement: (element) => {
+    musicOutput?.dispose();
+    musicOutput = element ? createMusicOutput(element) : null;
     if (element) {
-      // Apply saved volume settings
       const { volume, isMuted, cinemaVolumeScale } = get();
-      element.volume = isMuted ? 0 : volume * cinemaVolumeScale;
+      musicOutput?.setLevel(element, isMuted ? 0 : volume * cinemaVolumeScale);
     }
     set({ audioElement: element });
     if (element && get().isVisible) void get().play();
@@ -194,16 +197,12 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
       lyricsOffset: savedOffset,  // Load saved timing offset for this track
     });
 
-    const { audioElement } = get();
-    if (audioElement && track) {
-      audioElement.src = track.file_url;
-      void get().play();
-    }
+    if (get().audioElement && track) void get().play(true);
   },
 
   // Play a specific track by index
   playTrack: (index) => {
-    const { tracks, audioElement } = get();
+    const { tracks } = get();
     if (index < 0 || index >= tracks.length) return;
 
     const track = tracks[index];
@@ -218,46 +217,46 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
       lyricsOffset: savedOffset,  // Load saved timing offset for this track
     });
 
-    if (audioElement && track) {
-      audioElement.src = track.file_url;
-      audioElement.load();
-    }
-
-    void get().play();
+    void get().play(true);
   },
 
   // Play — calls audioElement.play() immediately to preserve iOS user gesture context.
   // Previous version awaited canplaythrough first, which broke the gesture chain.
-  play: async () => {
-    const { audioElement, tracks, currentIndex } = get();
+  play: async (restart = false) => {
+    const { audioElement: previous, tracks, currentIndex, volume, cinemaVolumeScale, isMuted } = get();
     const track = tracks[currentIndex];
+    if (!previous || !track || !musicOutput) return;
 
-    if (!audioElement || !track) return;
-
+    const audioElement = musicOutput.select(track.file_url);
+    const source = new URL(track.file_url, document.baseURI).href;
+    const position = !restart && previous.src === source ? previous.currentTime : 0;
+    if (audioElement !== previous) {
+      // Change the active element first, so stale pause/error events cannot
+      // change the transport for the next source.
+      set({ audioElement });
+      previous.pause();
+    }
+    musicOutput.setLevel(audioElement, isMuted ? 0 : volume * cinemaVolumeScale);
     const attempt = ++playAttempt;
     try {
       set({ isLoading: true });
       if (attempt !== playAttempt) return;
+      if (restart || audioElement.src !== source || audioElement.error) audioElement.src = source;
+      if (audioElement !== previous) audioElement.currentTime = position;
 
-      // Ensure correct source is set, or reload if previous load errored
-      const filename = track.file_url.split('/').pop() || '';
-      const needsLoad = !audioElement.src ||
-        !audioElement.src.includes(filename) ||
-        audioElement.error;
-
-      if (needsLoad) {
-        audioElement.src = track.file_url;
-      }
-
-      // Call play() immediately — the browser handles buffering internally.
-      // This preserves user gesture context on iOS (awaiting canplaythrough broke it).
-      await audioElement.play();
+      // Initiate both operations synchronously while the trusted click is active.
+      await Promise.all([musicOutput.resume(audioElement), audioElement.play()]);
       if (attempt !== playAttempt) return;
       set({ isPlaying: true, isLoading: false, autoplayBlocked: false });
     } catch (error) {
       if (attempt !== playAttempt) return;
-      console.warn('[AudioPlayer] Autoplay blocked (will retry on user interaction):', (error as Error).name);
-      set({ isPlaying: false, isLoading: false, autoplayBlocked: isMediaAutoplayBlocked(error) });
+      const blocked = isMediaAutoplayBlocked(error);
+      if (!blocked && musicOutput.fallBack(audioElement, track.file_url)) {
+        // A playable file can still fail an anonymous CORS request.
+        return get().play(restart);
+      }
+      console.warn('[AudioPlayer] Playback failed:', (error as Error).name);
+      set({ isPlaying: false, isLoading: false, autoplayBlocked: blocked });
     }
   },
 
@@ -376,7 +375,7 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
   setCinemaVolumeScale: (scale) => {
     const cinemaVolumeScale = Math.max(0, Math.min(1, scale));
     const { audioElement, isMuted, volume } = get();
-    if (audioElement) audioElement.volume = isMuted ? 0 : volume * cinemaVolumeScale;
+    if (audioElement) musicOutput?.setLevel(audioElement, isMuted ? 0 : volume * cinemaVolumeScale);
     set({ cinemaVolumeScale });
   },
 
@@ -386,7 +385,7 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
     const clampedVolume = Math.max(0, Math.min(1, volume));
 
     if (audioElement) {
-      audioElement.volume = isMuted ? 0 : clampedVolume * cinemaVolumeScale;
+      musicOutput?.setLevel(audioElement, isMuted ? 0 : clampedVolume * cinemaVolumeScale);
     }
 
     // Persist to localStorage
@@ -402,7 +401,7 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
     const newMuted = !isMuted;
 
     if (audioElement) {
-      audioElement.volume = newMuted ? 0 : volume * cinemaVolumeScale;
+      musicOutput?.setLevel(audioElement, newMuted ? 0 : volume * cinemaVolumeScale);
     }
 
     // Persist to localStorage

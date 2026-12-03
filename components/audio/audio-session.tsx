@@ -19,55 +19,40 @@ export function AudioSession() {
   const setAudioElement = useAudioPlayerStore((state) => state.setAudioElement);
 
   useEffect(() => {
-    if (audioElement) return;
+    if (!audioElement) {
+      const audio = new Audio();
+      audio.preload = "metadata";
+      setAudioElement(audio);
+      return;
+    }
 
-    const audio = new Audio();
-    audio.preload = "metadata";
-
-    audio.addEventListener("loadedmetadata", () => {
-      const duration = audio.duration;
-      if (duration && Number.isFinite(duration) && duration > 0) {
-        useAudioPlayerStore.getState().setDuration(duration);
-      }
-    });
-
-    audio.addEventListener("durationchange", () => {
-      const duration = audio.duration;
-      if (duration && Number.isFinite(duration) && duration > 0) {
-        useAudioPlayerStore.getState().setDuration(duration);
-      }
-    });
-
-    audio.addEventListener("timeupdate", () => {
-      useAudioPlayerStore.getState().setCurrentTime(audio.currentTime);
-    });
-
-    audio.addEventListener("ended", () => {
+    // Only the current output drives the player. On iOS, a cross-origin
+    // third-party track can switch back from the Web Audio mix to native.
+    const controller = new AbortController();
+    const listen = (type: string, handler: () => void) => {
+      audioElement.addEventListener(type, () => {
+        if (useAudioPlayerStore.getState().audioElement === audioElement) handler();
+      }, { signal: controller.signal });
+    };
+    const setDuration = () => {
+      const duration = audioElement.duration;
+      if (duration > 0 && Number.isFinite(duration)) useAudioPlayerStore.getState().setDuration(duration);
+    };
+    listen("loadedmetadata", setDuration);
+    listen("durationchange", setDuration);
+    listen("timeupdate", () => useAudioPlayerStore.getState().setCurrentTime(audioElement.currentTime));
+    listen("ended", () => {
       const player = useAudioPlayerStore.getState();
-
-      if (player.repeatMode === "one") {
-        audio.currentTime = 0;
-        audio.play().catch(console.error);
-      } else {
-        player.next();
-      }
+      if (player.repeatMode === "one") void player.play(true);
+      else player.next();
     });
-
-    audio.addEventListener("play", () => {
-      useAudioPlayerStore.getState().setIsPlaying(true);
-    });
-
-    audio.addEventListener("pause", () => {
-      useAudioPlayerStore.getState().setIsPlaying(false);
-    });
-
-    audio.addEventListener("error", (event) => {
-      console.error("Audio error:", event);
+    listen("play", () => useAudioPlayerStore.getState().setIsPlaying(true));
+    listen("pause", () => useAudioPlayerStore.getState().setIsPlaying(false));
+    listen("error", () => {
       useAudioPlayerStore.getState().setIsPlaying(false);
       useAudioPlayerStore.getState().setIsLoading(false);
     });
-
-    setAudioElement(audio);
+    return () => controller.abort();
   }, [audioElement, setAudioElement]);
 
   useEffect(() => {
