@@ -9,6 +9,7 @@ import { languagePreferencesSchema, learningTargets } from "@/lib/arrival/langua
 import { legacyLanguageChoices } from "@/lib/arrival/language-compat";
 import { moveSeat, planSeating, remapSeatingIdentity } from "./seating";
 import { claimCookieName, signClaim, verifyClaim } from "./claim";
+import { initialPracticeState, isPracticeEvent } from "./events";
 
 export type PracticeMutation =
   | { action: "participation"; expectedRevision: number; status: Participation; participantId?: string }
@@ -23,11 +24,8 @@ export type PracticeMutation =
   | { action: "pause" | "resume" | "end"; expectedRevision: number }
   | { action: "extend"; expectedRevision: number; seconds: number };
 
-const PRACTICE_SERIES = /^language-exchange-social-house-z8oc-\d{8}$/;
-
 export async function practiceContext(slug: string) {
-  // Restrict the pilot to the existing language-exchange series.
-  if (!PRACTICE_SERIES.test(slug)) throw new Error("event_not_found");
+  if (!isPracticeEvent(slug)) throw new Error("event_not_found");
   const context = await arrivalContext(slug);
   const { admin, event, user, access } = context;
   const [arrivals, legacy, stored, staff, metadata] = await Promise.all([
@@ -109,7 +107,7 @@ export async function practiceContext(slug: string) {
     const claim = (await cookies()).get(claimCookieName(event.id))?.value;
     if (claim) ownId = verifyClaim(claim, event.id, process.env.SUPABASE_SERVICE_ROLE_KEY!);
   }
-  const state = remapSeatingIdentity(stored.data?.state || { rounds: [] }, aliases);
+  const state = remapSeatingIdentity(stored.data?.state || initialPracticeState(slug), aliases);
   const canStart = access.canManage || access.canWelcome;
   return { ...context, people, staffIds, ownId: ownId ? aliases.get(ownId) || ownId : null, aliases, personUsers, languageProfiles, state, revision: stored.data?.revision ?? -1, canStart };
 }
@@ -186,7 +184,7 @@ async function persist(c: Awaited<ReturnType<typeof practiceContext>>, state: Pr
  * undo or fail the check-in itself.
  */
 export async function confirmArrival(slug: string, participantId: string): Promise<boolean> {
-  if (!PRACTICE_SERIES.test(slug)) return false;
+  if (!isPracticeEvent(slug)) return false;
   try {
     for (let attempt = 0; attempt < 3; attempt++) {
       const c = await practiceContext(slug);
