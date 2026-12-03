@@ -5018,6 +5018,17 @@
     "adultsOnly": "Chỉ dành cho người lớn"
   },
   "games": {
+    "teamChallenge": "Thử thách giải đố đồng đội",
+    "teamChallengeDescription": "Cùng đồng đội giải các câu đố song ngữ.",
+    "resumeGame": "Vào lại trò chơi",
+    "exitGame": "Thoát trò chơi",
+    "watchAsGuest": "Xem với tư cách khách",
+    "joinAccountDescription": "Đăng nhập để tham gia đội và vào lại trò chơi từ bất kỳ điện thoại nào.",
+    "hostAccountDescription": "Đăng nhập để dẫn trò chơi. Bạn có thể vào lại phòng từ bất kỳ điện thoại hoặc máy tính nào.",
+    "roomUnavailable": "Không tìm thấy trò chơi. Hãy mở liên kết đội do người dẫn gửi.",
+    "openingRoom": "Đang mở trò chơi…",
+    "roomSaveError": "Chưa thể lưu trò chơi vào tài khoản của bạn.",
+    "tryRoomAgain": "Thử lại",
     "title": "Trò chơi",
     "description": "Chơi cùng nhau khi gặp mặt hoặc tự giải một câu đố nhanh.",
     "clueDuel": "Clue Duel",

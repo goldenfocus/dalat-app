@@ -5018,6 +5018,17 @@
     "adultsOnly": "仅限成人"
   },
   "games": {
+    "teamChallenge": "团队线索挑战",
+    "teamChallengeDescription": "组队一起解开双语谜题。",
+    "resumeGame": "返回游戏",
+    "exitGame": "退出游戏",
+    "watchAsGuest": "以访客身份观看",
+    "joinAccountDescription": "登录后即可加入队伍，并在任意手机上返回游戏。",
+    "hostAccountDescription": "登录后即可主持游戏，并从任意手机或电脑返回房间。",
+    "roomUnavailable": "未找到游戏，请打开主持人发来的队伍链接。",
+    "openingRoom": "正在打开游戏…",
+    "roomSaveError": "无法将此游戏保存到您的帐户。",
+    "tryRoomAgain": "重试",
     "title": "游戏",
     "description": "见面时一起玩，或自己快速解一道谜题。",
     "clueDuel": "Clue Duel",

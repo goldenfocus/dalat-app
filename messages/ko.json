@@ -5018,6 +5018,17 @@
     "adultsOnly": "성인만 가능"
   },
   "games": {
+    "teamChallenge": "팀 단서 챌린지",
+    "teamChallengeDescription": "팀원과 함께 두 언어로 된 단서를 풀어 보세요.",
+    "resumeGame": "게임 다시 열기",
+    "exitGame": "게임 나가기",
+    "watchAsGuest": "게스트로 관전",
+    "joinAccountDescription": "로그인하면 팀에 참가하고 어떤 휴대폰에서도 게임에 돌아올 수 있어요.",
+    "hostAccountDescription": "로그인하면 진행자가 될 수 있어요. 어떤 휴대폰이나 컴퓨터에서도 방에 돌아올 수 있어요.",
+    "roomUnavailable": "게임을 찾을 수 없어요. 진행자가 보낸 팀 링크를 열어 주세요.",
+    "openingRoom": "게임을 여는 중…",
+    "roomSaveError": "게임을 계정에 저장하지 못했어요.",
+    "tryRoomAgain": "다시 시도",
     "title": "게임",
     "description": "직접 만나 함께하거나 혼자 가볍게 단서를 풀어 보세요.",
     "clueDuel": "Clue Duel",

@@ -8,7 +8,7 @@ describe("games catalog", () => {
     expect(selectGameMode("https://elsewhere.test")).toBeUndefined();
     expect(selectCluePack("unknown").id).toBe("culture");
     const url = new URL(getClueDuelUrl("everybody", "culture", "vi", 3));
-    expect(url.origin).toBe("https://dalat-bonfire-duel.love-00b.workers.dev");
+    expect(url.origin).toBe("https://games.dalat.app");
     expect(Object.fromEntries(url.searchParams)).toEqual({ mode: "everybody", pack: "culture", lang: "vi", length: "3" });
   });
 

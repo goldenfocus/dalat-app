@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n/routing";
+import { clueDuelOrigin } from "./clue-room";
 
 export const gameModes = [
   { id: "duel", label: "oneOnOne", hint: "oneOnOneHint" },
@@ -23,7 +24,7 @@ export function selectCluePack(value: unknown) {
 }
 
 export function getClueDuelUrl(mode: GameMode, pack: CluePack, locale: Locale, length: 3 | 5) {
-  const url = new URL("https://dalat-bonfire-duel.love-00b.workers.dev/");
+  const url = new URL(clueDuelOrigin);
   url.searchParams.set("mode", mode);
   url.searchParams.set("pack", pack);
   url.searchParams.set("length", String(length));

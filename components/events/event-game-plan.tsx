@@ -23,7 +23,7 @@ export async function EventGamePlan({ slug, modes }: { slug: string; modes: unkn
               href={{ pathname: "/games/clue-duel", query: { mode: id, event: slug } }}
               className="inline-flex min-h-11 flex-wrap items-center gap-x-2 rounded-lg border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2"
             >
-              <span>{t("clueDuel")}</span>
+              <span>{t(id === "duel" ? "clueDuel" : "teamChallenge")}</span>
               <span className="text-muted-foreground">{t(label)}</span>
             </Link>
           </li>

@@ -5018,6 +5018,17 @@
     "adultsOnly": "Khusus dewasa"
   },
   "games": {
+    "teamChallenge": "Tantangan Petunjuk Tim",
+    "teamChallengeDescription": "Pecahkan petunjuk dwibahasa bersama timmu.",
+    "resumeGame": "Lanjutkan permainan",
+    "exitGame": "Keluar dari permainan",
+    "watchAsGuest": "Tonton sebagai tamu",
+    "joinAccountDescription": "Masuk untuk bergabung dengan tim dan melanjutkan permainan dari ponsel mana pun.",
+    "hostAccountDescription": "Masuk untuk memandu permainan. Kamu bisa kembali ke ruangan dari ponsel atau komputer mana pun.",
+    "roomUnavailable": "Permainan tidak ditemukan. Buka tautan tim dari pemandu.",
+    "openingRoom": "Membuka permainan…",
+    "roomSaveError": "Permainan ini tidak dapat disimpan ke akunmu.",
+    "tryRoomAgain": "Coba lagi",
     "title": "Permainan",
     "description": "Main bareng saat bertemu atau pecahkan satu teka-teki singkat sendiri.",
     "clueDuel": "Clue Duel",

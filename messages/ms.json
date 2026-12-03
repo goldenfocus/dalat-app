@@ -5018,6 +5018,17 @@
     "adultsOnly": "Dewasa sahaja"
   },
   "games": {
+    "teamChallenge": "Cabaran Petunjuk Berpasukan",
+    "teamChallengeDescription": "Selesaikan petunjuk dwibahasa bersama pasukan anda.",
+    "resumeGame": "Sambung permainan",
+    "exitGame": "Keluar daripada permainan",
+    "watchAsGuest": "Tonton sebagai tetamu",
+    "joinAccountDescription": "Log masuk untuk menyertai pasukan dan kembali ke permainan daripada mana-mana telefon.",
+    "hostAccountDescription": "Log masuk untuk menjadi hos. Anda boleh kembali ke bilik daripada mana-mana telefon atau komputer.",
+    "roomUnavailable": "Permainan tidak ditemui. Buka pautan pasukan daripada hos.",
+    "openingRoom": "Membuka permainan…",
+    "roomSaveError": "Permainan ini tidak dapat disimpan ke akaun anda.",
+    "tryRoomAgain": "Cuba lagi",
     "title": "Permainan",
     "description": "Bermain bersama secara bersemuka atau cuba selesaikan satu teka-teki ringkas sendiri.",
     "clueDuel": "Clue Duel",

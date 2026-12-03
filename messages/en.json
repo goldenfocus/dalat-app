@@ -5018,6 +5018,17 @@
     "adultsOnly": "Adults only"
   },
   "games": {
+    "teamChallenge": "Team Clue Challenge",
+    "teamChallengeDescription": "Solve bilingual clues together in teams.",
+    "resumeGame": "Resume game",
+    "exitGame": "Exit game",
+    "watchAsGuest": "Watch as a guest",
+    "joinAccountDescription": "Sign in to join your team and return to the game from any phone.",
+    "hostAccountDescription": "Sign in to host. You can return to your room from any phone or computer.",
+    "roomUnavailable": "This game could not be found. Open the team link from your host.",
+    "openingRoom": "Opening the game…",
+    "roomSaveError": "We couldn’t save this game to your account.",
+    "tryRoomAgain": "Try again",
     "title": "Games",
     "description": "Play together in person or solve a quick clue on your own.",
     "clueDuel": "Clue Duel",
