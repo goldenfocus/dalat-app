@@ -34,9 +34,9 @@ export function StaffDeskEntry({ slug, access }: { slug: string; access?: Arriva
 
   return <div className="my-5 space-y-2">
     <Link href={`/events/${slug}/host`} className="flex min-h-20 items-center gap-4 rounded-xl border border-primary/30 bg-primary/10 p-4 text-foreground transition-colors hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-    <ClipboardCheck aria-hidden className="h-7 w-7 shrink-0 text-primary" />
-    <span className="min-w-0 flex-1"><span className="block text-lg font-semibold">{t("staffDesk")}</span><span className="mt-1 block text-sm text-muted-foreground">{tasks}</span></span>
-    <ArrowRight aria-hidden className="h-5 w-5 shrink-0" />
+      <ClipboardCheck aria-hidden className="h-7 w-7 shrink-0 text-primary" />
+      <span className="min-w-0 flex-1"><span className="block text-lg font-semibold">{t("staffDesk")}</span><span className="mt-1 block text-sm text-muted-foreground">{tasks}</span></span>
+      <ArrowRight aria-hidden className="h-5 w-5 shrink-0" />
     </Link>
     {permissions.canManage && <Link href={`/events/${slug}/host?tab=team`}
       className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-medium">
