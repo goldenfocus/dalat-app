@@ -31,8 +31,8 @@ export default async function GamesPage({ params }: Props) {
       <div className="mt-7 grid gap-4 sm:grid-cols-2">
         <article className="flex flex-col items-start gap-3 rounded-2xl border bg-card p-5">
           <Flame className="size-7 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-          <h2 className="text-2xl font-bold">{t("clueDuel")}</h2>
-          <p className="flex-1 text-sm text-muted-foreground">{t("duelDescription")}</p>
+          <h2 className="text-2xl font-bold">{t("teamChallenge")}</h2>
+          <p className="flex-1 text-sm text-muted-foreground">{t("teamChallengeDescription")}</p>
           <Link href="/games/clue-duel" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-semibold text-primary-foreground">
             {t("hostRoom")}
           </Link>

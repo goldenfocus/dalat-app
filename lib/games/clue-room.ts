@@ -1,5 +1,5 @@
 export const ganeyaGameEventSlug = "sushi-language-exchange-ganeya-2026-12-03";
-export const clueDuelOrigin = "https://dalat-bonfire-duel.love-00b.workers.dev";
+export const clueDuelOrigin = "https://games.dalat.app";
 export const clueRoomPattern = /^[A-Z2-9]{10}$/u;
 export const clueInvitePattern = /^[a-f0-9]{32}$/u;
 export const clueTeamPattern = /^[a-j]$/u;

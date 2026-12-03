@@ -14,14 +14,14 @@ type Props = {
   searchParams: Promise<{ mode?: string | string[]; pack?: string | string[]; length?: string | string[]; event?: string | string[] }>;
 };
 
-export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
-  const [{ locale }, { event }] = await Promise.all([params, searchParams]);
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "games" });
   return generateLocalizedMetadata({
     locale,
     path: "/games/clue-duel",
-    title: t(event === ganeyaGameEventSlug ? "teamChallenge" : "clueDuel"),
-    description: t(event === ganeyaGameEventSlug ? "teamChallengeDescription" : "duelDescription"),
+    title: t("teamChallenge"),
+    description: t("teamChallengeDescription"),
   });
 }
 
@@ -87,7 +87,7 @@ export default async function ClueDuelPage({ params, searchParams }: Props) {
       {mode ? (
         <iframe
           src={getClueDuelUrl(mode.id, pack.id, locale, length)}
-          title={t("roomTitle")}
+          title={t(mode.id === "duel" ? "roomTitle" : "teamChallenge")}
           allow="clipboard-write; fullscreen; web-share"
           allowFullScreen
           referrerPolicy="no-referrer"
@@ -95,7 +95,7 @@ export default async function ClueDuelPage({ params, searchParams }: Props) {
         />
       ) : (
         <section className="max-w-xl rounded-2xl border bg-card p-4 sm:p-6">
-          <h1 className="text-3xl font-bold">{t("clueDuel")}</h1>
+          <h1 className="text-3xl font-bold">{t("teamChallenge")}</h1>
           <form className="mt-5 space-y-5" method="get">
             {event && <input type="hidden" name="event" value={event} />}
             <fieldset className="grid gap-2">
