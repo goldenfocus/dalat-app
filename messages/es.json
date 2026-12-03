@@ -5014,6 +5014,17 @@
     "adultsOnly": "Solo adultos"
   },
   "games": {
+    "teamChallenge": "Desafío de pistas por equipos",
+    "teamChallengeDescription": "Resuelvan juntos pistas bilingües por equipos.",
+    "resumeGame": "Volver al juego",
+    "exitGame": "Salir del juego",
+    "watchAsGuest": "Ver como invitado",
+    "joinAccountDescription": "Inicia sesión para unirte a tu equipo y volver al juego desde cualquier teléfono.",
+    "hostAccountDescription": "Inicia sesión para dirigir el juego. Puedes volver a tu sala desde cualquier teléfono u ordenador.",
+    "roomUnavailable": "No se encontró el juego. Abre el enlace del equipo que te dio el anfitrión.",
+    "openingRoom": "Abriendo el juego…",
+    "roomSaveError": "No pudimos guardar el juego en tu cuenta.",
+    "tryRoomAgain": "Reintentar",
     "title": "Juegos",
     "description": "Juega en persona con otras personas o resuelve una pista rápida por tu cuenta.",
     "clueDuel": "Clue Duel",

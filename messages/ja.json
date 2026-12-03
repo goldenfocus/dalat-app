@@ -5014,6 +5014,17 @@
     "adultsOnly": "成人のみ"
   },
   "games": {
+    "teamChallenge": "チーム・ヒントチャレンジ",
+    "teamChallengeDescription": "チームで二言語のヒントを解きましょう。",
+    "resumeGame": "ゲームに戻る",
+    "exitGame": "ゲームを退出",
+    "watchAsGuest": "ゲストとして観戦",
+    "joinAccountDescription": "ログインしてチームに参加すると、別のスマートフォンからもゲームに戻れます。",
+    "hostAccountDescription": "進行役になるにはログインしてください。別のスマートフォンやパソコンからもルームに戻れます。",
+    "roomUnavailable": "ゲームが見つかりません。進行役が共有したチームリンクを開いてください。",
+    "openingRoom": "ゲームを開いています…",
+    "roomSaveError": "このゲームをアカウントに保存できませんでした。",
+    "tryRoomAgain": "再試行",
     "title": "ゲーム",
     "description": "集まって一緒に遊んだり、一人でさっと謎を解いたりできます。",
     "clueDuel": "Clue Duel",

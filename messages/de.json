@@ -5014,6 +5014,17 @@
     "adultsOnly": "Nur Erwachsene"
   },
   "games": {
+    "teamChallenge": "Hinweis-Challenge für Teams",
+    "teamChallengeDescription": "Löst zweisprachige Hinweise gemeinsam im Team.",
+    "resumeGame": "Spiel fortsetzen",
+    "exitGame": "Spiel verlassen",
+    "watchAsGuest": "Als Gast zuschauen",
+    "joinAccountDescription": "Melde dich an, um deinem Team beizutreten und von jedem Handy aus zurückzukehren.",
+    "hostAccountDescription": "Melde dich an, um das Spiel zu leiten. Du kannst von jedem Handy oder Computer in deinen Raum zurückkehren.",
+    "roomUnavailable": "Das Spiel wurde nicht gefunden. Öffne den Teamlink der Spielleitung.",
+    "openingRoom": "Spiel wird geöffnet …",
+    "roomSaveError": "Das Spiel konnte nicht in deinem Konto gespeichert werden.",
+    "tryRoomAgain": "Erneut versuchen",
     "title": "Spiele",
     "description": "Spiele vor Ort mit anderen oder löse allein ein kurzes Rätsel.",
     "clueDuel": "Clue Duel",

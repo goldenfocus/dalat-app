@@ -5014,6 +5014,17 @@
     "adultsOnly": "Adultes uniquement"
   },
   "games": {
+    "teamChallenge": "Défi d’indices en équipe",
+    "teamChallengeDescription": "Résolvez ensemble des énigmes bilingues.",
+    "resumeGame": "Reprendre la partie",
+    "exitGame": "Quitter la partie",
+    "watchAsGuest": "Regarder en tant qu’invité",
+    "joinAccountDescription": "Connectez-vous pour rejoindre votre équipe et reprendre la partie depuis n’importe quel téléphone.",
+    "hostAccountDescription": "Connectez-vous pour animer la partie. Vous pourrez retrouver votre salle depuis tout téléphone ou ordinateur.",
+    "roomUnavailable": "Partie introuvable. Ouvrez le lien de votre équipe transmis par l’animateur.",
+    "openingRoom": "Ouverture de la partie…",
+    "roomSaveError": "Impossible d’enregistrer cette partie dans votre compte.",
+    "tryRoomAgain": "Réessayer",
     "title": "Jeux",
     "description": "Jouez ensemble sur place ou résolvez une énigme rapide en solo.",
     "clueDuel": "Clue Duel",

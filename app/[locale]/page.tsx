@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { preload } from "react-dom";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ClueGameResume } from "@/components/games/clue-game-resume";
 import { FogFeed, FogFeedSkeleton } from "@/components/home/v3/fog-feed";
 import { FogHeadline } from "@/components/home/v3/fog-headline";
 import { FogTimeBoard } from "@/components/home/v3/fog-time-board";
@@ -32,9 +33,10 @@ export default async function Home({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const [lifecycleCounts, discoveryCounts] = await Promise.all([
+  const [lifecycleCounts, discoveryCounts, games] = await Promise.all([
     getCachedLifecycleCounts(),
     getCachedDiscoveryWindowCounts(),
+    getTranslations({ locale, namespace: "games" }),
   ]);
 
   // Preload the LCP image: the featured card's photo. getHomeFeed is the same
@@ -70,6 +72,7 @@ export default async function Home({ params }: PageProps) {
       />
 
       <div className="flex-1 container max-w-6xl mx-auto px-4 pb-4 lg:pb-6">
+        <ClueGameResume locale={locale} label={games("resumeGame")} auto />
         {/* Your Events - personalized section for logged-in users */}
         <Suspense fallback={null}>
           <YourEventsSection locale={locale} />

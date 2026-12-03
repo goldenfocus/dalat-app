@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { ArrowDownRight, ChevronLeft } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { cluePacks, gameModes, getClueDuelUrl, selectCluePack, selectGameMode } from "@/lib/games/catalog";
+import { ClueGameFrame } from "@/components/games/clue-game-frame";
+import { issueClueAccountProof } from "@/lib/games/clue-account";
+import { createClient } from "@/lib/supabase/server";
 import { Link, type Locale } from "@/lib/i18n/routing";
 import { generateLocalizedMetadata } from "@/lib/metadata";
 
@@ -10,14 +13,14 @@ type Props = {
   searchParams: Promise<{ mode?: string | string[]; pack?: string | string[]; length?: string | string[]; event?: string | string[] }>;
 };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params;
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const [{ locale }, { event }] = await Promise.all([params, searchParams]);
   const t = await getTranslations({ locale, namespace: "games" });
   return generateLocalizedMetadata({
     locale,
     path: "/games/clue-duel",
-    title: t("clueDuel"),
-    description: t("duelDescription"),
+    title: t(event === "sushi-language-exchange-ganeya-2026-12-03" ? "teamChallenge" : "clueDuel"),
+    description: t(event === "sushi-language-exchange-ganeya-2026-12-03" ? "teamChallengeDescription" : "duelDescription"),
   });
 }
 
@@ -29,6 +32,43 @@ export default async function ClueDuelPage({ params, searchParams }: Props) {
   const pack = selectCluePack(query.pack);
   const length = query.length === "3" ? 3 : 5;
   const event = typeof query.event === "string" && /^[a-z0-9-]{1,120}$/u.test(query.event) ? query.event : null;
+
+  const ganeya = event === "sushi-language-exchange-ganeya-2026-12-03";
+  if (ganeya && mode?.id === "teams") {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    const proof = user && !user.is_anonymous ? issueClueAccountProof(user.id, "host:create") : null;
+    const availablePacks = new Set(["rehearsal", "sushi", "food", "culture", "japan", "vietnam", "tabletalk"]);
+    const selected = typeof query.pack === "string" && availablePacks.has(query.pack) ? query.pack : "sushi";
+    const gameUrl = new URL(getClueDuelUrl("teams", "culture", locale, length));
+    gameUrl.searchParams.set("integrated", "1");
+    gameUrl.searchParams.set("preset", "ganeya");
+    gameUrl.searchParams.set("pack", selected);
+    if (proof) gameUrl.hash = new URLSearchParams({ account: proof }).toString();
+
+    const pathname = locale === "en" ? "/games/clue-duel" : `/${locale}/games/clue-duel`;
+    const next = `${pathname}?${new URLSearchParams({ mode: "teams", event, pack: selected, length: String(length) })}`;
+
+    return (
+      <section className="mx-auto max-w-5xl px-3 pb-24 pt-2 sm:px-6">
+        {proof ? (
+          <ClueGameFrame src={gameUrl.href} title={t("teamChallenge")}
+            exit={t("exitGame")} saveError={t("roomSaveError")} retry={t("tryRoomAgain")} />
+        ) : (
+          <section className="mx-auto max-w-md space-y-4 rounded-xl border bg-card p-6">
+            <h1 className="text-2xl font-semibold">{t("teamChallenge")}</h1>
+            <p>{user && !user.is_anonymous ? t("roomSaveError") : t("hostAccountDescription")}</p>
+            {(!user || user.is_anonymous) && (
+              <Link href={{ pathname: "/auth/login", query: { next } }}
+                className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-semibold text-primary-foreground">
+                {t("signInOptional")}
+              </Link>
+            )}
+          </section>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section className="mx-auto max-w-5xl px-3 pb-24 pt-2 sm:px-6">
