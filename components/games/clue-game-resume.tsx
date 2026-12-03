@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { clueJoinPath, isClueRole, isClueRoom } from "@/lib/games/clue-room";
 
-type ActiveRoom = { room: string; role: string; teamName?: string };
+type ActiveRoom = { room: string; role: string; teamName?: string; updatedAt?: string };
 
 export function ClueGameResume({ locale, label, hostLabel, teamLabel, auto = false, requested = false }: {
   locale: string; label: string; hostLabel: string; teamLabel: string; auto?: boolean; requested?: boolean;
@@ -31,7 +31,7 @@ export function ClueGameResume({ locale, label, hostLabel, teamLabel, auto = fal
             return;
           }
         }
-        setRooms(valid);
+        setRooms(auto || requested ? valid.slice(0, 1) : valid);
       } catch {}
     }
     if ("prerendering" in document && document.prerendering === true) document.addEventListener("prerenderingchange", findRoom, { once: true });
@@ -47,12 +47,18 @@ export function ClueGameResume({ locale, label, hostLabel, teamLabel, auto = fal
     <div className="my-3 flex flex-wrap gap-2">
       {rooms.map((room) => {
         const role = room.role === "host" ? hostLabel : room.teamName || `${teamLabel} ${room.role.charCodeAt(0) - 96}`;
+        const saved = room.updatedAt ? new Date(room.updatedAt) : null;
         return (
           <a key={`${room.room}:${room.role}`}
-            className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-semibold text-primary-foreground"
+            className="inline-flex min-h-11 flex-col items-start justify-center rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground"
             href={clueJoinPath(room.room, room.role, locale)}
             onClick={() => { try { sessionStorage.removeItem(`clue-duel:paused:${room.room}`); } catch {} }}>
-            {rooms.length === 1 ? label : `${label} · ${role} · ${room.room}`}
+            <span>{rooms.length === 1 ? label : `${label} · ${role} · ${room.room}`}</span>
+            {saved && Number.isFinite(saved.getTime()) && (
+              <time dateTime={room.updatedAt} className="text-sm font-normal">
+                {saved.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" })}
+              </time>
+            )}
           </a>
         );
       })}
