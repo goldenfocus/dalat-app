@@ -210,3 +210,65 @@ describe("A Quiet Divide ending", () => {
     expect(cinema().playbackState).toBe("ended");
   });
 });
+
+describe("cinema pagination", () => {
+  const clip = { ...photo("last-loaded"), content_type: "video" } as MomentWithProfile;
+
+  it("advances from an ended clip to the first playable row on a delayed page once", () => {
+    cinema().start([clip], "evt", 0, 3, true);
+    cinema().onVideoEnded();
+    vi.advanceTimersByTime(4000);
+    expect(cinema().currentIndex).toBe(0);
+    expect(cinema().waitingForNextPage).toBe(true);
+    expect(cinema().isVideoPlaying).toBe(false);
+
+    cinema().appendMoments([photo("next"), photo("last")]);
+    cinema().setHasMore(false);
+    expect(cinema().currentIndex).toBe(1);
+    expect(cinema().waitingForNextPage).toBe(false);
+    expect(cinema().playbackState).toBe("playing");
+  });
+
+  it("keeps a manually paused slideshow at the same position when prefetch finishes", () => {
+    cinema().start([photo("first"), clip], "evt", 0, 3, true);
+    cinema().pause();
+    cinema().appendMoments([photo("next")]);
+    cinema().setHasMore(false);
+    vi.advanceTimersByTime(20000);
+    expect(cinema().currentIndex).toBe(0);
+    expect(cinema().playbackState).toBe("paused");
+  });
+
+  it("respects a pause during the wait and resumes at the new slide", () => {
+    cinema().start([clip], "evt", 0, 2, true);
+    cinema().onVideoEnded();
+    cinema().pause();
+    cinema().appendMoments([photo("next")]);
+    cinema().setHasMore(false);
+    expect(cinema().currentIndex).toBe(0);
+    expect(cinema().playbackState).toBe("paused");
+
+    cinema().play();
+    expect(cinema().currentIndex).toBe(1);
+    expect(cinema().waitingForNextPage).toBe(false);
+    expect(cinema().playbackState).toBe("playing");
+  });
+
+  it("shows the end card if the final page contains no playable slides", () => {
+    cinema().start([clip], "evt", 0, 2, true);
+    cinema().onVideoEnded();
+    cinema().appendMoments([]);
+    cinema().setHasMore(false);
+    expect(cinema().playbackState).toBe("ended");
+    expect(cinema().waitingForNextPage).toBe(false);
+  });
+
+  it("cancels the pending advance when the viewer goes back", () => {
+    cinema().start([photo("first"), clip], "evt", 1, 3, true);
+    cinema().onVideoEnded();
+    cinema().previous();
+    cinema().appendMoments([photo("next")]);
+    expect(cinema().currentIndex).toBe(0);
+    expect(cinema().waitingForNextPage).toBe(false);
+  });
+});

@@ -15,6 +15,7 @@ interface CinemaModeState {
   currentIndex: number;
   totalCount: number;
   hasMore: boolean;
+  waitingForNextPage: boolean;
 
   // Timer state (for photos)
   timerDuration: number;
@@ -115,6 +116,7 @@ export const useCinemaModeStore = create<CinemaModeState>((set, get) => ({
   currentIndex: 0,
   totalCount: 0,
   hasMore: false,
+  waitingForNextPage: false,
   timerDuration: 0,
   timerProgress: 0,
   timerStartTime: null,
@@ -144,6 +146,7 @@ export const useCinemaModeStore = create<CinemaModeState>((set, get) => ({
       eventSlug,
       totalCount: totalCount ?? moments.length,
       hasMore,
+      waitingForNextPage: false,
       timerProgress: 0,
       isTransitioning: false,
       showControls: true,
@@ -185,6 +188,7 @@ export const useCinemaModeStore = create<CinemaModeState>((set, get) => ({
       currentIndex: 0,
       totalCount: 0,
       hasMore: false,
+      waitingForNextPage: false,
       eventSlug: null,
       timerProgress: 0,
       timerDuration: 0,
@@ -201,11 +205,16 @@ export const useCinemaModeStore = create<CinemaModeState>((set, get) => ({
 
   // Play (resume)
   play: () => {
-    const { timerRemaining, moments, currentIndex } = get();
+    const { timerRemaining, moments, currentIndex, waitingForNextPage } = get();
 
     set({ playbackState: "playing" });
     resumeMusicIfTransportPaused(get, set);
     get().revealChrome();
+
+    if (waitingForNextPage) {
+      get().next();
+      return;
+    }
 
     const currentMoment = moments[currentIndex];
 
@@ -282,13 +291,14 @@ export const useCinemaModeStore = create<CinemaModeState>((set, get) => ({
 
   // Next moment
   next: () => {
-    const { moments, currentIndex, hasMore, clearTimer, totalCount: _totalCount } = get();
+    const { moments, currentIndex, hasMore, clearTimer } = get();
 
     clearTimer();
 
     if (currentIndex < moments.length - 1) {
       set({
         currentIndex: currentIndex + 1,
+        waitingForNextPage: false,
         isTransitioning: true,
         timerProgress: 0,
         isVideoPlaying: false,
@@ -305,12 +315,13 @@ export const useCinemaModeStore = create<CinemaModeState>((set, get) => ({
         }
       }, CINEMA_TRANSITION_MS);
     } else if (hasMore) {
-      // Pause while waiting for more moments to load
-      set({ playbackState: "paused" });
+      // The current slide is finished. Keep the viewer's play/pause choice while loading.
+      set({ waitingForNextPage: true });
     } else {
       // Reached the end — show the end card with CTAs
       set({
         playbackState: "ended",
+        waitingForNextPage: false,
         timerProgress: 0,
         isVideoPlaying: false,
         videoDuration: null,
@@ -328,6 +339,7 @@ export const useCinemaModeStore = create<CinemaModeState>((set, get) => ({
     if (currentIndex > 0) {
       set({
         currentIndex: currentIndex - 1,
+        waitingForNextPage: false,
         isTransitioning: true,
         timerProgress: 0,
         isVideoPlaying: false,
@@ -355,6 +367,7 @@ export const useCinemaModeStore = create<CinemaModeState>((set, get) => ({
 
     set({
       currentIndex: index,
+      waitingForNextPage: false,
       isTransitioning: true,
       timerProgress: 0,
       playbackState: "playing",
@@ -392,9 +405,9 @@ export const useCinemaModeStore = create<CinemaModeState>((set, get) => ({
 
   // Schedule auto-advance for photos
   scheduleAdvance: (transitionMs = 0) => {
-    const { moments, currentIndex, isActive, playbackState, eventSlug, clearTimer } = get();
+    const { moments, currentIndex, isActive, playbackState, waitingForNextPage, eventSlug, clearTimer } = get();
 
-    if (!isActive || playbackState !== "playing") return;
+    if (!isActive || playbackState !== "playing" || waitingForNextPage) return;
 
     const currentMoment = moments[currentIndex];
 
@@ -453,23 +466,18 @@ export const useCinemaModeStore = create<CinemaModeState>((set, get) => ({
 
   // Append more moments (for infinite loading)
   appendMoments: (newMoments: MomentWithProfile[]) => {
-    const { moments, playbackState, hasMore } = get();
-
-    set({
-      moments: [...moments, ...newMoments],
-      // Keep the real totalCount from the database — don't overwrite with loaded count
-    });
-
-    // Resume if we were waiting for more
-    if (playbackState === "paused" && hasMore) {
-      set({ playbackState: "playing" });
-      get().scheduleAdvance();
+    if (newMoments.length === 0) return;
+    set({ moments: [...get().moments, ...newMoments] });
+    if (get().waitingForNextPage && get().playbackState === "playing") {
+      get().next();
     }
   },
 
-  // Update hasMore flag
   setHasMore: (hasMore: boolean) => {
     set({ hasMore });
+    if (!hasMore && get().waitingForNextPage && get().playbackState === "playing") {
+      get().next();
+    }
   },
 
   // Reveal every control at once. While playing they auto-hide after

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { primeCinemaVideo } from "@/lib/cinema/video-playback";
 import { triggerHaptic } from "@/lib/haptics";
 import { useCinemaModeStore } from "@/lib/stores/cinema-mode-store";
 import { useAudioPlayerStore } from "@/lib/stores/audio-player-store";
@@ -31,7 +32,7 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
  *  - Horizontal swipe navigates any time; swipe down exits.
  *  - Keys: arrows, space, escape (Tab also reveals the chrome).
  */
-export function useCinemaInput(onExit: () => void, eventSlug: string) {
+export function useCinemaInput(onExit: () => void, eventSlug: string, cinemaVideo: HTMLVideoElement) {
   const [flashIcon, setFlashIcon] = useState<"play" | "pause" | null>(null);
   const flashTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -75,13 +76,17 @@ export function useCinemaInput(onExit: () => void, eventSlug: string) {
 
   const handleClickCapture = useCallback((e: React.MouseEvent) => {
     const target = e.target;
-    if (
-      !e.nativeEvent.isTrusted ||
-      didSwipeRef.current ||
-      (target instanceof Element && target.closest("[data-cinema-audio-control], a[href]"))
-    ) return;
-
+    if (!e.nativeEvent.isTrusted || didSwipeRef.current) return;
     const audio = useAudioPlayerStore.getState();
+    const cinema = useCinemaModeStore.getState();
+    if (cinema.soundOn && cinema.playbackState === "playing") {
+      if (audio.playlist?.eventSlug === eventSlug) audio.prepareCinemaMix();
+      if (cinema.moments[cinema.currentIndex]?.content_type === "photo") {
+        void primeCinemaVideo(cinemaVideo);
+      }
+    }
+    if (target instanceof Element && target.closest("[data-cinema-audio-control], a[href]")) return;
+
     if (
       audio.playlist?.eventSlug !== eventSlug ||
       !audio.isVisible ||
@@ -97,7 +102,7 @@ export function useCinemaInput(onExit: () => void, eventSlug: string) {
       useCinemaModeStore.getState().revealChrome();
       e.stopPropagation();
     }
-  }, [eventSlug]);
+  }, [eventSlug, cinemaVideo]);
 
   const handleClick = useCallback((e: React.MouseEvent) => {
     // onClick fires after touchend; ignore it when the gesture was a swipe.

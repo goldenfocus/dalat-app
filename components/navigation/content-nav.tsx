@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/lib/i18n/routing";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { SharePageButton } from "@/components/shared/share-page-button";
 import { cityLinks, isSectionActive } from "./secondary-links";
 
 const itemClass = "min-h-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap border-b-2 px-2 text-sm font-medium transition-colors xl:px-3";
@@ -22,8 +23,8 @@ export function ContentNav({ rentalsLabel, datingLabel }: { rentalsLabel: string
   ] as const;
   return (
     <nav aria-label={t("primary")}
-      className="col-span-2 row-start-2 min-w-0 border-t border-border/40 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:border-0">
-      <div data-fog-sections className="flex items-center overflow-x-auto overscroll-x-contain px-2 lg:w-fit lg:max-w-full lg:px-0">
+      className="col-span-2 row-start-2 flex min-w-0 items-center justify-between border-t border-border/40 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:border-0">
+      <div data-fog-sections className="flex min-w-0 flex-1 items-center overflow-x-auto overscroll-x-contain px-2 lg:w-fit lg:max-w-full lg:px-0">
         {sections.map(({ label, href, prefix }) => {
           const active = isSectionActive(pathname, prefix);
           return (
@@ -56,6 +57,7 @@ export function ContentNav({ rentalsLabel, datingLabel }: { rentalsLabel: string
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      <SharePageButton />
     </nav>
   );
 }

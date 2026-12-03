@@ -14,6 +14,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { triggerHaptic } from "@/lib/haptics";
+import { cinemaShareUrl } from "@/lib/cinema/share-url";
 import { useShare } from "@/lib/hooks/use-share";
 import { MomentDownloadButton, InAppBrowserDownloadHint } from "@/components/moments/moment-download-button";
 import { CinemaSoundButton } from "./cinema-music-chip";
@@ -81,8 +82,7 @@ export function CinemaControls({
 
   const handleShare = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
-    const localePath = locale === "en" ? "" : `/${locale}`;
-    const url = `${window.location.origin}${localePath}/events/${eventSlug}/moments?view=cinema`;
+    const url = cinemaShareUrl(window.location.href, locale, eventSlug);
     nativeShare({ title: eventTitle ?? t("dialogLabel"), url });
   }, [eventSlug, eventTitle, locale, nativeShare, t]);
 
