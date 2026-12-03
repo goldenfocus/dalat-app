@@ -42,4 +42,3 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return arrivalJson({ success: true });
   } catch (error) { return arrivalFailure(error); }
 }
-

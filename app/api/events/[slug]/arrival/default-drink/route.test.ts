@@ -52,4 +52,3 @@ it("blocks cross-origin, unauthorized and absent-guest requests before reserving
   expect((await POST(request(), params)).status).toBe(400);
   expect(mock.rpc).not.toHaveBeenCalled();
 });
-
