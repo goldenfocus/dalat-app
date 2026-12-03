@@ -85,8 +85,16 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   if (!parsed.success) return arrivalJson({ code: "invalid_request" }, 400);
   try {
     const { slug } = await params;
-    const { admin, user, event } = await arrivalContext(slug);
+    const { admin, user, event, access } = await arrivalContext(slug);
     if (!user) return arrivalJson({ code: "not_authenticated" }, 401);
+    if (parsed.data.action === "addCoHost") {
+      if (!access.canManage) return arrivalJson({ code: "forbidden" }, 403);
+      const { data, error } = await admin.rpc("arrival_add_event_cohost", {
+        p_event_id: event.id, p_actor_id: user.id, p_identifier: parsed.data.identifier,
+      });
+      if (error) throw error;
+      return arrivalJson(data);
+    }
     const { data, error } = await admin.rpc("arrival_staff_action", {
       p_event_id: event.id, p_actor_id: user.id, p_payload: parsed.data,
     });

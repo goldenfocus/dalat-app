@@ -16,7 +16,7 @@ import type { HostData } from "./host-types";
 
 type Tab = "tables" | "arrivals" | "orders" | "sponsor" | "team";
 
-export function HostWorkspace({ slug }: { slug: string }) {
+export function HostWorkspace({ slug, initialTab = "arrivals" }: { slug: string; initialTab?: Tab }) {
   const t = useTranslations("arrival");
   const locale = useLocale();
   const game = useTranslations("eventPractice");
@@ -27,7 +27,7 @@ export function HostWorkspace({ slug }: { slug: string }) {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [tab, setTab] = useState<Tab>("arrivals");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const sequence = useRef(0);
   const pendingLoad = useRef<Promise<void> | null>(null);
   const endpoint = `/api/events/${encodeURIComponent(slug)}/arrival/staff`;
@@ -41,7 +41,7 @@ export function HostWorkspace({ slug }: { slug: string }) {
         const response = await fetch(`${endpoint}?locale=${encodeURIComponent(locale)}`, { cache: "no-store", signal: AbortSignal.timeout(20000) });
         if (current !== sequence.current) return;
         if (response.status === 401) {
-          window.location.assign(`/auth/login?next=${encodeURIComponent(window.location.pathname)}`);
+          window.location.assign(`/auth/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
           return;
         }
         if (response.status === 403) { setForbidden(true); return; }
@@ -85,10 +85,11 @@ export function HostWorkspace({ slug }: { slug: string }) {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
       });
       if (!response.ok) {
-        setError(t(response.status === 409 ? "hostConflict" : "hostSaveError"));
+        const failure = body.action === "addCoHost" ? await response.json().catch(() => null) as { code?: string } | null : null;
+        const message = t(failure?.code === "user_not_found" ? "hostCoHostNotFound"
+          : response.status === 409 ? "hostConflict" : "hostSaveError");
         await reload();
-        // A successful reload must not erase the mutation error.
-        setError(t(response.status === 409 ? "hostConflict" : "hostSaveError"));
+        setError(message);
         return false;
       }
       await reload();

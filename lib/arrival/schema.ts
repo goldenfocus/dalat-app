@@ -43,5 +43,6 @@ export const staffActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("settleSponsor"), orderId: z.uuid() }).strict(),
   z.object({ action: z.literal("setPaid"), orderId: z.uuid(), paid: z.boolean() }).strict(),
   z.object({ action: z.literal("addStaff"), username: z.string().trim().min(1).max(80), role: z.enum(["welcome", "orders", "manager"]) }).strict(),
+  z.object({ action: z.literal("addCoHost"), identifier: z.string().trim().min(1).max(254) }).strict(),
   z.object({ action: z.literal("removeStaff"), userId: z.uuid() }).strict(),
 ]);
