@@ -20,7 +20,8 @@ import { LanguageSetup } from "./language-setup";
 import { DEFAULT_LANGUAGE_PREFERENCES, languagePreferencesSchema, type LanguagePreferences } from "@/lib/arrival/languages";
 import { legacyLanguageChoices } from "@/lib/arrival/language-compat";
 import { SponsoredCart, sponsoredItemId } from "./sponsored-cart";
-import { DrinkMenuSheet, reservationQuantities } from "./drink-menu-sheet";
+import { DrinkMenuSheet, canChooseFreeDrink, reservationQuantities } from "./drink-menu-sheet";
+import { readSelection } from "@/lib/menu/options";
 import { ExistingDrinkOffer } from "./existing-drink-offer";
 
 /** The door QR adds a key that proves the guest is at the venue. Never read it during render. */
@@ -32,6 +33,7 @@ function doorKeyFromUrl() {
 export function GuestArrival({ slug }: { slug: string }) {
   const t = useTranslations("arrival");
   const locale = useLocale();
+  const ganeya = isGaneyaLaunchOffer(slug);
   const endpoint = `/api/events/${encodeURIComponent(slug)}/arrival?locale=${encodeURIComponent(locale)}`;
   const [context, setContext] = useState<ArrivalContext | null>(null);
   const [receipt, setReceipt] = useState<ArrivalReceipt | null>(null);
@@ -183,7 +185,44 @@ export function GuestArrival({ slug }: { slug: string }) {
     }
   };
 
+  // Ganeya door recovery is a separate transaction: a failed order cannot undo check-in.
+  const reserveAfterArrival = async () => {
+    if (!context || !receipt || submitting.current) return;
+    submitting.current = true; setBusy(true); setError(null);
+    const freeDrink = canChooseFreeDrink(context) && !receipt.order?.sponsor_item_id ? selectedSponsored : null;
+    const payload = {
+      items: cartLines(context.menu, reservationQuantities(quantities, freeDrink)),
+      note: note.trim(),
+      sponsoredItemId: freeDrink ? readSelection(freeDrink).item_id : undefined,
+      addItems: receipt.order && ["pending", "confirmed"].includes(receipt.order.status) ? true : undefined,
+    };
+    const body = JSON.stringify(payload);
+    if (request.current?.body !== body) request.current = { body, id: crypto.randomUUID() };
+    try {
+      const response = await fetch(`/api/events/${encodeURIComponent(slug)}/arrival/reserve`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...payload, requestId: request.current.id }),
+      });
+      if (!response.ok) throw new Error("reserve");
+      const result = await response.json();
+      if (!result.order) throw new Error("reserve");
+      receiptRevision.current++;
+      const updated = { ...receipt, order: result.order };
+      savedReceipt.current = updated; setReceipt(updated);
+      if (result.order.sponsor_item_id && context.sponsorEligibility)
+        setContext({ ...context, sponsorEligibility: { ...context.sponsorEligibility, eligible: false, claimed: true } });
+      setShowDrinkMenu(false); setQuantities({}); setSelectedSponsored(null); setNote("");
+      request.current = null;
+      window.dispatchEvent(new Event("dalat:arrival-change"));
+    } catch { setError("errorGeneric"); }
+    finally { submitting.current = false; setBusy(false); }
+  };
   const menu = context?.event.orderingEnabled ? context.menu : [];
+  const needsDoorOrder = ganeya && context?.rsvpStatus === "going" && !!context.viewerId
+    && !!receipt && menu.length > 0 && (!receipt.order ||
+      (["pending", "confirmed"].includes(receipt.order.status) && !receipt.order.paid_at
+        && !receipt.order.sponsor_item_id && canChooseFreeDrink(context)));
+
   const selectedItems = context?.priorOrder ? [] : cartLines(menu, quantities);
 
   const advance = async (event: FormEvent) => {
@@ -210,7 +249,14 @@ export function GuestArrival({ slug }: { slug: string }) {
       {receipt && /^language-exchange-social-house-z8oc-\d{8}$/.test(slug) && <EventPractice slug={slug} />}
       {loading ? <p className="py-16 text-muted-foreground" role="status">{t("loading")}</p> : !context ? (
         <div className="space-y-4 py-12"><p role="alert">{t("loadError")}</p><Button className="scroll-mb-28 min-h-12" onClick={() => void refresh()}>{t("retry")}</Button></div>
-      ) : receipt ? <><ArrivalReceiptView ganeya={isGaneyaLaunchOffer(slug)} receipt={receipt} stale={stale} onRefresh={() => void refresh()} />{!receipt.participant.user_id && <SaveAccountCard />}</> : !context.event.isOpen ? (
+      ) : receipt ? <><ArrivalReceiptView ganeya={isGaneyaLaunchOffer(slug)} receipt={receipt} stale={stale} onRefresh={() => void refresh()} />
+        {needsDoorOrder && <>
+          <Button className="min-h-12 w-full" onClick={() => { setError(null); setShowDrinkMenu(true); }}>{t("registration.chooseFromMenu")}</Button>
+          <DrinkMenuSheet context={context} open={showDrinkMenu} onLater={() => { setShowDrinkMenu(false); setError(null); }}
+            busy={busy} failed={!!error} quantities={quantities} onChange={setQuantities}
+            selected={selectedSponsored} onSelect={setSelectedSponsored} note={note} onNoteChange={setNote}
+            onReserve={() => void reserveAfterArrival()} addingToOrder={!!receipt.order} confirmLabel={t("registration.reserve")} />
+        </>}{!receipt.participant.user_id && <SaveAccountCard />}</> : !context.event.isOpen ? (
         <div className="space-y-4 py-12"><h1 className="text-2xl font-semibold">{context.event.title}</h1><time dateTime={context.event.startsAt} className="block text-foreground">{new Intl.DateTimeFormat(locale, { dateStyle: "full", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(context.event.startsAt))}</time><p role="status" className="text-muted-foreground">{t("errorClosed")}</p><Button variant="outline" className="scroll-mb-28 min-h-12" onClick={() => void refresh()}>{t("refresh")}</Button></div>
       ) : (
         <>
@@ -242,16 +288,16 @@ export function GuestArrival({ slug }: { slug: string }) {
           )}
           {context.profile && step === 1 && (
             <div className="space-y-6">
-              {context.profile && context.rsvpStatus === "going" && !context.priorOrder && menu.length > 0 && <DrinkMenuSheet context={context} open={showDrinkMenu} onLater={() => setShowDrinkMenu(false)} busy={busy} failed={!!error} quantities={quantities} onChange={setQuantities} selected={selectedSponsored} onSelect={setSelectedSponsored} note={note} onNoteChange={setNote} onReserve={() => void submit(true, true)} confirmLabel={t("checkInAndOrder")} />}
-              {context.priorOrder ? <><ArrivalOrderView ganeya={isGaneyaLaunchOffer(slug)} order={context.priorOrder} />{context.rsvpStatus === "going" && <ExistingDrinkOffer eligible={context.sponsorEligibility?.eligible} event={context.event} order={context.priorOrder} onClaimed={order => setContext({ ...context, priorOrder: order })} />}</> : menu.length > 0 && <details className="rounded-lg border border-border p-3">
+              {context.profile && !ganeya && context.rsvpStatus === "going" && !context.priorOrder && menu.length > 0 && <DrinkMenuSheet context={context} open={showDrinkMenu} onLater={() => setShowDrinkMenu(false)} busy={busy} failed={!!error} quantities={quantities} onChange={setQuantities} selected={selectedSponsored} onSelect={setSelectedSponsored} note={note} onNoteChange={setNote} onReserve={() => void submit(true, true)} confirmLabel={t("checkInAndOrder")} />}
+              {context.priorOrder ? <><ArrivalOrderView ganeya={isGaneyaLaunchOffer(slug)} order={context.priorOrder} />{!ganeya && context.rsvpStatus === "going" && <ExistingDrinkOffer eligible={context.sponsorEligibility?.eligible} event={context.event} order={context.priorOrder} onClaimed={order => setContext({ ...context, priorOrder: order })} />}</> : !(ganeya && context.rsvpStatus === "going") && menu.length > 0 && <details className="rounded-lg border border-border p-3">
                 <summary className="flex min-h-11 cursor-pointer items-center font-medium">{t(context.sponsorEligibility?.eligible ? "registration.chooseFreeDrink" : "registration.chooseFromMenu")}</summary>
                 <p className="mb-4 mt-2 text-sm text-muted-foreground">{t("menuHint")}</p>
                 <ArrivalMenu sections={menu} quantities={quantities} onChange={setQuantities} note={note} onNoteChange={setNote} disabled={busy} />
                 {context.event.sponsorship && context.profile && context.rsvpStatus === "going" && context.sponsorEligibility?.eligible === true && <SponsoredCart sections={menu} quantities={quantities} eligible={context.event.sponsorship.eligibleItemIds} selected={selectedSponsored} onSelect={setSelectedSponsored} />}
               </details>}
               {error && <p className="text-sm text-destructive" role="alert">{t(error)}</p>}
-              <Button type="button" loading={busy} disabled={busy} className="event-join-action scroll-mb-28 min-h-12 w-full whitespace-normal text-base" onClick={() => void submit(selectedItems.length > 0)}>{t(busy ? "submitting" : selectedItems.length > 0 ? "checkInAndOrder" : "checkIn")}</Button>
-              {!context.priorOrder && menu.length > 0 && <Button type="button" variant="ghost" disabled={busy} className="scroll-mb-28 min-h-12 w-full" onClick={() => void submit(false)}>{t("orderWithStaff")}</Button>}
+              <Button type="button" loading={busy} disabled={busy} className="event-join-action scroll-mb-28 min-h-12 w-full whitespace-normal text-base" onClick={() => void submit(!(ganeya && context.rsvpStatus === "going") && selectedItems.length > 0)}>{t(busy ? "submitting" : selectedItems.length > 0 ? "checkInAndOrder" : "checkIn")}</Button>
+              {!(ganeya && context.rsvpStatus === "going") && !context.priorOrder && menu.length > 0 && <Button type="button" variant="ghost" disabled={busy} className="scroll-mb-28 min-h-12 w-full" onClick={() => void submit(false)}>{t("orderWithStaff")}</Button>}
             </div>
           )}
           {context.profile && step > 0 && <Button type="button" variant="ghost" disabled={busy} className="mt-5 min-h-11" onClick={() => { setStep(current => current - 1); setError(null); }}><ArrowLeft aria-hidden="true" />{t("editLanguages")}</Button>}
