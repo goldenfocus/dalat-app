@@ -29,12 +29,14 @@ import type { CinemaEventMeta } from "../moments-view-container";
 import { CinemaEndCard } from "./cinema-end-card";
 import { CinemaSoundButton, CinemaTrackAnnouncer } from "./cinema-music-chip";
 import { useAudioPlayerStore } from "@/lib/stores/audio-player-store";
+import { primeAudioForLaterPlayback } from "@/lib/audio/user-gesture-unlock";
 import { requestVideoPlayback } from "@/lib/cinema/video-playback";
 import { getCinemaClosingCredits } from "@/lib/cinema/closing-credits";
 import { CinemaFirstVisitHint, useFirstVisitHint } from "./cinema-first-visit-hint";
 import { useCinemaInput } from "./use-cinema-input";
 
 interface CinemaSlideshowProps {
+  video: HTMLVideoElement;
   moments: MomentWithProfile[];
   eventSlug: string;
   eventMeta?: CinemaEventMeta;
@@ -48,6 +50,7 @@ interface CinemaSlideshowProps {
 }
 
 export function CinemaSlideshow({
+  video: cinemaVideo,
   moments: initialMoments,
   eventSlug,
   eventMeta,
@@ -77,7 +80,6 @@ export function CinemaSlideshow({
   const goTo = store.getState().goTo;
   const onVideoEnded = store.getState().onVideoEnded;
   const onVideoTimeUpdate = store.getState().onVideoTimeUpdate;
-  const revealChrome = store.getState().revealChrome;
 
   // Use selector hooks for reactive state (only re-render when specific values change)
   const moments = useCinemaMoments();
@@ -101,7 +103,7 @@ export function CinemaSlideshow({
 
   const videoSoundBlocked = hasActiveVideo && blockedVideoId === currentMoment?.id;
   const showUnmute = soundOn && !isPaused && !isEnded && (
-    hasActiveVideo ? videoSoundBlocked : hasSoundtrack && autoplayBlocked
+    videoSoundBlocked || (hasSoundtrack && autoplayBlocked)
   );
 
   useLayoutEffect(() => {
@@ -130,7 +132,7 @@ export function CinemaSlideshow({
         if (started && !video.muted) setBlockedVideoId(null);
       });
     } else if (!video) {
-      void useAudioPlayerStore.getState().play();
+      void primeAudioForLaterPlayback(cinemaVideo);
     }
   };
 
@@ -143,12 +145,7 @@ export function CinemaSlideshow({
       return;
     }
     cinema.toggleSound();
-    if (video) {
-      video.muted = cinema.soundOn;
-      if (!cinema.soundOn && cinema.playbackState === "playing") {
-        void requestVideoPlayback(video, true);
-      }
-    } else if (!cinema.soundOn && hasSoundtrack && cinema.playbackState !== "paused") {
+    if (!video && !cinema.soundOn && hasSoundtrack && cinema.playbackState !== "paused") {
       void audio.play();
     }
   }, [hasSoundtrack]);
@@ -310,7 +307,7 @@ export function CinemaSlideshow({
     else onClose();
   }, [exit, onClose, onShowGrid]);
 
-  const { flashIcon, showFlash, handleClickCapture, handleClick, handleTouchStart, handleTouchEnd } =
+  const { flashIcon, handleClickCapture, handleClick, handleTouchStart, handleTouchEnd } =
     useCinemaInput(handleExit, eventSlug);
 
   // First-visit hint: chrome starts hidden so the hint teaches the tap.
@@ -376,10 +373,10 @@ export function CinemaSlideshow({
 
           {currentMoment.content_type === "video" && (
             <CinemaVideoSlide
+              video={cinemaVideo}
               moment={currentMoment}
               isActive={!isEnded}
               isTransitioning={isTransitioning}
-              isPaused={isPaused}
               onSoundBlocked={setBlockedVideoId}
               onEnded={onVideoEnded}
               onTimeUpdate={onVideoTimeUpdate}

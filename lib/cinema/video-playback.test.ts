@@ -42,6 +42,17 @@ describe("requestVideoPlayback", () => {
     expect(video.muted).toBe(false);
   });
 
+  it("does not mute a later slide when an earlier play request is rejected", async () => {
+    const video = {
+      muted: false,
+      play: vi.fn().mockRejectedValue(new DOMException("Blocked", "NotAllowedError")),
+    } as unknown as HTMLVideoElement;
+
+    await expect(requestVideoPlayback(video, true, true, () => false)).resolves.toBe(false);
+    expect(video.muted).toBe(false);
+    expect(video.play).toHaveBeenCalledOnce();
+  });
+
   it("does not hide a broken media source behind muted autoplay", async () => {
     const video = {
       muted: false,

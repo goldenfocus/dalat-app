@@ -4,131 +4,106 @@ import { useVideoStatus } from "@/lib/hooks/use-video-status";
 
 import { useRef, useEffect, useState } from "react";
 import { Loader2, AlertCircle } from "lucide-react";
-import { MomentVideoPlayer } from "../moment-video-player";
+import { attachVideoSource } from "@/lib/cinema/attach-video-source";
 import { getCfStreamPlaybackUrl } from "@/lib/media-utils";
 import { requestVideoPlayback } from "@/lib/cinema/video-playback";
-import { useCinemaSoundOn } from "@/lib/stores/cinema-mode-store";
+import { useCinemaModeStore } from "@/lib/stores/cinema-mode-store";
 import { MomentWatermark } from "@/components/moments/moment-watermark";
 import { MomentCaptionOverlay } from "@/components/moments/moment-caption-overlay";
 import type { MomentWithProfile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface CinemaVideoSlideProps {
+  video: HTMLVideoElement;
   moment: MomentWithProfile;
   isActive: boolean;
   isTransitioning: boolean;
-  isPaused: boolean;
   onSoundBlocked: (momentId: string | null) => void;
   onEnded: () => void;
   onTimeUpdate: (currentTime: number, duration: number) => void;
 }
 
 export function CinemaVideoSlide({
+  video,
   moment: initialMoment,
   isActive,
   isTransitioning,
-  isPaused,
   onSoundBlocked,
   onEnded,
   onTimeUpdate,
 }: CinemaVideoSlideProps) {
   const t = useTranslations("moments");
   const moment = useVideoStatus(initialMoment, isActive);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const host = useRef<HTMLDivElement>(null);
   const [isBuffering, setIsBuffering] = useState(false);
-  const hasStartedRef = useRef(false);
-  const soundOn = useCinemaSoundOn();
+  const hlsSrc = moment.cf_playback_url || getCfStreamPlaybackUrl(moment.cf_video_uid);
+  const src = moment.media_url || "";
 
   useEffect(() => {
-    hasStartedRef.current = false;
-    setIsBuffering(false);
-  }, [moment.id]);
+    const container = host.current;
+    if (!container || !isActive || (!hlsSrc && !src)) return;
 
-  // Track time updates and control playback in a single effect.
-  // Including moment.id in deps ensures we re-run when transitioning between videos
-  // (isActive/isPaused often stay the same between video moments).
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video || !isActive) return;
+    video.className = "w-full h-full max-h-[90vh] object-contain";
+    video.poster = moment.thumbnail_url || "";
+    container.append(video);
 
-    video.volume = 0.5;
-    let starting = false;
-    let retryWhenReady = false;
+    let ready = false;
+    let disposed = false;
     let advanced = false;
+    let attempt = 0;
+    const syncPlayback = () => {
+      if (disposed) return;
+      const { playbackState, soundOn } = useCinemaModeStore.getState();
+      const current = ++attempt;
+      if (playbackState !== "playing") {
+        video.pause();
+        return;
+      }
+      if (!ready) return;
+      void requestVideoPlayback(video, soundOn, true, () => !disposed && current === attempt)
+        .then((started) => {
+          if (!disposed && current === attempt) {
+            onSoundBlocked(!started || (soundOn && video.muted) ? moment.id : null);
+          }
+        });
+    };
+
     const finishVideo = () => {
-      if (advanced || isPaused || cancelled) return;
+      if (advanced || disposed || useCinemaModeStore.getState().playbackState !== "playing") return;
       advanced = true;
       onEnded();
     };
-    let cancelled = false;
-    const startPlayback = async () => {
-      if (starting) { retryWhenReady = true; return; }
-      if (!video.paused) return;
-      starting = true;
-      const started = await requestVideoPlayback(video, soundOn, true);
-      starting = false;
-      if (cancelled) return;
-      if (!started && retryWhenReady && video.readyState >= 2) {
-        retryWhenReady = false;
-        void startPlayback();
-        return;
-      }
-      if (!started && video.readyState >= 2) finishVideo();
-      onSoundBlocked(started && soundOn && video.muted ? moment.id : null);
-    };
-
     const handleTimeUpdate = () => {
       onTimeUpdate(video.currentTime, video.duration || 0);
       if (video.ended || (Number.isFinite(video.duration) && video.duration > 0 &&
           video.currentTime >= video.duration - 0.05)) finishVideo();
     };
     const handleWaiting = () => setIsBuffering(true);
-    const handlePlaying = () => {
-      setIsBuffering(false);
-      };
-
-    // When the video source is ready (HLS.js loads async), retry play
-    const handleCanPlay = () => {
-      setIsBuffering(false);
-      if (!isPaused) void startPlayback();
-    };
-
+    const handlePlaying = () => setIsBuffering(false);
     video.addEventListener("timeupdate", handleTimeUpdate);
     video.addEventListener("ended", finishVideo);
     video.addEventListener("waiting", handleWaiting);
     video.addEventListener("playing", handlePlaying);
-    video.addEventListener("canplay", handleCanPlay);
 
-    // Control playback: pause/resume without restarting
-    if (!isPaused) {
-      // Only reset to start on first play, not on resume
-      if (!hasStartedRef.current) {
-        hasStartedRef.current = true;
-        video.currentTime = 0;
-      }
-      void startPlayback();
-    } else {
-      video.pause();
-    }
-
+    setIsBuffering(true);
+    const detach = attachVideoSource(video, src, hlsSrc, () => {
+      ready = true;
+      syncPlayback();
+    });
+    const unsubscribe = useCinemaModeStore.subscribe((state, prev) => {
+      if (state.playbackState !== prev.playbackState || state.soundOn !== prev.soundOn) syncPlayback();
+    });
     return () => {
-      cancelled = true;
+      disposed = true;
+      unsubscribe();
       video.removeEventListener("timeupdate", handleTimeUpdate);
       video.removeEventListener("ended", finishVideo);
       video.removeEventListener("waiting", handleWaiting);
       video.removeEventListener("playing", handlePlaying);
-      video.removeEventListener("canplay", handleCanPlay);
+      detach();
+      video.remove();
     };
-  }, [
-    isActive,
-    isPaused,
-    moment.id,
-    moment.video_status,
-    onTimeUpdate,
-    onEnded,
-    onSoundBlocked,
-    soundOn,
-  ]);
+  }, [video, src, hlsSrc, moment.id, moment.video_status, moment.thumbnail_url, isActive, onTimeUpdate, onEnded, onSoundBlocked]);
 
   // Show video processing state
   if (
@@ -157,12 +132,7 @@ export function CinemaVideoSlide({
     );
   }
 
-  const hlsSrc =
-    moment.cf_playback_url ||
-    getCfStreamPlaybackUrl(moment.cf_video_uid) ||
-    undefined;
-  const videoSrc = moment.media_url || "";
-  if (!videoSrc && !hlsSrc) return null;
+  if (!src && !hlsSrc) return null;
 
   return (
     <div
@@ -171,18 +141,7 @@ export function CinemaVideoSlide({
         isTransitioning && "animate-in fade-in zoom-in-95 duration-500",
       )}
     >
-      <MomentVideoPlayer
-        ref={videoRef}
-        src={videoSrc}
-        hlsSrc={hlsSrc}
-        poster={moment.thumbnail_url || undefined}
-        controlledPlayback
-        muted={!soundOn}
-        loop={false}
-        className="w-full h-full"
-        hideControls
-        hideMuteButton
-      />
+      <div ref={host} className="w-full h-full flex items-center justify-center" />
 
       {/* Watermark */}
       <MomentWatermark
