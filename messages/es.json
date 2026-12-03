@@ -4482,6 +4482,10 @@
     "saveAccountLater": "Totalmente opcional. Tu check-in se queda igual."
   },
   "eventPractice": {
+    "ganeyaDinnerFloor": "Cena · segunda planta",
+    "ganeyaDinnerSeat": "Mesa {table} · Asiento {seat}",
+    "ganeyaDinnerHelp": "Pide tu asiento para la cena al anfitrión.",
+    "ganeyaGamesFloor": "Juegos en grupo · tercera planta",
     "sampleQr": "QR de prueba",
     "checkInTab": "Llegadas",
     "tablesTab": "Mesas",

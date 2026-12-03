@@ -1,3 +1,4 @@
+vi.mock("@/components/practice/event-practice", () => ({ EventPractice: () => <div>Practice game</div> }));
 vi.mock("@/lib/hooks/use-viewer", () => ({ useViewer: () => ({ isGodMode: false }) }));
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -41,6 +42,7 @@ it("recovers missing orders after check-in without submitting another arrival", 
   fireEvent.change(await screen.findByRole("combobox"), { target: { value: carrotId } });
   fireEvent.click(screen.getByRole("button", { name: "registration.reserve" }));
   expect(await screen.findByText("1 × Carrot juice")).toBeVisible();
+  expect(screen.getByText("Practice game")).toBeVisible();
   const calls = fetcher.mock.calls.filter(([, init]) => init?.method === "POST");
   expect(calls).toHaveLength(1);
   expect(calls[0][0]).toMatch(/\/reserve$/);

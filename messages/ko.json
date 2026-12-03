@@ -4482,6 +4482,10 @@
     "saveAccountLater": "선택 사항이에요. 어느 쪽이든 체크인은 그대로 유지돼요."
   },
   "eventPractice": {
+    "ganeyaDinnerFloor": "저녁 식사 · 2층",
+    "ganeyaDinnerSeat": "테이블 {table} · 좌석 {seat}",
+    "ganeyaDinnerHelp": "저녁 식사 좌석은 진행자에게 문의하세요.",
+    "ganeyaGamesFloor": "그룹 게임 · 3층",
     "sampleQr": "예시 QR",
     "checkInTab": "체크인",
     "tablesTab": "테이블",

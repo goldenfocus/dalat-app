@@ -4482,6 +4482,10 @@
     "saveAccountLater": "Totalement facultatif. Votre arrivée reste enregistrée dans tous les cas."
   },
   "eventPractice": {
+    "ganeyaDinnerFloor": "Dîner · 2e étage",
+    "ganeyaDinnerSeat": "Table {table} · Place {seat}",
+    "ganeyaDinnerHelp": "Demandez votre place à l’accueil.",
+    "ganeyaGamesFloor": "Jeux en groupe · 3e étage",
     "sampleQr": "QR de démonstration",
     "checkInTab": "Arrivées",
     "tablesTab": "Tables",

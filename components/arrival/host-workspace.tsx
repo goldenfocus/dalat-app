@@ -12,6 +12,7 @@ import { DrinkOfferSettings } from "./drink-offer-settings";
 import { SponsorLedger } from "./sponsor-ledger";
 import { HostTabs } from "@/components/practice/host-tabs";
 import { EventPractice } from "@/components/practice/event-practice";
+import { isPracticeEvent } from "@/lib/practice/events";
 import type { HostData } from "./host-types";
 
 type Tab = "tables" | "arrivals" | "orders" | "sponsor" | "team";
@@ -20,7 +21,7 @@ export function HostWorkspace({ slug, initialTab = "arrivals" }: { slug: string;
   const t = useTranslations("arrival");
   const locale = useLocale();
   const game = useTranslations("eventPractice");
-  const languageExchange = /^language-exchange-social-house-z8oc-\d{8}$/.test(slug);
+  const languageExchange = isPracticeEvent(slug);
   const [data, setData] = useState<HostData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [forbidden, setForbidden] = useState(false);

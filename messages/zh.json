@@ -4482,6 +4482,10 @@
     "saveAccountLater": "完全自愿。无论如何，你的签到都会保留。"
   },
   "eventPractice": {
+    "ganeyaDinnerFloor": "晚餐 · 二楼",
+    "ganeyaDinnerSeat": "{table} 号桌 · {seat} 号座",
+    "ganeyaDinnerHelp": "请向接待人员询问晚餐座位。",
+    "ganeyaGamesFloor": "小组游戏 · 三楼",
     "sampleQr": "示例二维码",
     "checkInTab": "签到",
     "tablesTab": "桌位",

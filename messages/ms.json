@@ -4482,6 +4482,10 @@
     "saveAccountLater": "Pilihan sepenuhnya. Daftar masuk anda kekal walau apa pun."
   },
   "eventPractice": {
+    "ganeyaDinnerFloor": "Makan malam · tingkat 2",
+    "ganeyaDinnerSeat": "Meja {table} · Tempat duduk {seat}",
+    "ganeyaDinnerHelp": "Tanya hos tentang tempat duduk makan malam anda.",
+    "ganeyaGamesFloor": "Permainan berkumpulan · tingkat 3",
     "sampleQr": "QR contoh",
     "checkInTab": "Daftar masuk",
     "tablesTab": "Meja",
