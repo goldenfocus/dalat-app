@@ -179,22 +179,19 @@ export function CinemaSlideshow({
   const isLoadingMoreRef = useRef(false);
 
   useEffect(() => {
-    const storeMoments = useCinemaModeStore.getState().moments;
-    const storeHasMore = useCinemaModeStore.getState().hasMore;
-
     // Trigger load when within 5 moments of the end
     if (
-      storeHasMore &&
+      hasMore &&
       !isLoadingMoreRef.current &&
       onLoadMore &&
-      currentIndex >= storeMoments.length - 5
+      currentIndex >= initialMoments.length - 5
     ) {
       isLoadingMoreRef.current = true;
       onLoadMore().finally(() => {
         isLoadingMoreRef.current = false;
       });
     }
-  }, [currentIndex, onLoadMore]);
+  }, [currentIndex, hasMore, initialMoments, onLoadMore]);
 
   // Sync new moments from parent (loaded by grid) into the cinema store
   const prevMomentsLengthRef = useRef(initialMoments.length);

@@ -59,7 +59,7 @@ export function CinemaVideoSlide({
         video.pause();
         return;
       }
-      if (!ready) return;
+      if (!ready || advanced || useCinemaModeStore.getState().waitingForNextPage) return;
       void requestVideoPlayback(video, soundOn, true, () => !disposed && current === attempt)
         .then((started) => {
           if (!disposed && current === attempt) {
