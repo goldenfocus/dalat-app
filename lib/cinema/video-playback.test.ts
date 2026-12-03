@@ -1,6 +1,23 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { requestVideoPlayback } from "./video-playback";
+import { primeCinemaVideo, requestVideoPlayback } from "./video-playback";
+
+describe("primeCinemaVideo", () => {
+  it("can retry a denied deep-link prime but leaves an unlocked element alone", async () => {
+    const element = {
+      src: "",
+      play: vi.fn().mockRejectedValueOnce(new DOMException("Blocked", "NotAllowedError")).mockResolvedValue(undefined),
+      pause: vi.fn(),
+      removeAttribute: () => { element.src = ""; },
+      load: vi.fn(),
+    };
+    const video = element as unknown as HTMLVideoElement;
+    await primeCinemaVideo(video);
+    await primeCinemaVideo(video);
+    await primeCinemaVideo(video);
+    expect(element.play).toHaveBeenCalledTimes(2);
+  });
+});
 
 describe("requestVideoPlayback", () => {
   it("plays with the requested sound state", async () => {

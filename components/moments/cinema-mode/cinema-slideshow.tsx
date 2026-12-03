@@ -29,7 +29,7 @@ import type { CinemaEventMeta } from "../moments-view-container";
 import { CinemaEndCard } from "./cinema-end-card";
 import { CinemaSoundButton, CinemaTrackAnnouncer } from "./cinema-music-chip";
 import { useAudioPlayerStore } from "@/lib/stores/audio-player-store";
-import { requestVideoPlayback } from "@/lib/cinema/video-playback";
+import { primeCinemaVideo, requestVideoPlayback } from "@/lib/cinema/video-playback";
 import { getCinemaClosingCredits } from "@/lib/cinema/closing-credits";
 import { CinemaFirstVisitHint, useFirstVisitHint } from "./cinema-first-visit-hint";
 import { useCinemaInput } from "./use-cinema-input";
@@ -142,10 +142,11 @@ export function CinemaSlideshow({
       return;
     }
     cinema.toggleSound();
-    if (!video && !cinema.soundOn && hasSoundtrack && cinema.playbackState !== "paused") {
-      void audio.play();
+    if (!video && !cinema.soundOn) {
+      void primeCinemaVideo(cinemaVideo);
+      if (hasSoundtrack && cinema.playbackState !== "paused") void audio.play();
     }
-  }, [hasSoundtrack]);
+  }, [cinemaVideo, hasSoundtrack]);
 
   // Extract unique contributors for end card
   const contributors = useMemo(() => {

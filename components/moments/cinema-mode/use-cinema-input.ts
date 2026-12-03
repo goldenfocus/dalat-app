@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { primeAudioForLaterPlayback } from "@/lib/audio/user-gesture-unlock";
+import { primeCinemaVideo } from "@/lib/cinema/video-playback";
 import { triggerHaptic } from "@/lib/haptics";
 import { useCinemaModeStore } from "@/lib/stores/cinema-mode-store";
 import { useAudioPlayerStore } from "@/lib/stores/audio-player-store";
@@ -82,7 +82,7 @@ export function useCinemaInput(onExit: () => void, eventSlug: string, cinemaVide
     if (cinema.soundOn && cinema.playbackState === "playing") {
       if (audio.playlist?.eventSlug === eventSlug) audio.prepareCinemaMix();
       if (cinema.moments[cinema.currentIndex]?.content_type === "photo") {
-        void primeAudioForLaterPlayback(cinemaVideo);
+        void primeCinemaVideo(cinemaVideo);
       }
     }
     if (target instanceof Element && target.closest("[data-cinema-audio-control], a[href]")) return;

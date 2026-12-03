@@ -1,4 +1,12 @@
-import { isMediaAutoplayBlocked } from "@/lib/audio/user-gesture-unlock";
+import { isMediaAutoplayBlocked, primeAudioForLaterPlayback } from "@/lib/audio/user-gesture-unlock";
+
+const primedVideos = new WeakSet<HTMLVideoElement>();
+
+export async function primeCinemaVideo(video: HTMLVideoElement) {
+  if (primedVideos.has(video)) return;
+  primedVideos.add(video);
+  if (!(await primeAudioForLaterPlayback(video))) primedVideos.delete(video);
+}
 
 export async function requestVideoPlayback(
   video: HTMLVideoElement,

@@ -19,7 +19,7 @@ const CinemaSlideshow = dynamic(
 import { useCinemaModeStore } from "@/lib/stores/cinema-mode-store";
 import { useAudioPlayerStore, type AudioTrack, type PlaylistInfo } from "@/lib/stores/audio-player-store";
 import { createClient } from "@/lib/supabase/client";
-import { primeAudioForLaterPlayback } from "@/lib/audio/user-gesture-unlock";
+import { primeCinemaVideo } from "@/lib/cinema/video-playback";
 import { triggerHaptic } from "@/lib/haptics";
 import { hasRoleLevel, type UserRole } from "@/lib/types";
 import type { MomentWithProfile } from "@/lib/types";
@@ -175,7 +175,7 @@ export function MomentsViewContainer({
     const video = document.createElement("video");
     video.playsInline = true;
     video.preload = "auto";
-    void primeAudioForLaterPlayback(video);
+    void primeCinemaVideo(video);
     playEventMusic();
     setCinemaVideo(video);
   }, [playEventMusic]);
