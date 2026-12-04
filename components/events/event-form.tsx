@@ -1,5 +1,6 @@
 "use client";
 
+import type { IntakeDraft } from "@/lib/events/intake-draft";
 import { useState, useTransition, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -263,6 +264,8 @@ interface EventFormProps {
   initialPrivateDetails?: EventPrivateDetails | null;
   // Preselect a tribe in "Hosting as" (from /events/new?tribe=<slug>)
   initialTribeSlug?: string;
+  initialIntake?: IntakeDraft;
+  initialPoster?: { file: File; url: string };
 }
 
 type HostableTribe = Pick<Tribe, "id" | "slug" | "name" | "access_type">;
@@ -298,6 +301,8 @@ export function EventForm({
   initialPlaylistTracks = [],
   initialPrivateDetails = null,
   initialTribeSlug,
+  initialIntake,
+  initialPoster,
 }: EventFormProps) {
   const router = useRouter();
   // Only moderators and above can select organizers
@@ -389,13 +394,14 @@ export function EventForm({
     handleImageChange,
     uploadImage,
   } = useImageUpload({
-    initialImageUrl: event?.image_url ?? copyDefaults?.imageUrl ?? null,
+    initialImageUrl: event?.image_url ?? copyDefaults?.imageUrl ?? initialPoster?.url ?? null,
+    initialFile: initialPoster?.file ?? null,
     initialImageFit: event?.image_fit ?? "cover",
     initialFocalPoint: event?.focal_point ?? null,
   });
 
   // Title state (controlled for FlyerBuilder integration)
-  const [title, setTitle] = useState(event?.title ?? copyDefaults?.title ?? "");
+  const [title, setTitle] = useState(event?.title ?? copyDefaults?.title ?? initialIntake?.title ?? "");
 
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [advancedVisited, setAdvancedVisited] = useState(false);
@@ -445,7 +451,7 @@ export function EventForm({
       ? new Date(event.starts_at)
       : copyDefaults?.date
         ? new Date(copyDefaults.date)
-        : null,
+        : initialIntake?.date ? new Date(initialIntake.date + "T12:00:00") : null,
   );
 
   // Draft sponsors state (for new events) - initialize with copied sponsors
@@ -631,7 +637,7 @@ export function EventForm({
     ? getDateTimeInDaLat(event.starts_at)
     : copyDefaults
       ? { date: copyDefaults.date, time: copyDefaults.time }
-      : { date: "", time: "" };
+      : { date: initialIntake?.date ?? "", time: initialIntake?.time ?? "" };
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -1282,6 +1288,22 @@ export function EventForm({
     });
   }
 
+  const descriptionEditor = (
+    <div className="space-y-2">
+      <Label htmlFor="description">{t("eventDescription")}</Label>
+      <AIEnhanceTextarea
+        id="description"
+        name="description"
+        defaultValue={event?.description ?? copyDefaults?.description ?? initialIntake?.description ?? ""}
+        rows={3}
+        placeholder={t("descriptionPlaceholder")}
+        aria-describedby="event-description-help"
+        context="an event description for a local community event in Đà Lạt, Vietnam"
+      />
+      <p id="event-description-help" className="text-xs text-muted-foreground">{t("descriptionAutoHelp")}</p>
+    </div>
+  );
+
   return (
     <form onSubmit={handleSubmit}>
       <Card>
@@ -1319,6 +1341,7 @@ export function EventForm({
                 name="time"
                 type="time"
                 defaultValue={defaults.time}
+                required={!!initialIntake}
               />
             </div>
           </div>
@@ -1385,7 +1408,16 @@ export function EventForm({
                         latitude: copyDefaults.latitude,
                         longitude: copyDefaults.longitude,
                       }
-                    : null
+                    : initialIntake && (initialIntake.locationName || initialIntake.address)
+                      ? {
+                          type: "place",
+                          name: initialIntake.locationName || initialIntake.address,
+                          address: initialIntake.address,
+                          googleMapsUrl: "",
+                          latitude: null,
+                          longitude: null,
+                        }
+                      : null
               }
               defaultVenueId={event?.venue_id}
               onLocationSelect={handleLocationSelect}
@@ -1397,6 +1429,14 @@ export function EventForm({
             />
           )}
 
+          {initialIntake && descriptionEditor}
+          {initialPoster && imageUrl === initialPoster.url && (
+            <div className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+              <span className="min-w-0 break-words">{t("intake.coverAttached")}: {initialPoster.file.name}</span>
+              <Button type="button" variant="ghost" onClick={() => handleImageChange(null)}>{t("intake.removePoster")}</Button>
+            </div>
+          )}
+
           <Collapsible open={advancedOpen} onOpenChange={changeAdvancedOpen} className="border-t">
             <CollapsibleTrigger className="flex min-h-11 w-full items-center justify-between py-2 text-sm font-medium hover:text-foreground [&[data-state=open]>svg]:rotate-180">
               <span className="flex items-center gap-2">
@@ -1406,24 +1446,7 @@ export function EventForm({
               <ChevronDown className="size-4 text-muted-foreground transition-transform" aria-hidden="true" />
             </CollapsibleTrigger>
             <CollapsibleContent forceMount className="space-y-6 pt-3 data-[state=closed]:hidden">
-              {/* Info */}
-              <div className="space-y-2">
-                <Label htmlFor="description">{t("eventDescription")}</Label>
-                <AIEnhanceTextarea
-                  id="description"
-                  name="description"
-                  defaultValue={
-                    event?.description ?? copyDefaults?.description ?? ""
-                  }
-                  rows={3}
-                  placeholder={t("descriptionPlaceholder")}
-                  aria-describedby="event-description-help"
-                  context="an event description for a local community event in Đà Lạt, Vietnam"
-                />
-                <p id="event-description-help" className="text-xs text-muted-foreground">
-                  {t("descriptionAutoHelp")}
-                </p>
-              </div>
+              {!initialIntake && descriptionEditor}
 
               <EventLinksInput primary={event?.external_chat_url} additional={event?.additional_links} names={event?.contact_link_names} images={event?.contact_link_images} copying={isCopying} />
 
