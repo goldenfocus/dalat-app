@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations, useLocale } from "next-intl";
-import { Share2, Check } from "lucide-react";
+import { Share2, Check, Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useShare } from "@/lib/hooks/use-share";
 import { DALAT_TIMEZONE } from "@/lib/timezone";
@@ -22,6 +22,7 @@ export function EventShareButton({
   const t = useTranslations("invite");
   const locale = useLocale();
   const { share, copied } = useShare();
+  const { copyText, copied: linkCopied } = useShare();
 
   const eventUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/events/${eventSlug}`;
 
@@ -51,19 +52,39 @@ export function EventShareButton({
     });
 
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={handleShare}
-      className="h-9 w-9"
-      title={copied ? t("copied") : t("share")}
-    >
-      {copied ? (
-        <Check className="h-5 w-5 text-green-500" />
-      ) : (
-        <Share2 className="h-5 w-5" />
-      )}
-      <span className="sr-only">Share event</span>
-    </Button>
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={handleShare}
+        className="h-9 w-9"
+        title={copied ? t("copied") : t("share")}
+      >
+        {copied ? (
+          <Check className="h-5 w-5 text-green-500" />
+        ) : (
+          <Share2 className="h-5 w-5" />
+        )}
+        <span className="sr-only">Share event</span>
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="size-11"
+        onClick={() => copyText(eventUrl)}
+        aria-label={t("copyLink")}
+        title={t("copyLink")}
+      >
+        {linkCopied ? (
+          <Check className="text-green-500" aria-hidden="true" />
+        ) : (
+          <Link2 aria-hidden="true" />
+        )}
+      </Button>
+      <span role="status" className="sr-only">
+        {linkCopied ? t("copied") : ""}
+      </span>
+    </>
   );
 }
