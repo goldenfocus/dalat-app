@@ -20,6 +20,7 @@ export function EventShareButton({
   startsAt,
 }: EventShareButtonProps) {
   const t = useTranslations("invite");
+  const tCommon = useTranslations("common");
   const locale = useLocale();
   const { share, copied } = useShare();
   const { copyText, copied: linkCopied } = useShare();
@@ -73,8 +74,8 @@ export function EventShareButton({
         size="icon"
         className="size-11"
         onClick={() => copyText(eventUrl)}
-        aria-label={t("copyLink")}
-        title={t("copyLink")}
+        aria-label={tCommon("copyLink")}
+        title={tCommon("copyLink")}
       >
         {linkCopied ? (
           <Check className="text-green-500" aria-hidden="true" />
@@ -83,7 +84,7 @@ export function EventShareButton({
         )}
       </Button>
       <span role="status" className="sr-only">
-        {linkCopied ? t("copied") : ""}
+        {linkCopied ? tCommon("copied") : ""}
       </span>
     </>
   );

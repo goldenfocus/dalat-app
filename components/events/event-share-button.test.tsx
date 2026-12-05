@@ -15,14 +15,18 @@ it("copies the bare event URL and keeps invitation details in Share", async () =
   vi.stubGlobal("navigator", { share, clipboard: { writeText } });
 
   const eventUrl = `${window.location.origin}/events/sunday-yoga`;
-  render(
-    <NextIntlClientProvider locale="en" messages={{ invite: en.invite }} timeZone="Asia/Ho_Chi_Minh">
-      <EventShareButton
-        eventSlug="sunday-yoga"
-        eventTitle="Sunday yoga"
-        eventDescription="Bring a mat."
-        startsAt="2026-12-06T01:00:00Z"
-      />
+  const event = (
+    <EventShareButton
+      eventSlug="sunday-yoga"
+      eventTitle="Sunday yoga"
+      eventDescription="Bring a mat."
+      startsAt="2026-12-06T01:00:00Z"
+    />
+  );
+  // Event invitation messages are loaded after the core catalog.
+  const { rerender } = render(
+    <NextIntlClientProvider locale="en" messages={{ common: en.common }} timeZone="UTC" onError={() => {}}>
+      {event}
     </NextIntlClientProvider>,
   );
 
@@ -31,6 +35,11 @@ it("copies the bare event URL and keeps invitation details in Share", async () =
   expect(writeText.mock.calls).toEqual([[eventUrl]]);
   expect(share).not.toHaveBeenCalled();
 
+  rerender(
+    <NextIntlClientProvider locale="en" messages={{ common: en.common, invite: en.invite }} timeZone="UTC">
+      {event}
+    </NextIntlClientProvider>,
+  );
   fireEvent.click(screen.getByRole("button", { name: "Share event" }));
   expect(share).toHaveBeenCalledWith({
     title: "Sunday yoga",
