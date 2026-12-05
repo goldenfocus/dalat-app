@@ -4,7 +4,7 @@ import { POST as sendInterestedNotifications } from '@/app/api/notifications/int
 import { POST as sendRsvpNotifications } from '@/app/api/notifications/rsvp/route';
 import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
-import { safeReturnPath, localizedPath, eventProfilePath } from '@/lib/auth/continuation';
+import { safeReturnPath, localizedPath, eventProfilePath, publicEventPath, authContinuation } from '@/lib/auth/continuation';
 import { EVENT_PROFILE_REQUIRED } from '@/lib/auth/event-profile';
 import { locales } from '@/lib/i18n/locales';
 export async function GET(request: Request) {
@@ -15,11 +15,16 @@ export async function GET(request: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   const cookieStore = await cookies();
   const secret = intent && /^[0-9a-f-]{36}$/i.test(intent) ? cookieStore.get(`dalat-intent-${intent}`)?.value : null;
-  const continuation = intent ? `/auth/continue?intent=${encodeURIComponent(intent)}` : `/auth/continue?next=${encodeURIComponent(next)}`;
+  const event = intent && publicEventPath(url.searchParams.get('event'));
+  if (event && !secret) return NextResponse.redirect(new URL(event, url.origin), {
+    headers: { 'Cache-Control': 'private, no-store' },
+  });
+  const continuation = authContinuation(url.searchParams);
   if (!user || user.is_anonymous) {
     const login = new URL('/auth/login', url.origin);
     if (intent) login.searchParams.set('intent', intent);
     else login.searchParams.set('next', next);
+    if (event) login.searchParams.set('event', event);
     return NextResponse.redirect(login);
   }
   const { data: profile } = await supabase.from('profiles').select('username,locale').eq('id',user.id).maybeSingle();

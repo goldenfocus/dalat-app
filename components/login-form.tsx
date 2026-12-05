@@ -3,6 +3,7 @@
 import { Link } from "@/lib/i18n/routing";
 import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useInAppBrowser } from "@/lib/hooks/use-in-app-browser";
 import { cn } from "@/lib/utils";
 import {
   Card,
@@ -15,9 +16,11 @@ import { OAuthButtons } from "@/components/auth/oauth-buttons";
 
 export function LoginForm({
   className,
+  handoffPath,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & { handoffPath?: string }) {
   const t = useTranslations("auth");
+  const browser = useInAppBrowser();
 
   return (
     <div className={cn("flex flex-col gap-4", className)} {...props}>
@@ -30,13 +33,13 @@ export function LoginForm({
       </Link>
       <Card>
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl">{t("welcomeTitle")}</CardTitle>
+          <CardTitle className="text-2xl">{t(browser.isInAppBrowser ? "inAppBrowser.signInHere" : "welcomeTitle")}</CardTitle>
           <CardDescription>
-            {t("signInDescription")}
+            {t(browser.isInAppBrowser ? "inAppBrowser.accountEmailHint" : "signInDescription")}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <OAuthButtons />
+          <OAuthButtons browser={browser} handoffPath={handoffPath} />
         </CardContent>
       </Card>
     </div>

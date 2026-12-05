@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useSyncExternalStore } from "react";
 
 export type InAppBrowserType =
   | "facebook"
@@ -20,7 +20,8 @@ export type InAppBrowserType =
 interface UseInAppBrowserReturn {
   isInAppBrowser: boolean;
   browserType: InAppBrowserType;
-  openInExternalBrowser: () => Promise<boolean>;
+  isIOS: boolean;
+  ready: boolean;
 }
 
 // User-agent patterns for in-app browsers
@@ -63,48 +64,19 @@ function detectInAppBrowser(userAgent: string): InAppBrowserType {
   return null;
 }
 
+// The host browser is fixed for the lifetime of this document. Wait for
+// hydration before showing a provider that might be blocked in its webview.
+const subscribe = () => () => {};
 export function useInAppBrowser(): UseInAppBrowserReturn {
-  const [browserType, setBrowserType] = useState<InAppBrowserType>(null);
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
+  if (!ready) return { ready, browserType: null, isInAppBrowser: false, isIOS: false };
 
-  useEffect(() => {
-    if (typeof navigator === "undefined") return;
-
-    const detected = detectInAppBrowser(navigator.userAgent);
-    setBrowserType(detected);
-  }, []);
-
-  const openInExternalBrowser = async (): Promise<boolean> => {
-    const currentUrl = window.location.href;
-
-    // Try native share first (iOS and Android)
-    // This gives users the option to "Open in Safari" / "Open in Chrome"
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: document.title,
-          url: currentUrl,
-        });
-        return true;
-      } catch {
-        // User cancelled or share failed, fall through to clipboard
-      }
-    }
-
-    // Fallback: copy link to clipboard
-    try {
-      await navigator.clipboard.writeText(currentUrl);
-      return true;
-    } catch {
-      // Clipboard also failed
-      return false;
-    }
-  };
-
-  return {
-    isInAppBrowser: browserType !== null,
-    browserType,
-    openInExternalBrowser,
-  };
+  const installed = (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    window.matchMedia?.("(display-mode: standalone)")?.matches;
+  const isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const browserType = installed ? null : detectInAppBrowser(navigator.userAgent);
+  return { ready, browserType, isIOS, isInAppBrowser: browserType !== null };
 }
 
 // Export app names for UI display

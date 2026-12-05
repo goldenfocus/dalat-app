@@ -18,3 +18,21 @@ describe('authentication continuation',()=>{
   expect(url.searchParams.get('next')).toBe('/auth/continue?next=%2Fevents%2Fa');
  });
 });
+
+describe('event handoff between browsers', () => {
+  const id = '71000000-0000-4000-8000-000000000001';
+  it('keeps the localized public event as a fallback through OAuth', () => {
+    const query = new URLSearchParams({ intent: id, event: '/vi/events/yoga-lily' });
+    const callback = new URL(callbackUrl('https://dalat.app', query));
+    const continuation = new URL(callback.searchParams.get('next')!, callback.origin);
+    expect(continuation.searchParams.get('event')).toBe('/vi/events/yoga-lily');
+    expect(continuation.searchParams.get('intent')).toBe(id);
+  });
+  it.each(['/auth/continue', '/events/yoga?door=secret', '/vi/events/yoga/arrive', '//example.org', '/foo/events/yoga'])(
+    'drops non-public event destinations (%s)', event => {
+      const query = new URLSearchParams({ intent: id, event });
+      const callback = new URL(callbackUrl('https://dalat.app', query));
+      expect(callback.searchParams.get('next')).toBe(`/auth/continue?intent=${id}`);
+    },
+  );
+});

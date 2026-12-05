@@ -4,6 +4,7 @@ import { createClient as serviceClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { locales } from '@/lib/i18n/locales';
 import { z } from 'zod';
+import { localizedPath } from '@/lib/auth/continuation';
 const schema = z.object({
   kind: z.enum(['community', 'event', 'profile']), slug: z.string().min(1).max(180),
   visitId: z.uuid().optional(),
@@ -51,7 +52,9 @@ export async function POST(request: Request) {
     invite_code: body.inviteCode || null, token_hash: tokenHash, next_path: next, label, locale: body.locale,
   }).select('id').single();
   if (error) return NextResponse.json({ error: 'Could not continue. Please try again.' }, { status: 500 });
-  const response = NextResponse.json({ url: `/auth/continue?intent=${data.id}` });
+  const params = new URLSearchParams({ intent: data.id });
+  if (body.kind === 'event') params.set('event', localizedPath(next, body.locale));
+  const response = NextResponse.json({ url: '/auth/continue?' + params });
   response.cookies.set(`dalat-intent-${data.id}`, secret, { httpOnly: true, secure: new URL(request.url).protocol === 'https:', sameSite: 'lax', path: '/', maxAge: 7 * 86400 });
   return response;
 }
