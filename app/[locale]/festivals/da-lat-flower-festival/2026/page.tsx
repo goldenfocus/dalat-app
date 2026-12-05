@@ -118,7 +118,7 @@ export default async function DaLatFlowerFestival2026Page({ params }: PageProps)
     description: t("edition2026.seoDescription"),
     url: localeUrl(locale, FLOWER_FESTIVAL_2026_PATH),
     image: [FLOWER_FESTIVAL_IMAGE],
-    startDate: `${FLOWER_FESTIVAL_2026_DATES.editionStart}T20:00:00+07:00`,
+    startDate: FLOWER_FESTIVAL_2026_DATES.editionStart,
     endDate: `${FLOWER_FESTIVAL_2026_DATES.closing}T20:00:00+07:00`,
     eventStatus: "https://schema.org/EventScheduled",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
@@ -160,13 +160,13 @@ export default async function DaLatFlowerFestival2026Page({ params }: PageProps)
       {
         "@type": "MusicEvent",
         name: t("edition2026.schema.jazzName"),
-        startDate: "2026-12-25",
-        endDate: "2026-12-27",
+        startDate: "2026-11-06",
+        endDate: "2026-11-08",
         eventStatus: "https://schema.org/EventScheduled",
         eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
         location: {
           "@type": "Place",
-          name: "Xuan Huong Lake",
+          name: "Lâm Viên Square, HAUS Đà Lạt, Khu Hòa Bình",
           address: {
             "@type": "PostalAddress",
             addressLocality: "Da Lat",
