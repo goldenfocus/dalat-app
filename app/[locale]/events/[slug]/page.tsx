@@ -28,8 +28,10 @@ import {
   Music,
   Play,
   Lock,
+  Ticket,
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { shouldShowGoingCount } from "@/lib/events/social-proof";
 import { createClient, createStaticClient } from "@/lib/supabase/server";
 import {
   getTranslationsWithFallback,
@@ -1181,6 +1183,11 @@ export default async function EventPage({ params, searchParams }: PageProps) {
   const { attendees, waitlist, interested } = allRsvps;
 
   const isLoggedIn = !!currentUserId;
+  // "Quiet" layout preview (docs/design/event-page/decisions.md, D-14): poster first,
+  // going count visible to strangers, price as a fact. Opt-in per visit until the owner
+  // has checked it on a phone; then make it the default and delete the old order.
+  const quietLayout = (await searchParams).layout === "quiet";
+  const tTags = quietLayout ? await getTranslations("eventTags") : null;
   const isCreator = currentUserId === event.created_by;
   const isAdmin = currentUserRole
     ? hasRoleLevel(currentUserRole, "admin")
@@ -1316,6 +1323,33 @@ export default async function EventPage({ params, searchParams }: PageProps) {
   const arrivalEnd = event.ends_at ? new Date(event.ends_at).getTime() : arrivalStart + 6 * 3600_000;
   const arrivalOpen = Date.now() >= arrivalStart - 6 * 3600_000 && Date.now() <= arrivalEnd + 2 * 3600_000;
 
+  const showPublicGoingCount = quietLayout && !isPast && shouldShowGoingCount(counts?.going_spots);
+
+  const eventHeroMedia = event.image_url ? (
+    <div
+      className={
+        isSponsored
+          ? "rounded-xl ring-2 ring-amber-400/80 shadow-[0_0_24px_rgba(251,191,36,0.25)] overflow-hidden"
+          : undefined
+      }
+    >
+      <EventMediaDisplay
+        src={event.image_url}
+        alt={
+          eventImageAlt(event, eventTranslations.imageAlt || eventTranslations.title)
+        }
+        priority
+        credit={activityMediaCredit}
+        creditUrl={activityMediaCreditUrl}
+      />
+    </div>
+  ) : event.source_platform !== "activity-graph" ? (
+    <EventDefaultImage
+      title={eventTranslations.title}
+      priority
+    />
+  ) : null;
+
   const attendanceCard = (
     <Card className="event-join-card">
       <CardContent className="p-4 space-y-4">
@@ -1395,8 +1429,16 @@ export default async function EventPage({ params, searchParams }: PageProps) {
           </div>
         )}
 
-        {/* Spots - only show counts to logged-in users */}
-        {isLoggedIn ? (
+        {quietLayout && event.price_type === "free" && tTags && (
+          <div className="flex items-center gap-3">
+            <Ticket className="w-5 h-5 text-muted-foreground" />
+            <p className="font-medium">{tTags("free")}</p>
+          </div>
+        )}
+
+        {/* Spots: members always; strangers in the quiet layout once 3 or more are going
+            (counts are public by policy, identities are not). */}
+        {isLoggedIn || showPublicGoingCount ? (
           <div className="flex items-center gap-3">
             <Users className="w-5 h-5 text-muted-foreground" />
             <div>
@@ -1712,6 +1754,8 @@ export default async function EventPage({ params, searchParams }: PageProps) {
                 </>
               ) : (
                 <>
+                  {/* Quiet layout: the poster is first and whole */}
+                  {quietLayout && eventHeroMedia}
                   {/* Title and description */}
                   <div>
                     <div className="flex items-start gap-3">
@@ -1763,31 +1807,7 @@ export default async function EventPage({ params, searchParams }: PageProps) {
                   </div>
 
                   {/* Upcoming events or past events without moments: Original layout */}
-                  {/* Event image/video - clickable to view full */}
-                  {event.image_url ? (
-                    <div
-                      className={
-                        isSponsored
-                          ? "rounded-xl ring-2 ring-amber-400/80 shadow-[0_0_24px_rgba(251,191,36,0.25)] overflow-hidden"
-                          : undefined
-                      }
-                    >
-                      <EventMediaDisplay
-                        src={event.image_url}
-                        alt={
-                          eventImageAlt(event, eventTranslations.imageAlt || eventTranslations.title)
-                        }
-                        priority
-                        credit={activityMediaCredit}
-                        creditUrl={activityMediaCreditUrl}
-                      />
-                    </div>
-                  ) : event.source_platform !== "activity-graph" ? (
-                    <EventDefaultImage
-                      title={eventTranslations.title}
-                      priority
-                    />
-                  ) : null}
+                  {!quietLayout && eventHeroMedia}
 
                   {/* Moments for past events without moments yet (empty state) */}
                   {isPast && (

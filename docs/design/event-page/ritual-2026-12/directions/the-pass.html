@@ -1,0 +1,1303 @@
+<style>
+/* ==========================================================================
+ * E — The Pass. The event is a printed pass: poster as artwork, a ruled
+ * timetable of facts, and a stub that stays under the thumb. Joining stamps it.
+ * Below the tear the same ruled cells carry on: one sheet, one text edge.
+ * ========================================================================== */
+:host {
+  --ink: 10 27% 9%;            /* the poster's own dark field, sampled from its edges: the one event tint */
+  --stub-h: 78px;              /* kept in sync with the stub's real height by the script */
+  --rail: 56px;
+  --edge: 22px;                /* the page's one text edge: 8px pass margin + 14px cell padding */
+}
+/* The artwork band and the end block are always night, in both themes:
+   inside them the pine is Pine Night's own --primary (the app's token value, not a new colour). */
+.night { --primary: 156 41% 56%; --primary-foreground: 159 54% 5%; background: hsl(var(--ink)); color: #fff; }
+
+.scroll { padding-bottom: calc(var(--stub-h) + 18px); }
+:host([data-state="going"]) .scroll { padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+
+.av { border-radius: 50%; flex: none; background: hsl(var(--secondary)); }
+.tnum { font-variant-numeric: tabular-nums; }
+.vi-only { display: none; }
+.is-vi .vi-only { display: block; }
+.is-vi p.vi-only.trn { display: flex; }
+
+/* ---------- the pass ---------- */
+.pass-wrap { margin: calc(8px + env(safe-area-inset-top, 0px)) 8px 0; border-radius: 3px; box-shadow: 0 18px 30px -22px rgb(0 0 0 / 0.55); }
+.pass {
+  --cue: 44px;
+  --art-max: calc((100cqw - 16px - var(--rail)) * 1.25);
+  position: relative; display: flex; flex-direction: column; overflow: hidden;
+  background: hsl(var(--card)); border-radius: 3px;
+  /* One screen tall when it can be: the artwork takes whatever the facts leave. If the facts
+     need more (long title, long locale) the pass simply grows; nothing is ever clipped. */
+  min-height: min(calc(100cqh - 8px - env(safe-area-inset-top, 0px) - var(--stub-h) - var(--cue)), calc(var(--art-max) + 226px));
+}
+@container (max-height: 680px) { .pass { --cue: 28px; } }
+.pass::after { content: ""; position: absolute; inset: 0; border: 1px solid hsl(var(--foreground) / 0.09); border-radius: inherit; pointer-events: none; z-index: 4; }
+:host([data-state="guest"]) .pass {
+  --n: 9px;
+  -webkit-mask:
+    radial-gradient(circle var(--n) at 0 100%, #0000 calc(var(--n) - 0.5px), #000 var(--n)) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--n) at 100% 100%, #0000 calc(var(--n) - 0.5px), #000 var(--n)) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle var(--n) at 0 100%, #0000 calc(var(--n) - 0.5px), #000 var(--n)) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--n) at 100% 100%, #0000 calc(var(--n) - 0.5px), #000 var(--n)) right / 51% 100% no-repeat;
+}
+:host([data-state="going"]) .pass { min-height: 0; }
+
+/* artwork band: the poster, uncropped, with the issuer's counterfoil printed down its edge.
+   Rule for other images: the artwork keeps its own ratio, clamped 4:5 to 16:9. Wider than 1:1 and
+   the counterfoil turns into a 46px top row above a full-width image (drawn in the date quick look). */
+.art { container: art / size; display: flex; flex: 1000 1 0px; min-height: 236px; max-height: var(--art-max); }
+.poster { position: relative; flex: none; align-self: stretch; aspect-ratio: 4 / 5; overflow: hidden; display: block; }
+.poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.poster:focus-visible { outline-offset: -3px; outline-color: #fff; }
+
+.rail {
+  container: rail / inline-size; position: relative; flex: 1 1 var(--rail); min-width: var(--rail);
+  background: radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.3) 0.9px, transparent 1.3px) 0 4px / 2px 7px repeat-y;
+}
+.rail::before { content: ""; position: absolute; left: -6px; top: -7px; width: 13px; height: 13px; border-radius: 50%; background: hsl(var(--background)); }
+.rail-in { height: 100%; display: flex; flex-direction: column; align-items: center; }
+.wordmark {
+  writing-mode: vertical-rl; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 4px;
+  min-width: 44px; min-height: 44px; padding: 15px 0 6px; color: #fff;
+}
+.wordmark b { font-family: var(--font-display); font-weight: 800; font-size: 17px; line-height: 1.1; letter-spacing: -0.03em; white-space: nowrap; }
+.wordmark span { color: rgb(255 255 255 / 0.66); line-height: 1.25; white-space: nowrap; }
+@container art (max-height: 322px) { .wordmark span { display: none; } }
+.rail-btns { display: flex; flex-direction: column; align-items: center; margin-top: auto; padding-bottom: 6px; }
+.rail-btns button {
+  position: relative; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 3px;
+  color: rgb(255 255 255 / 0.74); font-size: 17px;
+}
+.rail-btns button:active { background: rgb(255 255 255 / 0.12); }
+.rail-btns button:focus-visible, .wordmark:focus-visible { outline-color: #fff; outline-offset: -3px; }
+.code { font: 700 11px/1 var(--font-body); letter-spacing: 0.07em; padding: 5px 4px 4px 5px; border: 1px solid rgb(255 255 255 / 0.42); border-radius: 2px; color: rgb(255 255 255 / 0.86); }
+.rail-btns .me span {
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font: 800 12px/1 var(--font-display); letter-spacing: 0;
+}
+.rail-btns .me .n {
+  position: absolute; top: 3px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; display: grid; place-items: center;
+  background: #fff; color: hsl(var(--ink)); font: 800 10px/1 var(--font-body); box-shadow: 0 0 0 2px hsl(var(--ink));
+}
+/* a short band leaves a wide counterfoil: it becomes a panel, read left to right */
+@container rail (min-width: 104px) {
+  .rail-in { align-items: flex-start; padding: 0 4px 0 13px; }
+  .wordmark { writing-mode: horizontal-tb; justify-content: flex-start; padding: 13px 0 0; gap: 3px; }
+  .wordmark b { font-size: 16px; }
+  .wordmark span { display: block; white-space: normal; }
+  .rail-btns { flex-direction: row; flex-wrap: wrap; margin-left: -11px; padding-bottom: 4px; }
+}
+
+/* going: the artwork steps back, the holder steps forward */
+:host([data-state="going"]) .art { position: relative; display: grid; grid-template-columns: 160px minmax(0, 1fr); grid-template-rows: 46px auto; flex: none; height: auto; min-height: 200px; max-height: none; }
+:host([data-state="going"]) .poster { grid-row: 1 / 3; width: 160px; height: 200px; align-self: start; }
+:host([data-state="going"]) .rail { grid-column: 2; grid-row: 1; min-width: 0; background: none; }
+:host([data-state="going"]) .rail::before { display: none; }
+:host([data-state="going"]) .rail-in { flex-direction: row; align-items: center; justify-content: space-between; padding: 2px 2px 0 16px; }
+:host([data-state="going"]) .art::after { content: ""; position: absolute; top: 0; bottom: 0; left: 160px; width: 2px; background: radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.3) 0.9px, transparent 1.3px) 0 4px / 2px 7px repeat-y; }
+:host([data-state="going"]) .wordmark { writing-mode: horizontal-tb; min-height: 44px; padding: 0; justify-content: center; }
+:host([data-state="going"]) .wordmark b { font-size: 16px; }
+:host([data-state="going"]) .wordmark span { display: none; }
+:host([data-state="going"]) .rail-btns { flex-direction: row; flex-wrap: nowrap; margin: 0; padding: 0; }
+.holder { grid-column: 2; grid-row: 2; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 6px 10px 18px 16px; }
+.holder .cap { color: rgb(255 255 255 / 0.66); }
+.holder .who {
+  font-family: var(--font-display); font-weight: 800; font-size: 27px; line-height: 1.14; letter-spacing: -0.03em; margin-top: 2px; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.holder .who.long { font-size: 22px; }
+.stamp {
+  display: inline-flex; flex-direction: column; gap: 4px; padding: 7px 10px 6px;
+  border: 2px solid hsl(var(--primary)); border-radius: 3px; outline: 1px solid hsl(var(--primary) / 0.55); outline-offset: 2px;
+  color: hsl(var(--primary)); transform: rotate(-5deg); transform-origin: 20% 60%;
+  font-family: var(--font-display); font-weight: 800; text-transform: uppercase; line-height: 1;
+  /* pressed ink: a fine noise bites into the print */
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.6 2.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.6 2.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.stamp b { font-size: 15px; letter-spacing: 0.09em; }
+.stamp small { font: 700 11px/1 var(--font-body); letter-spacing: 0.12em; }
+.is-int .stamp { border-style: dashed; outline: 0; }
+@keyframes stamp-in {
+  0% { transform: scale(2.2) rotate(-14deg); opacity: 0; }
+  70% { transform: scale(0.94) rotate(-5deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-5deg); opacity: 1; }
+}
+.stamp.land { animation: stamp-in 460ms cubic-bezier(0.2, 0.9, 0.3, 1) 120ms both; }
+
+/* name */
+.name { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; padding: 11px 14px 10px; }
+.name h1 { font-size: 24px; line-height: 1.14; font-weight: 800; }
+.is-vi .name h1 { line-height: 1.2; }
+.orig { font-size: 12.5px; line-height: 16px; margin-top: 2px; color: hsl(var(--muted-foreground)); }
+/* caption line: what you are looking at (image credit, Sponsored, AI illustration, Live, Cancelled, "view in your language") */
+.capline { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin-bottom: 5px; color: hsl(var(--muted-foreground)); line-height: 15px; }
+.capline .ico { display: inline-block; font-size: 12px; margin-right: 5px; vertical-align: -2px; }
+
+/* timetable cells: ruled rows; cells size to their content so no locale breaks a word */
+.grid { flex: none; }
+.gr { display: flex; margin: 0; border-top: 1px solid hsl(var(--border)); }
+.c { position: relative; min-width: 0; overflow-wrap: break-word; padding: 7px 10px 8px 14px; border-left: 1px solid hsl(var(--border)); }
+.c:first-child { border-left: 0; }
+.c dt { color: hsl(var(--muted-foreground)); line-height: 14px; }
+.c dd { margin: 1px 0 0; font-size: 15px; line-height: 20px; }
+.c dd b { display: block; font-weight: 650; text-wrap: balance; }
+.c dd .s { display: block; font-size: 13px; line-height: 17px; color: hsl(var(--muted-foreground)); }
+.c-grow { flex: 1 1 0; }
+.c-auto { flex: 0 1 auto; max-width: 46%; }
+.c-when { flex: 1 1 0; }
+.c-price { flex: 0 1 auto; min-width: 90px; max-width: 48%; }
+.c-where { flex: 1 1 0; min-width: 34%; }
+.c-host { flex: 0 1 auto; min-width: 92px; max-width: 40%; }
+.c-going { flex: 0 1 auto; min-width: 90px; max-width: 36%; }
+.c dd.big { display: flex; flex-wrap: wrap; column-gap: 6px; font-family: var(--font-display); font-size: 25px; line-height: 29px; font-weight: 800; letter-spacing: -0.03em; }
+.big .t { font-weight: 500; white-space: nowrap; }
+.clamp2 { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.c dd.hostdd { display: flex; align-items: center; gap: 7px; font-weight: 650; line-height: 18px; min-height: 37px; }
+.hostdd .av { width: 26px; height: 26px; }
+.c dd.num { font-family: var(--font-display); font-size: 29px; line-height: 37px; font-weight: 800; letter-spacing: -0.03em; }
+/* a cell that is a link or a button: the control fills the cell */
+.c-link dd { min-height: 20px; }
+.c-link dd.two { min-height: 37px; }
+.c-link a, .c-link button { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-start; padding: 22px 10px 8px 14px; text-align: left; }
+.c-link a:active, .c-link button:active { background: hsl(var(--accent)); }
+.c-link b .ico { display: inline-block; font-size: 14px; color: hsl(var(--primary)); margin-left: 3px; }
+
+/* small phones: the facts tighten so the artwork keeps its size */
+@container (max-height: 680px) {
+  .grid .c-link a { padding-top: 21px; }
+  .name { padding-top: 9px; padding-bottom: 8px; }
+  .name h1 { font-size: 22px; }
+  .grid .c { padding-top: 6px; padding-bottom: 6px; }
+  .c dd.big { font-size: 23px; line-height: 27px; }
+  .c dd.num { font-size: 27px; line-height: 35px; }
+  .c dd.hostdd { min-height: 35px; }
+}
+@container (max-width: 360px) {
+  .c dd.big { font-size: 21px; line-height: 25px; }
+  .grid .c { padding-right: 6px; }
+  .c-going { min-width: 70px; }
+  .c-host { min-width: 80px; }
+}
+
+/* the tear: a row of punched holes */
+.tear { flex: none; height: 9px; background: radial-gradient(circle at 50% 50%, hsl(var(--background)) 1.5px, transparent 2px) 0 0 / 9px 9px repeat-x; border-top: 1px solid hsl(var(--border)); }
+.perf { position: relative; height: 17px; }
+.perf::before, .perf::after { content: ""; position: absolute; top: 0; width: 17px; height: 17px; border-radius: 50%; background: hsl(var(--background)); }
+.perf::before { left: -9px; } .perf::after { right: -9px; }
+.perf i { position: absolute; left: 16px; right: 16px; top: 8px; border-top: 2px dotted hsl(var(--foreground) / 0.22); }
+
+/* ruled action cells (the member's pass, Getting there) */
+.acts { display: grid; grid-template-columns: 1fr 1fr; }
+.acts > * {
+  display: flex; align-items: center; gap: 9px; min-height: 50px; padding: 6px 12px 6px 14px;
+  font-size: 14px; font-weight: 650; line-height: 1.2; border-top: 1px solid hsl(var(--border)); border-left: 1px solid hsl(var(--border)); text-align: left;
+}
+.acts > :nth-child(odd) { border-left: 0; }
+.mine .acts > :nth-child(-n+2), .cells > .acts:first-child > :nth-child(-n+2) { border-top: 0; }
+.acts .ico { font-size: 17px; color: hsl(var(--primary)); }
+.acts > :active { background: hsl(var(--accent)); }
+.slot { border-top: 1px solid hsl(var(--border)); background: hsl(var(--accent) / 0.55); }
+.slot-v { display: flex; align-items: center; gap: 11px; min-height: 62px; padding: 9px 8px 9px 14px; }
+.slot-v > .ico { font-size: 19px; color: hsl(var(--primary)); }
+.slot-v p { flex: 1; font-size: 14px; font-weight: 650; line-height: 1.25; }
+.slot-v p span { display: block; font-size: 13px; font-weight: 400; color: hsl(var(--muted-foreground)); }
+.slot-v .fog-cta { min-height: 44px; padding: 0 18px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; min-width: 44px; padding: 0 14px;
+  border-radius: 3px; border: 1px solid hsl(var(--foreground) / 0.22); font-size: 13.5px; font-weight: 650; line-height: 1.15; text-align: center;
+}
+.btn:active { background: hsl(var(--accent)); }
+.btn-pine { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-color: transparent; }
+.btn-quiet { border-color: transparent; color: hsl(var(--muted-foreground)); padding: 0 10px; }
+.btn .ico { font-size: 16px; }
+.btn-dash { border-style: dashed; }
+.wide { width: 100%; }
+.change { padding: 2px 8px 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+.change .ico { font-size: 14px; transition: transform 160ms ease; }
+.change [aria-expanded="true"] .ico { transform: rotate(180deg); }
+.change-body { display: flex; gap: 8px; padding: 0 0 10px 10px; flex-basis: 100%; }
+
+/* ---------- the spec sheet: the same ruled cells, carried down ---------- */
+.rows { display: flex; flex-direction: column; }
+.row { position: relative; padding: 17px var(--edge) 18px; }
+.row::before { content: ""; position: absolute; top: 0; left: 8px; right: 8px; border-top: 1px solid hsl(var(--border)); }
+.row > h2 { color: hsl(var(--muted-foreground)); font-family: var(--font-body); line-height: 16px; }
+.ans { font-size: 19px; line-height: 1.2; font-weight: 700; margin-top: 7px; text-wrap: balance; }
+.row-p { font-size: 15px; line-height: 1.45; color: hsl(var(--muted-foreground)); margin-top: 8px; text-wrap: pretty; }
+.cells { margin: 13px -14px 0; border: 1px solid hsl(var(--border)); border-radius: 3px; background: hsl(var(--card)); overflow: hidden; }
+.cells > .gr:first-child { border-top: 0; }
+.lnk { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; font-size: 14px; font-weight: 650; color: hsl(var(--primary)); text-align: left; }
+.lnk .ico { font-size: 14px; }
+.lnks { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 4px; }
+.sub { color: hsl(var(--muted-foreground)); margin: 18px 0 8px; }
+.trn { align-items: center; gap: 6px 8px; flex-wrap: wrap; margin-top: 6px; font-size: 13px; color: hsl(var(--muted-foreground)); }
+.trn .ico { font-size: 14px; }
+
+:host([data-state="guest"]) #r-photos { order: 1; }
+#r-what { order: 2; } #r-who-guest { order: 3; } #r-there { order: 4; } #r-ask { order: 5; } #r-dates { order: 6; } #r-end { order: 9; }
+:host([data-state="going"]) #r-who-going { order: 0; }
+:host([data-state="going"]) #r-photos { order: 1; }
+
+/* photos from last time: the label is print on the page, the photos start under it */
+.strip { position: relative; }
+.strip-h { display: flex; align-items: center; gap: 7px; padding: 8px var(--edge) 6px; color: hsl(var(--muted-foreground)); font-family: var(--font-body); line-height: 14px; }
+.strip-h .ico { font-size: 13px; }
+.strip-h .d::before, figcaption .d::before { content: "·"; margin-right: 7px; }
+.strip-h .dn { margin-left: auto; }
+.film { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 0 8px; scroll-snap-type: x proximity; scroll-padding: 8px; }
+.film::-webkit-scrollbar { display: none; }
+.film > * { flex: none; height: 168px; border-radius: 3px; overflow: hidden; scroll-snap-align: start; position: relative; }
+.film button img { width: 100%; height: 100%; }
+.ph34 { aspect-ratio: 3 / 4; } .ph43 { aspect-ratio: 4 / 3; }
+.film .all {
+  aspect-ratio: 3 / 4; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 12px;
+  border: 1px solid hsl(var(--foreground) / 0.2); color: hsl(var(--foreground)); font-size: 14px; font-weight: 650; line-height: 1.2;
+}
+.film .all b { font-family: var(--font-display); font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; }
+.film .all .ico { font-size: 16px; color: hsl(var(--primary)); }
+.strip-foot { padding: 4px var(--edge) 0; }
+:host([data-state="guest"]) .strip { padding-bottom: 16px; }
+
+/* what happens */
+.note { margin-top: 16px; }
+.note-by { display: flex; align-items: center; gap: 8px; color: hsl(var(--muted-foreground)); }
+.note-by .av { width: 22px; height: 22px; }
+.note blockquote { margin-top: 8px; padding-left: 13px; border-left: 2px solid hsl(var(--primary) / 0.55); font-size: 15.5px; line-height: 1.55; }
+.note blockquote p + p, .note blockquote div p { margin-top: 10px; }
+.note .lnk .ico { transition: transform 160ms ease; }
+.note .lnk[aria-expanded="true"] .ico { transform: rotate(180deg); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+/* who */
+.shot { margin: 0; }
+.shot button { display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; }
+.shot img { width: 100%; height: 100%; }
+.shot figcaption { display: flex; flex-wrap: wrap; gap: 0 7px; padding: 7px 10px 7px 14px; color: hsl(var(--muted-foreground)); line-height: 15px; }
+.hostbtn { flex-direction: row !important; align-items: center; gap: 11px; padding-top: 24px !important; }
+.hostbtn .av { width: 38px; height: 38px; }
+.hostbtn > span { flex: 1; min-width: 0; }
+.hostbtn b { display: block; font-size: 16px; font-weight: 700; line-height: 20px; }
+.hostbtn .s { display: block; font-size: 13px; line-height: 16px; color: hsl(var(--muted-foreground)); }
+.hostbtn > .ico { font-size: 16px; color: hsl(var(--primary)); }
+.c-hostc dd { min-height: 46px !important; }
+.marks { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; padding: 4px 0 3px; }
+.marks i { width: 8px; height: 14px; border-radius: 3px; background: hsl(var(--foreground) / 0.34); flex: none; }
+.marks .maybe { background: none; border: 1.5px dashed hsl(var(--muted-foreground) / 0.85); margin-left: 4px; }
+.mono { display: grid; place-items: center; font: 750 12px/1 var(--font-display); letter-spacing: 0; border-radius: 50%; flex: none; background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); }
+.m-you { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.m-dash { background: transparent; border: 1.5px dashed hsl(var(--muted-foreground) / 0.7); color: hsl(var(--muted-foreground)); }
+.tag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 2px; font: 700 11px/1 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
+.past { margin-top: 12px; }
+.past li { display: flex; gap: 14px; padding: 8px 0; border-top: 1px solid hsl(var(--border)); font-size: 14.5px; line-height: 1.3; }
+.past time { flex: none; min-width: 48px; color: hsl(var(--muted-foreground)); padding-top: 2px; white-space: nowrap; }
+.proposal { margin: 14px -14px 0; padding: 11px 14px 12px; border: 1px dashed hsl(var(--dalat-hydrangea) / 0.7); border-radius: 3px; }
+.proposal .ptag { display: block; color: hsl(var(--dalat-hydrangea)); }
+.proposal p { font-size: 13.5px; line-height: 1.4; color: hsl(var(--muted-foreground)); margin-top: 5px; }
+.faces { display: flex; gap: 8px; margin-top: 9px; flex-wrap: wrap; }
+.face { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px 0 3px; border-radius: 3px; background: hsl(var(--secondary)); font-size: 13.5px; font-weight: 650; }
+.face > :first-child { width: 26px; height: 26px; }
+.people { display: grid; grid-template-columns: 1fr 1fr; }
+.people button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px 6px 14px; border-top: 1px solid hsl(var(--border)); border-left: 1px solid hsl(var(--border)); min-width: 0; text-align: left; }
+.people button:nth-child(odd) { border-left: 0; }
+.people button:active { background: hsl(var(--accent)); }
+.people button > :first-child { width: 32px; height: 32px; }
+.people span { min-width: 0; font-size: 15px; font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; }
+.people small { display: block; font: 700 11px/1.3 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: hsl(var(--primary)); }
+.people .int span { font-weight: 500; color: hsl(var(--muted-foreground)); }
+.cells .cap-row { padding: 7px 14px 6px; border-top: 1px solid hsl(var(--border)); color: hsl(var(--muted-foreground)); line-height: 14px; }
+
+/* getting there */
+.addr { font-family: var(--font-display); font-size: 19px !important; line-height: 1.2; font-weight: 700 !important; letter-spacing: -0.02em; margin-bottom: 2px; }
+.strong { color: hsl(var(--foreground)) !important; font-weight: 650; font-size: 15px !important; line-height: 20px !important; }
+.c-door { flex: none; padding-right: 14px; }
+.door { display: block; width: 60px; aspect-ratio: 3 / 4; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.door img { width: 100%; height: 100%; object-position: 50% 40%; }
+.c-act { flex: none; padding: 0 !important; display: flex; }
+.c-act button { display: flex; align-items: center; gap: 8px; min-width: 44px; padding: 0 16px 0 14px; font-size: 14px; font-weight: 650; }
+.c-act button:active { background: hsl(var(--accent)); }
+.c-act .ico { font-size: 17px; color: hsl(var(--primary)); }
+
+/* before you ask / conversation */
+.qa dt { font-size: 15px; font-weight: 650; line-height: 20px; color: hsl(var(--foreground)); }
+.qa dd { font-size: 15px; line-height: 21px; color: hsl(var(--muted-foreground)); margin-top: 2px; }
+.qa .c { padding-top: 10px; padding-bottom: 11px; }
+.askline { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.askline input {
+  flex: 1; min-width: 0; height: 46px; padding: 0 12px; border-radius: 3px; border: 1px solid hsl(var(--foreground) / 0.2);
+  background: hsl(var(--card)); color: inherit; font: inherit; font-size: 16px;
+}
+.askline input::placeholder { color: hsl(var(--muted-foreground)); }
+.askline .send { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 3px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-size: 18px; flex: none; }
+.cmts li { display: flex; gap: 10px; padding: 12px 0 0; font-size: 15px; line-height: 1.4; }
+.cmts li > :first-child { width: 30px; height: 30px; }
+.cmts b { font-weight: 650; } .cmts time { color: hsl(var(--muted-foreground)); font-size: 12.5px; margin-left: 6px; }
+
+/* more dates: a book of next week's passes, torn along the same perforation */
+.dates { display: grid; grid-template-columns: repeat(3, 1fr); margin: 13px -14px 0; filter: drop-shadow(0 10px 12px rgb(0 0 0 / 0.16)); }
+.dates button {
+  --n: 7px; --l: var(--n); --r: var(--n);
+  position: relative; display: flex; flex-direction: column; gap: 1px; padding: 12px 10px 11px 14px; min-height: 44px; text-align: left;
+  background: hsl(var(--card)); box-shadow: inset 0 0 0 1px hsl(var(--border));
+  -webkit-mask:
+    radial-gradient(circle var(--l) at 0 0, #0000 calc(var(--l) - 0.5px), #000 var(--l)) top left / 51% 51% no-repeat,
+    radial-gradient(circle var(--r) at 100% 0, #0000 calc(var(--r) - 0.5px), #000 var(--r)) top right / 51% 51% no-repeat,
+    radial-gradient(circle var(--l) at 0 100%, #0000 calc(var(--l) - 0.5px), #000 var(--l)) bottom left / 51% 51% no-repeat,
+    radial-gradient(circle var(--r) at 100% 100%, #0000 calc(var(--r) - 0.5px), #000 var(--r)) bottom right / 51% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--l) at 0 0, #0000 calc(var(--l) - 0.5px), #000 var(--l)) top left / 51% 51% no-repeat,
+    radial-gradient(circle var(--r) at 100% 0, #0000 calc(var(--r) - 0.5px), #000 var(--r)) top right / 51% 51% no-repeat,
+    radial-gradient(circle var(--l) at 0 100%, #0000 calc(var(--l) - 0.5px), #000 var(--l)) bottom left / 51% 51% no-repeat,
+    radial-gradient(circle var(--r) at 100% 100%, #0000 calc(var(--r) - 0.5px), #000 var(--r)) bottom right / 51% 51% no-repeat;
+}
+.dates button:first-child { --l: 0.01px; border-radius: 3px 0 0 3px; }
+.dates button:last-child { --r: 0.01px; border-radius: 0 3px 3px 0; }
+.dates button + button::before { content: ""; position: absolute; left: -1px; top: 9px; bottom: 9px; border-left: 2px dotted hsl(var(--foreground) / 0.26); }
+.dates button:active { background: hsl(var(--accent)); }
+.dates .wd { color: hsl(var(--muted-foreground)); }
+.dates b { font-family: var(--font-display); font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; }
+.dates .mo { color: hsl(var(--foreground)); }
+.dates .tm { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 9px; padding-top: 7px; border-top: 1px solid hsl(var(--border)); font-size: 13px; line-height: 17px; color: hsl(var(--muted-foreground)); }
+.dates .tm .ico { font-size: 14px; color: hsl(var(--primary)); }
+.cells.after-book { margin-top: 8px; }
+
+/* the end of the page: the back of the pass, where the app begins */
+.end { margin: 26px 8px 0; padding: 22px 14px 12px; border-radius: 3px; position: relative; }
+.end::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 9px; background: radial-gradient(circle at 50% 50%, hsl(var(--background)) 1.5px, transparent 2px) 0 -1px / 9px 9px repeat-x; }
+.end h2 { font-family: var(--font-body); color: rgb(255 255 255 / 0.66); }
+.end .wm { font-family: var(--font-display); font-weight: 800; font-size: 28px; letter-spacing: -0.035em; display: inline-flex; min-height: 44px; align-items: center; margin-top: 2px; }
+.end .say { font-size: 15px; line-height: 1.4; color: rgb(255 255 255 / 0.8); max-width: 30ch; }
+.nav { display: grid; grid-template-columns: 1fr 1fr; margin: 16px -14px 0; border-top: 1px solid rgb(255 255 255 / 0.14); }
+.nav > * { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 0 12px 0 14px; border-bottom: 1px solid rgb(255 255 255 / 0.14); border-left: 1px solid rgb(255 255 255 / 0.14); color: #fff; text-align: left; }
+.nav button { text-transform: inherit; letter-spacing: inherit; }
+.nav > :nth-child(odd) { border-left: 0; }
+.nav > :active { background: rgb(255 255 255 / 0.1); }
+.nav .ico { font-size: 15px; color: rgb(255 255 255 / 0.6); }
+.foot { margin-top: 14px; font-size: 13.5px; color: rgb(255 255 255 / 0.7); }
+.foot .ico { display: inline-block; font-size: 12px; color: hsl(var(--live)); fill: currentColor; vertical-align: -1px; }
+.foot nav { display: flex; flex-wrap: wrap; margin: 2px -8px 0; }
+.foot nav a, .foot nav button { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; min-width: 44px; padding: 0 8px; font-size: 13px; }
+.foot nav button .ico { color: inherit; fill: none; font-size: 13px; }
+.langs { display: grid; grid-template-columns: 1fr 1fr 1fr; margin: 4px -14px 0; border-top: 1px solid rgb(255 255 255 / 0.14); }
+.langs a { display: flex; align-items: center; min-height: 44px; padding: 0 8px 0 14px; border-bottom: 1px solid rgb(255 255 255 / 0.14); font-size: 13.5px; color: #fff; }
+.end :focus-visible { outline-color: #fff; }
+
+/* ---------- the stub: the one action, always under the thumb ---------- */
+.stubwrap {
+  padding: 10px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to bottom, hsl(var(--background) / 0) 0, hsl(var(--background)) 12px);
+}
+.stub-shadow { filter: drop-shadow(0 -4px 12px rgb(0 0 0 / 0.26)); }
+.stub {
+  --n: 9px;
+  min-height: 60px; display: flex; flex-direction: column; justify-content: center; padding: 6px 6px 6px 14px;
+  background:
+    radial-gradient(circle at 50% 50%, hsl(var(--background)) 1.5px, transparent 2px) 0 -1px / 9px 9px repeat-x,
+    hsl(var(--popover));
+  border-radius: 3px;
+  -webkit-mask:
+    radial-gradient(circle var(--n) at 0 0, #0000 calc(var(--n) - 0.5px), #000 var(--n)) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--n) at 100% 0, #0000 calc(var(--n) - 0.5px), #000 var(--n)) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle var(--n) at 0 0, #0000 calc(var(--n) - 0.5px), #000 var(--n)) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--n) at 100% 0, #0000 calc(var(--n) - 0.5px), #000 var(--n)) right / 51% 100% no-repeat;
+}
+/* errors, confirmations and notices: a full-width line of the stub, above the action */
+.stub-msg { display: flex; align-items: center; gap: 8px; margin: 4px 8px 6px 0; padding: 2px 0 7px; border-bottom: 1px solid hsl(var(--border)); font-size: 13px; line-height: 1.35; }
+.stub-msg span { flex: 1; min-width: 0; }
+.stub-msg button { min-height: 44px; margin: -12px 0; padding: 0 4px; font-weight: 650; color: hsl(var(--primary)); }
+.stub-row { display: flex; align-items: center; gap: 12px; }
+.stub-t { container: stubt / inline-size; flex: 1 1 0; min-width: 0; font-size: 13px; line-height: 1.3; padding-top: 2px; }
+.stub-t b { display: block; font-weight: 650; }
+.stub-t span { display: block; color: hsl(var(--muted-foreground)); }
+/* long locales: when the column is too narrow for it, the second line steps aside */
+@container stubt (max-width: 150px) { .stub-t span { display: none; } }
+.stub .fog-cta { flex: 0 1 auto; max-width: 60%; min-width: min(160px, 40%); min-height: 48px; padding: 6px 18px; font-size: 14.5px; line-height: 1.15; white-space: normal; text-align: center; }
+.fog-cta .ico { font-size: 17px; stroke-width: 2.5; }
+.stubwrap [data-deep] { display: none; }
+.stubwrap.is-deep [data-deep] { display: block; }
+.stubwrap.is-deep [data-top] { display: none; }
+
+/* ---------- overlays ---------- */
+.ov { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end; background: rgb(4 10 9 / 0.62); }
+.ov.is-soft { background: linear-gradient(to bottom, rgb(4 10 9 / 0) 40%, rgb(4 10 9 / 0.55)); }
+.sheet {
+  position: relative; max-height: 94%; overflow-y: auto; scrollbar-width: none; background: hsl(var(--popover)); color: hsl(var(--popover-foreground));
+  border-radius: 6px 6px 0 0; padding: 20px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -18px 40px rgb(0 0 0 / 0.4);
+  animation: sheet-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.sheet::-webkit-scrollbar { display: none; }
+.sheet::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 9px; background: radial-gradient(circle at 50% 50%, hsl(var(--foreground) / 0.2) 1.5px, transparent 2px) 0 0 / 9px 9px repeat-x; }
+@keyframes sheet-up { from { transform: translateY(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet .x { position: absolute; top: 8px; right: 6px; width: 44px; height: 44px; display: grid; place-items: center; font-size: 20px; color: hsl(var(--muted-foreground)); z-index: 2; }
+.sheet h2 { font-size: 24px; line-height: 1.1; font-weight: 800; margin-top: 6px; padding-right: 40px; }
+.sheet h2:focus { outline: 0; }
+.sheet .k { color: hsl(var(--muted-foreground)); padding-right: 40px; }
+.sheet .lead { font-size: 15px; color: hsl(var(--muted-foreground)); margin-top: 6px; line-height: 1.4; }
+.deal { margin-top: 12px; }
+.deal li { display: flex; gap: 10px; align-items: baseline; font-size: 14.5px; line-height: 1.35; padding: 3px 0; }
+.deal .ico { font-size: 14px; color: hsl(var(--primary)); transform: translateY(2px); stroke-width: 2.6; }
+.field { display: block; margin-top: 11px; }
+.field span { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 650; }
+.field span em { font-style: normal; font-weight: 400; color: hsl(var(--muted-foreground)); }
+.field input {
+  width: 100%; height: 48px; margin-top: 5px; padding: 0 12px; border-radius: 3px; border: 1px solid hsl(var(--foreground) / 0.24);
+  background: hsl(var(--background)); color: inherit; font: inherit; font-size: 16px;
+}
+.field input::placeholder { color: hsl(var(--muted-foreground) / 0.8); }
+.field input:focus-visible { outline-offset: 0; }
+.sheet .fog-cta { width: 100%; margin-top: 14px; font-size: 14.5px; min-height: 50px; }
+.hint { font-size: 12.5px; line-height: 1.4; color: hsl(var(--muted-foreground)); margin-top: 8px; }
+.glink { margin: -13px 0; font-size: 12.5px; }
+.brandline { margin-top: 2px; }
+.tail { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; margin: 4px -10px 0; }
+.who-line { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 15px; line-height: 1.35; }
+.who-line > :first-child { width: 40px; height: 40px; font-size: 14px; }
+.who-line small { display: block; font-size: 13px; color: hsl(var(--muted-foreground)); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.list a, .list button { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 50px; border-top: 1px solid hsl(var(--border)); font-size: 15.5px; font-weight: 600; text-align: left; }
+.list > :first-child { border-top: 0; }
+.list .ico { font-size: 18px; color: hsl(var(--primary)); }
+.list small { margin-left: auto; font-size: 12.5px; font-weight: 400; color: hsl(var(--muted-foreground)); text-align: right; }
+.list small.new { color: hsl(var(--primary)); font-weight: 700; }
+.list .zalo { width: 22px; height: 22px; border-radius: 3px; display: grid; place-items: center; background: hsl(var(--dalat-hydrangea)); color: hsl(var(--background)); font: 800 13px/1 var(--font-display); margin: 0 -2px; }
+.list .mono { width: 22px; height: 22px; font-size: 9px; margin: 0 -2px; }
+.notifs { border-top: 1px solid hsl(var(--border)); padding: 0 0 4px 31px; }
+.notifs .notif { display: block; min-height: 50px; padding: 8px 0; border-top: 1px solid hsl(var(--border)); font-size: 14.5px; font-weight: 400; line-height: 1.3; }
+.notifs .notif:first-child { border-top: 0; }
+.notifs .notif b { display: block; font-weight: 650; }
+.notifs .notif span { color: hsl(var(--muted-foreground)); font-size: 13px; }
+.cells2 { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid hsl(var(--border)); border-radius: 3px; overflow: hidden; }
+.cells2 > * { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 4px 10px 4px 12px; border-top: 1px solid hsl(var(--border)); border-left: 1px solid hsl(var(--border)); margin: -1px 0 0 -1px; font-size: 14.5px; font-weight: 600; text-align: left; }
+.cells2 > :active { background: hsl(var(--accent)); }
+.cells2 small { font-size: 11.5px; font-weight: 400; color: hsl(var(--muted-foreground)); text-align: right; }
+.cells2 .ico { font-size: 15px; color: hsl(var(--primary)); }
+.cells2 > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.cells2.roles { border-style: dashed; }
+.cells2 [aria-pressed="true"] { color: hsl(var(--primary)); }
+.peek-top { display: flex; align-items: center; gap: 14px; padding-right: 40px; }
+.peek-top > :first-child { width: 56px; height: 56px; font-size: 20px; }
+.peek-top h2 { margin: 0; padding: 0; font-size: 24px; display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.peek-top p { font-size: 13.5px; color: hsl(var(--muted-foreground)); margin-top: 2px; }
+.card3 { margin-top: 16px; border-top: 1px solid hsl(var(--border)); }
+.card3 div { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid hsl(var(--border)); font-size: 14.5px; line-height: 1.35; }
+.card3 dt { flex: none; width: 84px; color: hsl(var(--muted-foreground)); padding-top: 2px; }
+.card3 dd { margin: 0; }
+/* date quick look: a pass with a landscape image. The counterfoil is a top row, the disclosure sits in the caption line. */
+.mini { margin-top: 14px; border: 1px solid hsl(var(--border)); border-radius: 3px; overflow: hidden; background: hsl(var(--card)); }
+.mini-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 46px; padding: 0 14px; }
+.mini-top b { font-family: var(--font-display); font-weight: 800; font-size: 16px; letter-spacing: -0.03em; }
+.mini-top span { color: rgb(255 255 255 / 0.66); }
+.mini-art { position: relative; aspect-ratio: 16 / 9; }
+.mini-art img { width: 100%; height: 100%; }
+.mini-art .fog-chip { position: absolute; left: 8px; bottom: 8px; }
+.mini-name { padding: 9px 14px 10px; }
+.mini-name h3 { font-size: 22px; line-height: 1.14; font-weight: 800; }
+
+/* lightbox: swipe or use the arrows */
+.lb { position: absolute; inset: 0; z-index: 50; background: rgb(4 9 8); color: #fff; display: flex; flex-direction: column; }
+.lb-top { display: flex; align-items: center; justify-content: space-between; height: 52px; padding: 0 4px 0 16px; flex: none; }
+.lb-top .cap { color: rgb(255 255 255 / 0.75); }
+.lb-top button, .lb-nav button { width: 44px; height: 44px; display: grid; place-items: center; font-size: 22px; color: #fff; border-radius: 3px; }
+.lb-stage { position: relative; flex: 1; min-height: 0; }
+.lb-track { display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.lb-track::-webkit-scrollbar { display: none; }
+.lb-slide { flex: 0 0 100%; min-width: 0; height: 100%; scroll-snap-align: center; display: grid; place-items: center; padding: 0 8px; }
+.lb-slide img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 3px; }
+.lb-nav { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; pointer-events: none; padding: 0 4px; }
+.lb-nav button { pointer-events: auto; background: rgb(6 16 14 / 0.55); }
+.lb-nav button[disabled] { visibility: hidden; }
+.lb-end { text-align: center; padding: 24px 56px; }
+.lb-end b { display: block; font-family: var(--font-display); font-size: 56px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; }
+.lb-end p { margin: 8px 0 18px; color: rgb(255 255 255 / 0.75); font-size: 15px; }
+.lb-end a { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 1px solid rgb(255 255 255 / 0.4); border-radius: 3px; font-weight: 650; font-size: 14px; }
+.lb-foot { flex: none; padding: 10px 12px calc(14px + env(safe-area-inset-bottom, 0px)); }
+.lb-foot p { font-size: 13px; color: rgb(255 255 255 / 0.75); text-align: center; min-height: 18px; }
+.lb-acts { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+.lb-acts > * { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 12px; border-radius: 3px; font-size: 13px; font-weight: 650; color: #fff; background: rgb(255 255 255 / 0.1); }
+.lb-acts .ico { font-size: 15px; }
+.lb .fog-cta { width: 100%; margin-top: 10px; font-size: 14.5px; }
+.lb :focus-visible { outline-color: #fff; }
+</style>
+
+<main class="scroll" id="page">
+  <div class="pass-wrap">
+    <article class="pass" id="pass" aria-label="Event pass">
+      <div class="art night">
+        <button class="poster" data-landmark="poster" id="poster" aria-label="Open the poster full screen">
+          <img src="img/poster.jpg" width="1080" height="1350" alt="Poster for Bonfire Night, an international get-together: guests sit around a table at the venue while one of them takes a group selfie.">
+        </button>
+        <div class="holder" data-when="going">
+          <div>
+            <p class="fog-cap cap">Your pass</p>
+            <p class="who" id="holderName">Yan Lovez</p>
+          </div>
+          <div class="stamp" id="stamp" role="status"><b id="stampB">You're going</b><small id="stampS">Wed 2 Dec · 6 PM</small></div>
+        </div>
+        <div class="rail"><div class="rail-in">
+          <a class="wordmark" data-landmark="brand" href="https://dalat.app/" target="_blank" rel="noopener" aria-label="ĐàLạt.app, what's on in Đà Lạt. Home"><b>ĐàLạt.app</b><span class="fog-cap" data-vi="Có gì ở Đà Lạt">What's on in Đà Lạt</span></a>
+          <div class="rail-btns">
+            <button data-when="guest" data-open="lang" id="langBtn" aria-label="Language: English. Change language"><span class="code" id="langCode">EN</span></button>
+            <button data-open="share" aria-label="Share this event"><i data-i="share-2"></i></button>
+            <button data-when="guest" data-open="menu" aria-label="Menu and sign in"><i data-i="menu"></i></button>
+            <button data-when="going" data-open="menu" class="me" aria-label="Your account and menu. 2 new notifications"><span>YL</span><b class="n" id="bellN">2</b></button>
+          </div>
+        </div></div>
+      </div>
+
+      <header class="name">
+        <!-- caption line (absent on this event): image credit with its source link, Sponsored, AI illustration, Live, Cancelled, "View in your language" -->
+        <p class="capline fog-cap" id="capline" hidden></p>
+        <h1 data-landmark="title" data-vi="Đêm Lửa Trại + Giao Lưu Ngôn Ngữ và Trò Chơi">Bonfire Night + Language Exchange and Games</h1>
+        <p class="orig vi-only" lang="en">Bonfire Night + Language Exchange and Games</p>
+      </header>
+
+      <div class="grid">
+        <dl class="gr">
+          <div class="c c-when"><dt class="fog-cap" data-vi="Khi nào">When</dt><dd class="big" data-landmark="when"><span data-vi="Tối nay">Tonight</span><span class="t tnum" data-vi="18:00–21:00">6–9 PM</span></dd></div>
+          <div class="c c-price"><dt class="fog-cap" data-vi="Giá">Price</dt><dd class="big" data-landmark="price" data-vi="Miễn phí">Free</dd></div>
+        </dl>
+        <dl class="gr">
+          <div class="c c-where"><dt class="fog-cap" data-vi="Ở đâu">Where</dt><dd data-landmark="where"><b class="clamp2">Tiệm Ăn Nhà Làm</b><span class="s" data-vi="Trung tâm Đà Lạt">Central Đà Lạt</span></dd></div>
+          <div class="c c-host"><dt class="fog-cap" data-vi="Chủ trì">Host</dt><dd class="hostdd" data-landmark="host"><img class="av" src="img/avatar-ami.svg" alt="" width="26" height="26"><span>Ami</span></dd></div>
+          <div class="c c-going"><dt class="fog-cap" data-vi="Tham gia">Going</dt><dd class="num tnum" data-landmark="who">11</dd></div>
+        </dl>
+        <dl class="gr" data-when="going">
+          <div class="c c-grow"><dt class="fog-cap">Bring</dt><dd><b>Something warm</b></dd></div>
+          <div class="c c-grow c-link"><dt class="fog-cap">Tonight's game</dt><dd><a href="https://dalat.app/games/clue-duel?mode=teams&amp;event=bonfire-night-at-amis-20261202" target="_blank" rel="noopener" aria-label="Tonight's game: Clue Duel, team captains. Opens the game"><b>Clue Duel<i data-i="arrow-up-right"></i></b></a></dd></div>
+        </dl>
+      </div>
+
+      <div class="tear" data-when="guest" aria-hidden="true"></div>
+
+      <div class="mine" data-when="going">
+        <div class="perf" aria-hidden="true"><i></i></div>
+        <div class="acts">
+          <button data-open="cal"><i data-i="calendar-plus"></i>Add to calendar</button>
+          <a href="https://www.google.com/maps/dir/?api=1&amp;destination=11.9585328,108.4397441" target="_blank" rel="noopener"><i data-i="navigation"></i>Directions</a>
+          <button data-open="share"><i data-i="send"></i>Bring a friend</button>
+          <button id="seeGuests"><i data-i="users"></i>See who's in</button>
+        </div>
+        <!-- one slot, one message: the door line by default; "Still coming?" only inside the reminder window;
+             check-in (the page's one yellow) on the day of an arrival event; "I'm in" for someone only interested -->
+        <div class="slot" id="slot">
+          <div class="slot-v" data-v="door"><i data-i="ticket"></i><p>You're on Ami's list.<span>Just turn up tonight. No DM, no ticket.</span></p></div>
+          <div class="slot-v" data-v="still" hidden><p>Still coming tonight?<span>One tap lets Ami know.</span></p><button class="btn btn-pine" id="stillYes">Yes, I'll be there</button></div>
+          <div class="slot-v" data-v="confirmed" hidden><i data-i="check-check"></i><p>Confirmed for tonight.<span>See you at 6.</span></p></div>
+          <div class="slot-v" data-v="int" hidden><p>Going after all?<span>Only people who are in are on Ami's list.</span></p><button class="fog-cta" id="intGo">I'm in</button></div>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <div class="change" data-when="going">
+    <button class="btn btn-quiet" id="chg" aria-expanded="false" aria-controls="chgBody">Change RSVP <i data-i="chevron-down"></i></button>
+    <div class="change-body" id="chgBody" hidden>
+      <button class="btn btn-dash" id="toInt">Just interested</button>
+      <button class="btn" id="toCancel">Cancel RSVP</button>
+    </div>
+  </div>
+
+  <div class="rows">
+
+    <!-- going: the guest list, by name (filled by the script, so no name is in a stranger's page) -->
+    <section class="row" id="r-who-going" data-when="going">
+      <h2 class="fog-cap">Who's going</h2>
+      <p class="display ans" id="whoAns">You, Ami and 9 others</p>
+      <div class="cells">
+        <dl class="gr">
+          <div class="c c-grow c-link c-hostc"><dt class="fog-cap">Host</dt><dd><button class="hostbtn" data-p="ami" aria-label="Ami, the host. Has hosted 3 events before this one. Open her card"><img class="av" src="img/avatar-ami.svg" alt="" width="38" height="38"><span><b>Ami</b><span class="s">Has hosted 3 events before this one</span></span><i data-i="chevron-right"></i></button></dd></div>
+        </dl>
+        <p class="cap-row fog-cap" id="goingCap">Going · 11</p>
+        <div class="people" id="people"></div>
+        <p class="cap-row fog-cap" id="intCap">Interested · 1</p>
+        <div class="people" id="peopleInt"></div>
+      </div>
+    </section>
+
+    <!-- photos from the last edition -->
+    <section class="strip" id="r-photos">
+      <h2 class="strip-h fog-cap" aria-label="Photos from the last bonfire, 28 November"><i data-i="images"></i><span data-vi="Đêm lửa trại trước">Last bonfire</span><span class="d tnum" data-vi="28/11">28 Nov</span><i data-i="chevron-down" class="dn"></i></h2>
+      <div class="film" data-hscroll id="film">
+        <button class="ph43" data-ph="0" aria-label="Open photo 1 of 14"><img src="img/fire-smoke-crowd.jpg" alt="Smoke rising from the fire under string lights, with guests gathered around it" style="object-position:50% 74%"></button>
+        <button class="ph43" data-ph="1" aria-label="Open photo 2 of 14"><img src="img/venue-wide.jpg" alt="The whole venue: string lights, sail canopies and fire pit tables" style="object-position:50% 40%"></button>
+        <button class="ph43" data-ph="2" aria-label="Open photo 3 of 14"><img src="img/crowd-wide.jpg" alt="Guests around a table, smiling while one of them takes a group selfie" style="object-position:50% 30%"></button>
+        <button class="ph34" data-ph="3" aria-label="Open photo 4 of 14"><img src="img/crowd-phones.jpg" alt="Guests huddled over their phones playing the team game" style="object-position:50% 60%"></button>
+        <button class="ph34" data-ph="4" aria-label="Open photo 5 of 14"><img src="img/selfie-peace.jpg" alt="Two guests taking a selfie, one making a peace sign" style="object-position:50% 40%"></button>
+        <button class="ph34" data-ph="5" aria-label="Open photo 6 of 14"><img src="img/selfie-smile.jpg" alt="Two guests smiling into a selfie" style="object-position:50% 40%"></button>
+        <button class="ph34" data-ph="6" aria-label="Open photo 7 of 14"><img src="img/crowd-tent.jpg" alt="A long view of guests under the canopy" style="object-position:40% 55%"></button>
+        <button class="ph34" data-ph="7" aria-label="Open photo 8 of 14"><img src="img/entrance-dalat-sign.jpg" alt="A glowing Đà Lạt sign in the garden" style="object-position:30% 55%"></button>
+        <a class="all" href="https://dalat.app/events/bonfire-night-20261128/moments" target="_blank" rel="noopener"><i data-i="images"></i><b class="tnum">14</b>See all photos</a>
+      </div>
+      <div class="strip-foot" data-when="going">
+        <a class="lnk" href="https://dalat.app/events/bonfire-night-at-amis-20261202/moments" target="_blank" rel="noopener"><i data-i="camera"></i>Taking photos tonight? Add them here</a>
+      </div>
+    </section>
+
+    <!-- what happens -->
+    <section class="row" id="r-what">
+      <h2 class="fog-cap" data-vi="Có gì ở đó">What happens</h2>
+      <!-- translated pages only: the original is one tap away, outside every button and clamp -->
+      <p class="trn vi-only"><i data-i="languages"></i><span>Dịch từ tiếng Anh</span><button class="lnk" id="showOrig">Xem bản gốc</button></p>
+      <p class="display ans" data-vi="Gặp gỡ người địa phương và bạn bè quốc tế bên đống lửa.">Meet locals and international friends around a fire.</p>
+      <div class="cells">
+        <dl class="gr">
+          <div class="c c-grow"><dt class="fog-cap" data-vi="Trên bếp nướng">On the grill</dt><dd><b data-vi="Khoai lang, bắp, bánh tráng">Sweet potatoes, corn, rice paper</b><span class="s" data-vi="Miễn phí">Free</span></dd></div>
+          <div class="c c-auto" data-when="guest"><dt class="fog-cap" data-vi="Mang theo">Bring</dt><dd><b data-vi="Áo ấm">Something warm</b></dd></div>
+        </dl>
+        <dl class="gr">
+          <div class="c c-grow"><dt class="fog-cap" data-vi="Trò chơi ngôn ngữ">Language games</dt><dd><b data-vi="Việt–Anh">Vietnamese–English</b><span class="s" data-vi="Thoải mái. Mọi trình độ.">Casual. All levels welcome.</span></dd></div>
+          <div class="c c-auto c-link" data-when="guest"><dt class="fog-cap" data-vi="Trò chơi tối nay">Tonight's game</dt><dd class="two"><a href="https://dalat.app/games/clue-duel?mode=teams&amp;event=bonfire-night-at-amis-20261202" target="_blank" rel="noopener" aria-label="Tonight's game: Clue Duel, team captains. Opens the game"><b>Clue Duel<i data-i="arrow-up-right"></i></b><span class="s" data-vi="Đội trưởng">Team captains</span></a></dd></div>
+        </dl>
+      </div>
+      <div class="note">
+        <p class="note-by"><img class="av" src="img/avatar-ami.svg" alt="" width="22" height="22"><span class="fog-cap" data-vi="Lời của Ami, người chủ trì">From Ami, your host</span></p>
+        <blockquote>
+          <p data-vi="Cùng Ami có một buổi tối ấm cúng bên đống lửa. Gặp gỡ người địa phương và bạn bè quốc tế, chia sẻ câu chuyện và thưởng thức khoai lang nướng, bắp nướng và bánh tráng nướng miễn phí.">Join Ami for a cozy evening around the fire. Meet locals and international friends, share stories, and enjoy free grilled sweet potatoes, corn, and rice paper.</p>
+          <div id="noteRest" hidden>
+            <p data-vi="Chúng ta cũng sẽ chơi các trò chơi ngôn ngữ Việt–Anh nhẹ nhàng bên đống lửa. Mọi trình độ đều được chào đón.">We'll also play casual Vietnamese–English language games around the fire. All levels are welcome.</p>
+            <p data-vi="Ai cũng được chào đón. Vào cửa miễn phí. Nhớ mặc ấm.">Everyone is welcome. Entry is free. Wear something warm.</p>
+          </div>
+        </blockquote>
+        <button class="lnk" id="noteMore" aria-expanded="false" aria-controls="noteRest"><span data-vi="Đọc tiếp lời của Ami">Read the rest of Ami's note</span><i data-i="chevron-down"></i></button>
+      </div>
+    </section>
+
+    <!-- guest: who's going, inside the privacy tiers -->
+    <section class="row" id="r-who-guest" data-when="guest">
+      <h2 class="fog-cap">Who's going</h2>
+      <p class="display ans">Ami and 10 others are in.</p>
+      <div class="cells">
+        <figure class="shot">
+          <button id="crowdPh" aria-label="Open the photo of guests around the fire pit at the last bonfire"><img src="img/firepit-circle.jpg" alt="Guests of different ages sitting in a circle on gravel around the fire pit, under string lights" style="object-position:50% 50%"></button>
+          <figcaption class="fog-cap"><span>Around the fire at the last bonfire</span><span class="d tnum">28 Nov</span></figcaption>
+        </figure>
+        <dl class="gr">
+          <div class="c c-grow c-link c-hostc"><dt class="fog-cap">Host</dt><dd><button class="hostbtn" data-p="ami" aria-label="Ami, the host. Has hosted 3 events before this one. Open her card"><img class="av" src="img/avatar-ami.svg" alt="" width="38" height="38"><span><b>Ami</b><span class="s">Has hosted 3 events before this one</span></span><i data-i="chevron-right"></i></button></dd></div>
+        </dl>
+        <dl class="gr">
+          <div class="c c-auto"><dt class="fog-cap">On the list</dt><dd>
+            <div class="marks" role="img" aria-label="11 going, 1 interested"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="maybe"></i></div>
+            <span class="s tnum">11 going · 1 interested</span>
+          </dd></div>
+          <div class="c c-grow"><dt class="fog-cap">The crowd</dt><dd><b>Locals and international friends</b><span class="s">All ages, all levels</span></dd></div>
+        </dl>
+      </div>
+      <p class="row-p">Names are visible once you're in, and the other guests will see yours.</p>
+      <button class="lnk" data-join><i data-i="lock"></i>Join to see names</button>
+      <div class="proposal">
+        <span class="ptag fog-cap">Proposal · not live yet</span>
+        <p>Public faces: guests who switch on “Show me on public guest lists” could appear here by name.</p>
+        <div class="faces">
+          <span class="face"><img class="av" src="img/avatar-ami.svg" alt="" width="26" height="26">Ami</span>
+          <span class="face"><i class="mono m-you">YL</i>Yan Lovez</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- getting there -->
+    <section class="row" id="r-there">
+      <h2 class="fog-cap">Getting there</h2>
+      <div class="cells">
+        <dl class="gr">
+          <div class="c c-grow"><dt class="fog-cap">Address</dt><dd><b class="addr">3 Trần Khánh Dư</b><span class="s strong">Tiệm Ăn Nhà Làm</span><span class="s">Lâm Viên - Đà Lạt, Lâm&nbsp;Đồng, Việt&nbsp;Nam</span></dd></div>
+          <div class="c c-door"><dt class="fog-cap">Entrance</dt><dd><button class="door" id="door" aria-label="See the entrance full screen"><img src="img/entrance-lights.jpg" alt="The venue entrance: a lit canopy sculpture above ferns"></button></dd></div>
+        </dl>
+        <div class="acts">
+          <a href="https://www.google.com/maps/dir/?api=1&amp;destination=11.9585328,108.4397441" target="_blank" rel="noopener"><i data-i="navigation"></i>Directions</a>
+          <button id="copyAddr"><i data-i="copy"></i><span>Copy address</span></button>
+        </div>
+        <dl class="gr">
+          <div class="c c-grow"><dt class="fog-cap">When</dt><dd><b>Wed 2 Dec 2026</b><span class="s tnum">6:00 PM – 9:00 PM, Đà Lạt time</span></dd></div>
+          <div class="c c-act"><button data-open="cal" aria-label="Add to calendar"><i data-i="calendar-plus"></i>Calendar</button></div>
+        </dl>
+      </div>
+      <a class="lnk" href="https://dalat.app/venues" target="_blank" rel="noopener">About Tiệm Ăn Nhà Làm <i data-i="arrow-right"></i></a>
+    </section>
+
+    <!-- before you ask (stranger) / conversation (member) -->
+    <section class="row" id="r-ask">
+      <h2 class="fog-cap" data-when="guest">Before you ask</h2>
+      <div class="cells qa" data-when="guest">
+        <dl class="gr"><div class="c c-grow"><dt>Do I need to DM or book?</dt><dd>No. “I'm in” is your RSVP, and the address is on this page.</dd></div></dl>
+        <dl class="gr"><div class="c c-grow"><dt>Can I come alone?</dt><dd>Yes. In Ami's words: “Meet locals and international friends, share stories.”</dd></div></dl>
+        <dl class="gr"><div class="c c-grow"><dt>Do I need good English?</dt><dd>No. The games are casual, Vietnamese–English, and all levels are welcome.</dd></div></dl>
+      </div>
+      <button class="lnk" data-when="guest" data-join><i data-i="message-circle"></i>Something else? Join to ask Ami</button>
+
+      <h2 class="fog-cap" data-when="going">Conversation</h2>
+      <p class="display ans" data-when="going">Say hi before tonight.</p>
+      <p class="row-p" data-when="going">Seen by Ami and everyone who is in or interested.</p>
+      <form class="askline" data-when="going" id="askForm">
+        <input id="askInput" type="text" placeholder="Write a comment…" aria-label="Write a comment" autocomplete="off">
+        <button class="send" type="submit" aria-label="Send comment"><i data-i="send"></i></button>
+      </form>
+      <ul class="cmts" id="cmts" data-when="going"></ul>
+    </section>
+
+    <!-- more dates -->
+    <section class="row" id="r-dates">
+      <h2 class="fog-cap">More dates</h2>
+      <p class="display ans">It runs every Wednesday.</p>
+      <p class="row-p" data-when="guest">Can't make tonight? Same fire, same place, next week.</p>
+      <p class="row-p" data-when="going">Make it a habit. Keep your Wednesdays warm.</p>
+      <div class="dates" id="dates">
+        <button data-date="9" aria-label="Bonfire Night, Wednesday 9 December, 6 to 9 PM. Quick look"><span class="fog-cap wd">Wed</span><b class="tnum">9</b><span class="fog-cap mo">Dec</span><span class="tm tnum">6–9 PM<i data-i="arrow-right"></i></span></button>
+        <button data-date="16" aria-label="Bonfire Night, Wednesday 16 December, 6 to 9 PM. Quick look"><span class="fog-cap wd">Wed</span><b class="tnum">16</b><span class="fog-cap mo">Dec</span><span class="tm tnum">6–9 PM<i data-i="arrow-right"></i></span></button>
+        <button data-date="23" aria-label="Bonfire Night, Wednesday 23 December, 6 to 9 PM. Quick look"><span class="fog-cap wd">Wed</span><b class="tnum">23</b><span class="fog-cap mo">Dec</span><span class="tm tnum">6–9 PM<i data-i="arrow-right"></i></span></button>
+      </div>
+      <div class="cells after-book">
+        <div class="acts" data-when="going" style="grid-template-columns:1fr">
+          <button data-fb><i data-i="calendar-check"></i><span>Join every Wednesday</span></button>
+        </div>
+        <div class="acts">
+          <a href="https://dalat.app/series/bonfire-night-at-amis" target="_blank" rel="noopener"><i data-i="repeat"></i>The whole series</a>
+          <a href="https://dalat.app/venues" target="_blank" rel="noopener"><i data-i="map-pin"></i>All at this venue</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- the back of the pass: where the app begins -->
+    <section class="end night" id="r-end">
+      <h2 class="fog-cap">This page is part of</h2>
+      <a class="wm" href="https://dalat.app/" target="_blank" rel="noopener">ĐàLạt.app</a>
+      <p class="say">The free guide to what's on in Đà Lạt: events, experiences and the photos people bring back.</p>
+      <nav class="nav fog-cap" aria-label="Site">
+        <a href="https://dalat.app/events/upcoming" target="_blank" rel="noopener"><i data-i="calendar"></i>Events</a>
+        <a href="https://dalat.app/" target="_blank" rel="noopener"><i data-i="flame"></i>Experiences</a>
+        <a href="https://dalat.app/" target="_blank" rel="noopener"><i data-i="images"></i>Moments</a>
+        <a href="https://dalat.app/" target="_blank" rel="noopener"><i data-i="heart"></i>Dating</a>
+        <a href="https://dalat.app/" target="_blank" rel="noopener"><i data-i="map"></i>Map</a>
+        <a href="https://dalat.app/" target="_blank" rel="noopener"><i data-i="calendar-check"></i>Calendar</a>
+        <a href="https://dalat.app/" target="_blank" rel="noopener"><i data-i="house"></i>Rentals</a>
+        <button data-open="menu"><i data-i="menu"></i>More</button>
+      </nav>
+      <div class="foot">
+        <p>Made with <i data-i="heart"></i> for Đà Lạt, Vietnam</p>
+        <nav aria-label="Footer">
+          <a href="https://dalat.app/" target="_blank" rel="noopener">About</a>
+          <a href="https://dalat.app/" target="_blank" rel="noopener">Blog</a>
+          <a href="https://dalat.app/" target="_blank" rel="noopener">News</a>
+          <a href="https://dalat.app/" target="_blank" rel="noopener">Discover</a>
+          <a href="https://dalat.app/" target="_blank" rel="noopener">Rentals</a>
+          <a href="https://dalat.app/" target="_blank" rel="noopener">goldenfocus.io</a>
+          <a href="https://dalat.app/" target="_blank" rel="noopener">RSS</a>
+          <button id="langsBtn" aria-expanded="false" aria-controls="langs">English + 11 languages <i data-i="chevron-down"></i></button>
+        </nav>
+        <!-- 12 real links with hreflang, in the page source for crawlers; the button only reveals them -->
+        <div class="langs" id="langs" aria-label="Language selection" hidden>
+          <a hreflang="en" lang="en" href="https://dalat.app/events/bonfire-night-at-amis-20261202" target="_blank" rel="noopener">English</a>
+          <a hreflang="vi" lang="vi" href="https://dalat.app/vi/events/bonfire-night-at-amis-20261202" target="_blank" rel="noopener">Tiếng Việt</a>
+          <a hreflang="ko" lang="ko" href="https://dalat.app/ko/events/bonfire-night-at-amis-20261202" target="_blank" rel="noopener">한국어</a>
+          <a hreflang="zh" lang="zh" href="https://dalat.app/zh/events/bonfire-night-at-amis-20261202" target="_blank" rel="noopener">中文</a>
+          <a hreflang="ru" lang="ru" href="https://dalat.app/ru/events/bonfire-night-at-amis-20261202" target="_blank" rel="noopener">Русский</a>
+          <a hreflang="fr" lang="fr" href="https://dalat.app/fr/events/bonfire-night-at-amis-20261202" target="_blank" rel="noopener">Français</a>
+          <a hreflang="ja" lang="ja" href="https://dalat.app/ja/events/bonfire-night-at-amis-20261202" target="_blank" rel="noopener">日本語</a>
+          <a hreflang="ms" lang="ms" href="https://dalat.app/ms/events/bonfire-night-at-amis-20261202" target="_blank" rel="noopener">Melayu</a>
+          <a hreflang="th" lang="th" href="https://dalat.app/th/events/bonfire-night-at-amis-20261202" target="_blank" rel="noopener">ไทย</a>
+          <a hreflang="de" lang="de" href="https://dalat.app/de/events/bonfire-night-at-amis-20261202" target="_blank" rel="noopener">Deutsch</a>
+          <a hreflang="es" lang="es" href="https://dalat.app/es/events/bonfire-night-at-amis-20261202" target="_blank" rel="noopener">Español</a>
+          <a hreflang="id" lang="id" href="https://dalat.app/id/events/bonfire-night-at-amis-20261202" target="_blank" rel="noopener">Indonesian</a>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- the stub: pinned, the page's one yellow -->
+<div class="pin-bottom stubwrap" data-when="guest" id="stubwrap">
+  <div class="stub-shadow">
+    <div class="stub">
+      <p class="stub-msg" id="stubMsg" role="status" hidden><span></span><button hidden></button></p>
+      <div class="stub-row">
+        <p class="stub-t" data-top><b data-vi="Không cần nhắn tin.">No DM needed.</b><span data-vi="Tên, email. Đổi ý lúc nào cũng được.">Name, email. Undo anytime.</span></p>
+        <p class="stub-t" data-deep><b class="tnum" data-vi="Tối nay 18:00–21:00 · Miễn phí">Tonight 6–9 PM · Free</b><span data-vi="Không cần nhắn tin. Đổi ý lúc nào cũng được.">No DM needed. Undo anytime.</span></p>
+        <button class="fog-cta" data-landmark="cta" data-join id="cta"><span data-vi="Tham gia">I'm in</span><i data-i="arrow-right"></i></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- sheets -->
+<div class="ov" id="ov" hidden>
+  <!-- join: the stub unfolds -->
+  <section class="sheet" data-sheet="join" role="dialog" aria-modal="true" aria-labelledby="joinH" hidden>
+    <button class="x" data-close aria-label="Close"><i data-i="x"></i></button>
+    <div id="joinForm">
+      <p class="fog-cap k">Bonfire Night · tonight 6–9 PM</p>
+      <h2 id="joinH" tabindex="-1">Put your name on the pass</h2>
+      <ul class="deal">
+        <li><i data-i="check"></i>Free. No app, nothing to pay.</li>
+        <li><i data-i="check"></i>You're on Ami's list. No DM needed.</li>
+        <li><i data-i="check"></i>Guests see your name. You see theirs.</li>
+      </ul>
+      <label class="field"><span>Your name <em>shown to other guests</em></span><input id="jName" type="text" placeholder="First name is fine" autocomplete="name"></label>
+      <label class="field"><span>Email <em>works inside Zalo</em></span><input id="jMail" type="email" inputmode="email" placeholder="you@example.com" autocomplete="email"></label>
+      <button class="fog-cta" id="joinGo">I'm in <i data-i="arrow-right"></i></button>
+      <div class="tail">
+        <button class="btn btn-quiet" id="joinInt">Just interested</button>
+        <button class="btn btn-quiet" id="joinMember">I have an account</button>
+      </div>
+      <p class="hint">Prefer Google? It is blocked inside Zalo. <button class="lnk glink" data-fb><span>Open in Safari or Chrome</span></button></p>
+      <p class="hint brandline">ĐàLạt.app is the free guide to what's on in Đà Lạt.</p>
+    </div>
+    <!-- signing in never RSVPs by itself: a member picks an answer -->
+    <div id="joinAcct" hidden>
+      <p class="fog-cap k">Signed in · back on this page</p>
+      <h2 tabindex="-1" id="acctH">Welcome back, Yan</h2>
+      <p class="who-line"><i class="mono m-you">YL</i><span>Yan Lovez<small>Nothing is RSVP'd yet. Your answer?</small></span></p>
+      <button class="fog-cta" id="acctGo">I'm in <i data-i="arrow-right"></i></button>
+      <div class="tail">
+        <button class="btn btn-quiet" id="acctInt">Interested</button>
+        <button class="btn btn-quiet" data-close>Not now</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- the confirmation: small, so the stamped pass stays in view above it -->
+  <section class="sheet" data-sheet="in" role="dialog" aria-modal="true" aria-labelledby="inH" hidden>
+    <button class="x" data-close aria-label="Close"><i data-i="x"></i></button>
+    <h2 id="inH" tabindex="-1"><span id="doneName">Yan</span>, you're in.</h2>
+    <p class="lead" id="inLead">Tonight, 6 PM at Tiệm Ăn Nhà Làm. Wear something warm.</p>
+    <div class="pair">
+      <button class="btn" data-open="cal"><i data-i="calendar-plus"></i>Add to calendar</button>
+      <button class="btn" data-open="share"><i data-i="send"></i>Bring a friend</button>
+    </div>
+  </section>
+
+  <!-- person peek -->
+  <section class="sheet" data-sheet="peek" role="dialog" aria-modal="true" aria-labelledby="peekName" hidden>
+    <button class="x" data-close aria-label="Close"><i data-i="x"></i></button>
+    <div id="peekBody"></div>
+  </section>
+
+  <!-- share -->
+  <section class="sheet" data-sheet="share" role="dialog" aria-modal="true" aria-labelledby="shareH" hidden>
+    <button class="x" data-close aria-label="Close"><i data-i="x"></i></button>
+    <p class="fog-cap k">Bring a friend</p>
+    <h2 id="shareH" tabindex="-1">Fires are better with company</h2>
+    <p class="lead">They get this page: the poster, tonight 6–9 PM, free.</p>
+    <div class="list" style="margin-top:14px">
+      <button data-fb><i class="zalo">Z</i>Send on Zalo</button>
+      <button data-fb><i data-i="copy"></i>Copy link<small>dalat.app/events/bonfire-night…</small></button>
+      <button data-fb><i data-i="message-circle"></i>WhatsApp</button>
+      <button data-fb><i data-i="share-2"></i>More ways to share</button>
+      <button data-fb data-when="going"><i data-i="users"></i>Invite a member by name<small>5 a day</small></button>
+      <button data-fb data-when="going"><i data-i="user-plus"></i>I'm bringing someone<small>adds +1 to your pass</small></button>
+    </div>
+  </section>
+
+  <!-- calendar -->
+  <section class="sheet" data-sheet="cal" role="dialog" aria-modal="true" aria-labelledby="calH" hidden>
+    <button class="x" data-close aria-label="Close"><i data-i="x"></i></button>
+    <p class="fog-cap k">Wed 2 Dec · 6:00–9:00 PM, Đà Lạt time</p>
+    <h2 id="calH" tabindex="-1">Add to calendar</h2>
+    <div class="list" style="margin-top:14px">
+      <a href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Bonfire+Night+%2B+Language+Exchange+and+Games&amp;dates=20261202T110000Z/20261202T140000Z&amp;location=Ti%E1%BB%87m+%C4%82n+Nh%C3%A0+L%C3%A0m,+3+Tr%E1%BA%A7n+Kh%C3%A1nh+D%C6%B0,+%C4%90%C3%A0+L%E1%BA%A1t" target="_blank" rel="noopener"><i data-i="calendar"></i>Google Calendar<small>opens a new tab</small></a>
+      <button data-fb><i data-i="download"></i>Apple or Outlook<small>.ics file</small></button>
+      <button data-fb><i data-i="repeat"></i>Every Wednesday<small>the whole series</small></button>
+    </div>
+  </section>
+
+  <!-- language -->
+  <section class="sheet" data-sheet="lang" role="dialog" aria-modal="true" aria-labelledby="langH" hidden>
+    <button class="x" data-close aria-label="Close"><i data-i="x"></i></button>
+    <p class="fog-cap k">Read this page in</p>
+    <h2 id="langH" tabindex="-1">12 languages</h2>
+    <p class="trn vi-only" style="margin-top:10px"><i data-i="languages"></i><span>Dịch từ tiếng Anh</span><button class="lnk" data-lang="en">Xem bản gốc</button></p>
+    <div class="cells2" id="langPick" style="margin-top:14px">
+      <button data-lang="en" aria-pressed="true">English</button>
+      <button data-lang="vi" aria-pressed="false">Tiếng Việt<small>try it</small></button>
+    </div>
+    <p class="hint">In this mock Tiếng Việt re-sets the first screen and “What happens”: the translated title with the original under it, 24-hour time, longer labels. The other ten open the real pages.</p>
+  </section>
+
+  <!-- menu: the site, and for members their own corner of it -->
+  <section class="sheet" data-sheet="menu" role="dialog" aria-modal="true" aria-labelledby="menuH" hidden>
+    <button class="x" data-close aria-label="Close"><i data-i="x"></i></button>
+    <p class="fog-cap k">What's on in Đà Lạt</p>
+    <h2 id="menuH" tabindex="-1">ĐàLạt.app</h2>
+    <div class="list" style="margin-top:12px" data-when="guest">
+      <button id="menuSignIn"><i data-i="log-in"></i>Sign in<small>brings you back to this page</small></button>
+      <a href="https://dalat.app/" target="_blank" rel="noopener"><i data-i="search"></i>Search Đà Lạt</a>
+      <button data-open="lang"><i data-i="globe"></i>Language<small>English</small></button>
+    </div>
+    <div data-when="going">
+      <div class="list" style="margin-top:12px">
+        <a href="https://dalat.app/" target="_blank" rel="noopener"><i class="mono m-you">YL</i>Yan Lovez<small>your profile</small></a>
+        <button id="notifBtn" aria-expanded="false" aria-controls="notifs"><i data-i="bell"></i>Notifications<small class="new" id="notifNew">2 new</small></button>
+        <div class="notifs" id="notifs" hidden>
+          <button class="notif" id="nStill"><b>Bonfire Night is tonight at 6 PM</b><span>Still coming? Tap to confirm.</span></button>
+          <a class="notif" href="https://dalat.app/events/bonfire-night-at-amis-20261202" target="_blank" rel="noopener"><b>You're on the list for Bonfire Night</b><span>Wed 2 Dec · Tiệm Ăn Nhà Làm</span></a>
+          <button class="lnk" id="markRead">Mark all read</button>
+        </div>
+        <a href="https://dalat.app/" target="_blank" rel="noopener"><i data-i="search"></i>Search Đà Lạt</a>
+        <button data-open="lang"><i data-i="globe"></i>Language<small>English</small></button>
+      </div>
+      <p class="fog-cap sub">Yours</p>
+      <div class="cells2">
+        <a href="https://dalat.app/events/new" target="_blank" rel="noopener">Add event<i data-i="plus"></i></a>
+        <a href="https://dalat.app/" target="_blank" rel="noopener">Add rental<i data-i="plus"></i></a>
+        <a href="https://dalat.app/settings/profile" target="_blank" rel="noopener">Edit profile</a>
+        <a href="https://dalat.app/settings" target="_blank" rel="noopener">Settings<small>theme</small></a>
+        <a href="https://dalat.app/loyalty" target="_blank" rel="noopener">Loyalty</a>
+        <a href="https://dalat.app/news" target="_blank" rel="noopener">News</a>
+        <a href="https://dalat.app/experiences" target="_blank" rel="noopener">Experiences</a>
+      </div>
+      <p class="fog-cap sub">Only with the role</p>
+      <div class="cells2 roles">
+        <a href="https://dalat.app/venues/manage" target="_blank" rel="noopener">My venues</a>
+        <a href="https://dalat.app/staff" target="_blank" rel="noopener">Staff desk</a>
+        <a href="https://dalat.app/organizer" target="_blank" rel="noopener">Organizer</a>
+        <a href="https://dalat.app/admin" target="_blank" rel="noopener">Admin</a>
+        <button data-fb><span>Exit God Mode</span></button>
+      </div>
+    </div>
+    <p class="fog-cap sub">The site</p>
+    <div class="cells2">
+      <a href="https://dalat.app/events/upcoming" target="_blank" rel="noopener">Events<small>you are here</small></a>
+      <a href="https://dalat.app/experiences" target="_blank" rel="noopener">Experiences</a>
+      <a href="https://dalat.app/" target="_blank" rel="noopener">Moments</a>
+      <a href="https://dalat.app/" target="_blank" rel="noopener">Dating</a>
+      <a href="https://dalat.app/" target="_blank" rel="noopener">Map</a>
+      <a href="https://dalat.app/" target="_blank" rel="noopener">Calendar</a>
+      <a href="https://dalat.app/" target="_blank" rel="noopener">Rentals</a>
+      <a href="https://dalat.app/venues" target="_blank" rel="noopener">Venues</a>
+      <a href="https://dalat.app/news" target="_blank" rel="noopener">News</a>
+      <a href="https://dalat.app/" target="_blank" rel="noopener">People</a>
+      <a href="https://dalat.app/" target="_blank" rel="noopener">Games</a>
+      <a href="https://dalat.app/" target="_blank" rel="noopener">Activity</a>
+      <a href="https://dalat.app/loyalty" target="_blank" rel="noopener">Loyalty</a>
+      <a href="https://dalat.app/" target="_blank" rel="noopener">Blog</a>
+      <a href="https://dalat.app/" target="_blank" rel="noopener">About</a>
+    </div>
+  </section>
+
+  <!-- a later date: quick look. Its image is landscape and AI-made, so this is also the rule for both -->
+  <section class="sheet" data-sheet="next" role="dialog" aria-modal="true" aria-labelledby="nextH" hidden>
+    <button class="x" data-close aria-label="Close"><i data-i="x"></i></button>
+    <p class="fog-cap k">Next in the series</p>
+    <h2 id="nextH" tabindex="-1">Same fire, <span id="nextD">a week</span> later</h2>
+    <div class="mini">
+      <div class="mini-top night"><b>ĐàLạt.app</b><span class="fog-cap">What's on in Đà Lạt</span></div>
+      <div class="mini-art"><img src="img/series-hero-ai.jpg" alt="AI-generated illustration, not an actual event photo: an imagined gathering around a bonfire at dusk."><span class="fog-chip fog-chip-glass">AI illustration</span></div>
+      <div class="mini-name">
+        <p class="capline fog-cap"><span><i data-i="sparkles"></i>AI illustration · not an event photo</span></p>
+        <h3>Bonfire Night</h3>
+      </div>
+      <dl class="gr">
+        <div class="c c-when"><dt class="fog-cap">When</dt><dd class="big"><span>Wed <span id="nextD2">9</span> Dec</span><span class="t tnum">6–9 PM</span></dd></div>
+        <div class="c c-price"><dt class="fog-cap">Price</dt><dd class="big">Free</dd></div>
+      </dl>
+    </div>
+    <a class="btn btn-pine wide" style="margin-top:12px;min-height:48px" id="nextGo" href="https://dalat.app/events/bonfire-night-at-amis-20261209" target="_blank" rel="noopener">Open this date <i data-i="arrow-right"></i></a>
+  </section>
+</div>
+
+<!-- lightbox: poster and photos -->
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
+  <div class="lb-top">
+    <span class="fog-cap cap tnum" id="lbCount"></span>
+    <button id="lbClose" aria-label="Close"><i data-i="x"></i></button>
+  </div>
+  <div class="lb-stage" id="lbStage">
+    <div class="lb-track" id="lbTrack" data-hscroll tabindex="-1"></div>
+    <div class="lb-nav" id="lbNav">
+      <button id="lbPrev" aria-label="Previous photo"><i data-i="chevron-left"></i></button>
+      <button id="lbNext" aria-label="Next photo"><i data-i="chevron-right"></i></button>
+    </div>
+  </div>
+  <div class="lb-foot">
+    <p id="lbCap"></p>
+    <div class="lb-acts" id="lbActs">
+      <button data-fb><i data-i="share-2"></i><span>Share</span></button>
+      <button data-fb><i data-i="download"></i><span>Save</span></button>
+      <a href="https://dalat.app/events/bonfire-night-20261128/moments" target="_blank" rel="noopener"><i data-i="images"></i>In Moments</a>
+    </div>
+    <button class="fog-cta" id="lbJoin" hidden>I'm in <i data-i="arrow-right"></i></button>
+  </div>
+</div>
+
+<script>
+var $ = function (s, el) { return (el || root).querySelector(s); };
+var $$ = function (s, el) { return Array.prototype.slice.call((el || root).querySelectorAll(s)); };
+var page = $('#page'), ov = $('#ov'), lb = $('#lb'), stubwrap = $('#stubwrap'), pass = $('#pass');
+var lastFocus = null, rsvp = 'going', slotV = 'door';
+
+/* ---- the stub's real height drives the first screen and the end of the page ---- */
+function syncStub() { if (stubwrap.offsetHeight) page.style.setProperty('--stub-h', stubwrap.offsetHeight + 'px'); }
+if (typeof ResizeObserver === 'function') new ResizeObserver(syncStub).observe(stubwrap);
+syncStub();
+var msgTimer = 0;
+function stubSay(text, action, fn) {
+  var m = $('#stubMsg'), b = $('button', m);
+  $('span', m).textContent = text; m.hidden = false;
+  b.hidden = !action; b.textContent = action || ''; b.onclick = fn || null;
+  clearTimeout(msgTimer);
+  if (!action) msgTimer = setTimeout(function () { m.hidden = true; }, 2200);
+}
+
+/* ---- sheets ---- */
+function openSheet(name, soft) {
+  if (ov.hidden && lb.hidden) lastFocus = root.activeElement;
+  $$('[data-sheet]', ov).forEach(function (s) { s.hidden = s.dataset.sheet !== name; });
+  ov.classList.toggle('is-soft', !!soft);
+  ov.hidden = false; stubwrap.hidden = true;
+  var sh = $('[data-sheet="' + name + '"]', ov), h = $$('h2', sh).filter(function (x) { return x.offsetParent; })[0];
+  sh.scrollTop = 0;
+  if (h) h.focus({ preventScroll: true });
+}
+function closeSheet() {
+  ov.hidden = true; stubwrap.hidden = false;
+  if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+}
+ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('[data-close]')) closeSheet(); });
+root.addEventListener('click', function (e) {
+  var o = e.target.closest('[data-open]');
+  if (o) { e.preventDefault(); openSheet(o.dataset.open); return; }
+  var j = e.target.closest('[data-join]');
+  if (j) { openJoin('form'); return; }
+  var fb = e.target.closest('[data-fb]');
+  if (fb) { feedback(fb); }
+});
+root.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  if (!lb.hidden) closeLb(); else if (!ov.hidden) closeSheet();
+});
+function feedback(el) {
+  if (el.dataset.busy) return; el.dataset.busy = '1';
+  var slot = el.querySelector('small') || el.querySelector('span') || el.lastChild, old = slot.textContent;
+  slot.textContent = 'Done';
+  setTimeout(function () { slot.textContent = old; delete el.dataset.busy; }, 1400);
+}
+
+/* ---- join ---- */
+function openJoin(step) {
+  $('#joinForm').hidden = step !== 'form'; $('#joinAcct').hidden = step !== 'acct';
+  if (!lb.hidden) closeLb();
+  openSheet('join');
+}
+function completeJoin(answer, fresh) {
+  var name = ($('#jName').value || '').trim() || 'Yan Lovez';
+  var who = $('#holderName');
+  who.textContent = name; who.classList.toggle('long', name.length > 12);
+  $('#doneName').textContent = name.split(/\s+/)[0];
+  rsvp = answer; slotV = 'door';
+  closeSheet();
+  kit.setState('going');
+  page.scrollTop = 0;
+  var st = $('#stamp');               /* one stamp, one landing, on the pass */
+  st.classList.remove('land'); void st.offsetWidth; st.classList.add('land');
+  if (answer === 'going' && fresh) setTimeout(function () {
+    if (kit.getState() === 'going' && ov.hidden && lb.hidden) openSheet('in', true);
+  }, 720);
+}
+$('#joinGo').addEventListener('click', function () { completeJoin('going', true); });
+$('#joinInt').addEventListener('click', function () { completeJoin('interested'); });
+$('#joinMember').addEventListener('click', function () { openJoin('acct'); });
+$('#menuSignIn').addEventListener('click', function () { openJoin('acct'); });
+$('#acctGo').addEventListener('click', function () { completeJoin('going', true); });
+$('#acctInt').addEventListener('click', function () { completeJoin('interested'); });
+$('#lbJoin').addEventListener('click', function () { openJoin('form'); });
+
+/* ---- the member's pass: going or only interested ---- */
+var NAMES = { you: 'Yan Lovez', jay: 'Minh Tran', olivier: 'Lucas', loan: 'Hoa', thao: 'Linh', kim: 'Dara', mai: 'Vy', tina: 'Nora', sean: 'Tom', greg: 'Ben K', natalie: 'Sofia' };
+function addPerson(list, id, cls) {
+  var you = id === 'you', n = you ? $('#holderName').textContent : NAMES[id];
+  list.insertAdjacentHTML('beforeend', '<button data-p="' + id + '"' + (cls ? ' class="' + cls + '"' : '') + '><i class="mono' + (you ? ' m-you' : cls ? ' m-dash' : '') + '"></i><span></span></button>');
+  var b = list.lastElementChild;
+  b.firstChild.textContent = you ? 'YL' : n.charAt(0);
+  b.lastChild.textContent = n;
+  if (you) b.lastChild.insertAdjacentHTML('beforeend', '<small>You</small>');
+}
+function paintMine() {
+  var int = rsvp === 'interested';
+  pass.classList.toggle('is-int', int);
+  $('#stampB').textContent = int ? 'Interested' : "You're going";
+  $('#stampS').textContent = int ? "We'll remind you" : 'Wed 2 Dec · 6 PM';
+  $$('.slot-v').forEach(function (v) { v.hidden = v.dataset.v !== (int ? 'int' : slotV); });
+  $('#toInt').hidden = int; $('#toCancel').textContent = int ? 'Not interested' : 'Cancel RSVP';
+  $('#whoAns').textContent = int ? 'Ami and 10 others are in' : 'You, Ami and 9 others';
+  var g = $('#people'), i = $('#peopleInt'); g.textContent = ''; i.textContent = '';
+  (int ? [] : ['you']).concat(['jay', 'olivier', 'loan', 'thao', 'kim', 'mai', 'tina', 'sean', 'greg']).forEach(function (id) { addPerson(g, id); });
+  ['natalie'].concat(int ? ['you'] : []).forEach(function (id) { addPerson(i, id, 'int'); });
+  $('#goingCap').textContent = 'Going · ' + (int ? 10 : 11);
+  $('#intCap').textContent = 'Interested · ' + (int ? 2 : 1);
+}
+function clearNames() { $('#people').textContent = ''; $('#peopleInt').textContent = ''; }
+var chg = $('#chg'), chgBody = $('#chgBody');
+chg.addEventListener('click', function () {
+  var o = chg.getAttribute('aria-expanded') !== 'true';
+  chg.setAttribute('aria-expanded', o); chgBody.hidden = !o;
+});
+$('#toCancel').addEventListener('click', function () { rsvp = 'going'; slotV = 'door'; kit.setState('guest'); page.scrollTop = 0; });
+$('#toInt').addEventListener('click', function () { rsvp = 'interested'; paintMine(); chg.click(); page.scrollTop = 0; });
+$('#intGo').addEventListener('click', function () { completeJoin('going', true); });
+$('#stillYes').addEventListener('click', function () { slotV = 'confirmed'; paintMine(); });
+host.addEventListener('kit:state', function (e) {
+  chg.setAttribute('aria-expanded', 'false'); chgBody.hidden = true;
+  if (kit.getState() === 'going') paintMine(); else { clearNames(); rsvp = 'going'; slotV = 'door'; }
+});
+if (kit.getState() === 'going') paintMine();
+/* the gallery can flip the state attribute without the event: keep the list honest either way */
+if (typeof MutationObserver === 'function') new MutationObserver(function () {
+  if (host.dataset.state === 'going') { if (!$('#people').firstChild) paintMine(); } else clearNames();
+}).observe(host, { attributes: true, attributeFilter: ['data-state'] });
+
+$('#seeGuests').addEventListener('click', function () {
+  page.scrollTo({ top: $('#r-who-going').offsetTop - 8, behavior: 'smooth' });
+});
+
+/* ---- notifications live inside the menu; a reminder is what brings "Still coming?" to the pass ---- */
+$('#notifBtn').addEventListener('click', function () {
+  var o = this.getAttribute('aria-expanded') !== 'true';
+  this.setAttribute('aria-expanded', o); $('#notifs').hidden = !o;
+});
+function readAll() { $('#notifNew').textContent = 'all read'; $('#notifNew').classList.remove('new'); $('#bellN').hidden = true; }
+$('#markRead').addEventListener('click', readAll);
+$('#nStill').addEventListener('click', function () {
+  readAll(); closeSheet();
+  if (rsvp === 'going') { slotV = 'still'; paintMine(); }
+  page.scrollTop = 0;
+});
+
+/* ---- small things that open in place ---- */
+$('#noteMore').addEventListener('click', function () {
+  var o = this.getAttribute('aria-expanded') !== 'true';
+  this.setAttribute('aria-expanded', o); $('#noteRest').hidden = !o;
+  var vi = page.classList.contains('is-vi'), sp = $('span', this);
+  sp.dataset.en = o ? 'Show less' : "Read the rest of Ami's note"; sp.dataset.vi = o ? 'Thu gọn' : 'Đọc tiếp lời của Ami';
+  sp.textContent = vi ? sp.dataset.vi : sp.dataset.en;
+});
+$('#langsBtn').addEventListener('click', function () {
+  var o = this.getAttribute('aria-expanded') !== 'true';
+  this.setAttribute('aria-expanded', o); $('#langs').hidden = !o;
+});
+$('#copyAddr').addEventListener('click', function () {
+  var s = $('#copyAddr span'); s.textContent = 'Copied';
+  if (kit.getState() === 'guest') stubSay('Address copied: 3 Trần Khánh Dư, Đà Lạt');
+  setTimeout(function () { s.textContent = 'Copy address'; }, 1600);
+});
+$('#dates').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-date]'); if (!b) return;
+  var d = b.dataset.date;
+  $('#nextD').textContent = { 9: 'a week', 16: 'two weeks', 23: 'three weeks' }[d]; $('#nextD2').textContent = d;
+  $('#nextGo').href = 'https://dalat.app/events/bonfire-night-at-amis-202612' + (d.length < 2 ? '0' + d : d);
+  openSheet('next');
+});
+
+/* ---- the stub carries the facts once the pass has scrolled away ---- */
+var grid = $('.grid');
+page.addEventListener('scroll', function () {
+  stubwrap.classList.toggle('is-deep', page.scrollTop > grid.offsetTop + grid.offsetHeight);
+}, { passive: true });
+
+/* ---- language: the other ten are the footer's real links; Tiếng Việt re-sets the first screen here ---- */
+var pick = $('#langPick');
+$$('#langs a').slice(2).forEach(function (a) { var c = a.cloneNode(true); pick.appendChild(c); });
+function setLang(l) {
+  var vi = l === 'vi';
+  $$('[data-vi]').forEach(function (el) {
+    if (el.dataset.en == null) el.dataset.en = el.textContent;
+    el.textContent = vi ? el.dataset.vi : el.dataset.en;
+  });
+  [page, stubwrap, ov].forEach(function (el) { el.classList.toggle('is-vi', vi); });
+  $('#langCode').textContent = vi ? 'VI' : 'EN';
+  $('#langBtn').setAttribute('aria-label', vi ? 'Ngôn ngữ: Tiếng Việt. Đổi ngôn ngữ' : 'Language: English. Change language');
+  $$('#langPick [data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lang === l); });
+  $('h1', page).setAttribute('lang', l);
+}
+root.addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-lang]'); if (!b) return;
+  setLang(b.dataset.lang); if (!ov.hidden) closeSheet(); page.scrollTop = 0;
+});
+$('#showOrig').addEventListener('click', function () { setLang('en'); });
+
+/* ---- conversation (members) ---- */
+$('#askForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var inp = $('#askInput'), v = inp.value.trim(); if (!v) return;
+  var list = $('#cmts');
+  list.insertAdjacentHTML('beforeend', '<li><i class="mono m-you">YL</i><div><b></b><time>now</time><div class="txt"></div></div></li>');
+  var li = list.lastElementChild;
+  li.querySelector('b').textContent = $('#holderName').textContent;
+  li.querySelector('.txt').textContent = v;
+  inp.value = '';
+});
+
+/* ---- who: a compact card instead of leaving the page ---- */
+var HOSTED = '<ul class="past"><li><time class="fog-cap">Nov 28</time>Bonfire Night at Ami\'s</li><li><time class="fog-cap">Nov 19</time>Badminton Meet up</li><li><time class="fog-cap">Nov 17</time>Potluck around the lake</li></ul>';
+var people = {
+  ami: { name: 'Ami', tag: 'Host', av: '<img class="av" src="img/avatar-ami.svg" alt="" width="56" height="56">', line: 'Hosting tonight · 3 events before this one', body: HOSTED, href: 'https://dalat.app/ami', cta: "Ami's profile" },
+  you: { name: 'Yan Lovez', tag: 'You', av: '<i class="mono m-you">YL</i>', line: 'This is what other guests see',
+    body: '<dl class="card3"><div><dt class="fog-cap">Here for</dt><dd>Friendship, language exchange</dd></div><div><dt class="fog-cap">Into</dt><dd>Coffee, hiking, photography</dd></div><div><dt class="fog-cap">Speaks</dt><dd>English, Français</dd></div></dl><p class="hint">Sample card. You choose what goes on it, or share nothing at all.</p>', href: 'https://dalat.app/people/edit', cta: 'Edit what I share', self: true }
+};
+root.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-p]'); if (!b) return;
+  var id = b.dataset.p, p = people[id] || { name: NAMES[id], line: id === 'natalie' ? 'Interested' : 'Going tonight' };
+  if (id === 'you') p.name = $('#holderName').textContent;
+  var member = kit.getState() === 'going';
+  var av = p.av || '<i class="mono' + (id === 'natalie' ? ' m-dash' : '') + '"></i>';
+  $('#peekBody').innerHTML = '<div class="peek-top">' + av + '<div><h2 id="peekName" tabindex="-1"><span></span>' + (p.tag ? '<span class="tag">' + p.tag + '</span>' : '') + '</h2><p></p></div></div>' + (p.body || '') +
+    '<div class="pair">' + (p.self || !member ? '' : '<button class="btn" data-follow aria-pressed="false"><i data-i="user-plus"></i><span>Follow</span></button>') +
+    '<a class="btn" target="_blank" rel="noopener" href="' + (p.href || 'https://dalat.app/') + '"' + (p.self || !member ? ' style="grid-column:1/-1"' : '') + '>' + (p.cta || 'View profile') + ' <i data-i="arrow-up-right"></i></a></div>' +
+    (p.self || !member ? '' : '<p class="hint">People you follow come first on every guest list.</p>');
+  if (!p.av) $('#peekBody .mono').textContent = p.name.charAt(0);
+  $('#peekName span').textContent = p.name;
+  $('#peekBody .peek-top p').textContent = p.line;
+  kit.hydrateIcons(); openSheet('peek');
+});
+root.addEventListener('click', function (e) {
+  var f = e.target.closest('[data-follow]'); if (!f) return;
+  var on = f.getAttribute('aria-pressed') !== 'true';
+  f.setAttribute('aria-pressed', on); $('span', f).textContent = on ? 'Following' : 'Follow';
+  f.classList.toggle('btn-pine', on);
+});
+
+/* ---- lightbox: swipe or arrows; the poster keeps the real action beside it ---- */
+var shots = $$('#film [data-ph] img').map(function (i) { return { src: i.getAttribute('src'), alt: i.getAttribute('alt') }; });
+var track = $('#lbTrack'), lbMode = 'photos', lbN = 0;
+function slideHtml(s) { return '<div class="lb-slide"><img alt=""></div>'; }
+function buildLb(list, end) {
+  track.innerHTML = list.map(slideHtml).join('') + (end ? '<div class="lb-slide"><div class="lb-end"><b class="tnum">+6</b><p>more from 28 Nov are in Moments.</p><a href="https://dalat.app/events/bonfire-night-20261128/moments" target="_blank" rel="noopener"><i data-i="images"></i>See all 14</a></div></div>' : '');
+  $$('img', track).forEach(function (im, i) { im.src = list[i].src; im.alt = list[i].alt; });
+  lbN = list.length + (end ? 1 : 0);
+  kit.hydrateIcons();
+}
+function lbIndex() { return Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); }
+function paintLb() {
+  var i = lbIndex(), photos = lbMode === 'photos', isEnd = photos && i >= shots.length;
+  $('#lbNav').hidden = !photos; $('#lbActs').hidden = !photos || isEnd;
+  $('#lbPrev').disabled = i <= 0; $('#lbNext').disabled = i >= lbN - 1;
+  if (photos) { $('#lbCount').textContent = isEnd ? '9–14 / 14' : (i + 1) + ' / 14'; $('#lbCap').textContent = 'From the last bonfire · 28 Nov'; }
+}
+function openLb(mode, i, one) {
+  if (ov.hidden && lb.hidden) lastFocus = root.activeElement;
+  lbMode = mode; lb.hidden = false; stubwrap.hidden = true;
+  var guest = kit.getState() === 'guest';
+  $('#lbJoin').hidden = !(mode === 'poster' && guest);
+  if (mode === 'photos') buildLb(shots, true); else buildLb([one], false);
+  if (mode === 'poster') { $('#lbCount').textContent = 'The poster'; $('#lbCap').textContent = guest ? 'No DM needed: “I\'m in” is the RSVP, and the address is on this page.' : "You're on Ami's list. No DM needed."; }
+  if (mode === 'one') { $('#lbCount').textContent = one.title; $('#lbCap').textContent = one.cap; }
+  track.scrollLeft = (i || 0) * track.clientWidth;
+  paintLb();
+  $('#lbClose').focus({ preventScroll: true });
+}
+function closeLb() { lb.hidden = true; stubwrap.hidden = false; track.textContent = ''; if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); }
+track.addEventListener('scroll', paintLb, { passive: true });
+function lbGo(d) { track.scrollTo({ left: (lbIndex() + d) * track.clientWidth, behavior: 'smooth' }); }
+$('#lbPrev').addEventListener('click', function () { lbGo(-1); });
+$('#lbNext').addEventListener('click', function () { lbGo(1); });
+$('#poster').addEventListener('click', function () { var im = $('#poster img'); openLb('poster', 0, { src: 'img/poster.jpg', alt: im.alt }); });
+$('#door').addEventListener('click', function () { openLb('one', 0, { src: 'img/entrance-lights.jpg', alt: $('#door img').alt, title: 'The entrance', cap: '3 Trần Khánh Dư · photo from the last bonfire' }); });
+$('#crowdPh').addEventListener('click', function () { openLb('one', 0, { src: 'img/firepit-circle.jpg', alt: $('#crowdPh img').alt, title: 'Around the fire', cap: 'From the last bonfire · 28 Nov' }); });
+$('#film').addEventListener('click', function (e) { var b = e.target.closest('[data-ph]'); if (b) openLb('photos', +b.dataset.ph); });
+$('#lbClose').addEventListener('click', closeLb);
+$('#lbStage').addEventListener('click', function (e) { if (lbMode !== 'photos' && !e.target.closest('button,a')) closeLb(); });
+</script>

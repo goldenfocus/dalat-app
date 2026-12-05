@@ -1,0 +1,11 @@
+{
+ "name": "Quiet",
+ "tagline": "Direction A with everything said once: poster, one line of facts, one line of people, one button.",
+ "concept": "The lowest cognitive load I could reach without dropping a feature. The first screen has three things to read and three things to tap. Below it, four questions each show their one-sentence answer and open on tap.",
+ "signature": "No visible title on screen one: the poster already says it. The h1 stays in the page for search and screen readers, and shows only when a poster has no readable title.",
+ "firstScreen": ["The poster, as large as the screen allows", "Tonight 6–9 PM · Tiệm Ăn Nhà Làm · Free", "Ami + 10 going", "One button: I'm in · free", "The wordmark and one menu button"],
+ "answers": {"what": "Poster plus one line of facts.", "why": "Row 1, answer visible; Ami's own words on tap.", "who": "One line on screen one; row 2 opens the host's record and, for members, the names.", "how": "Rows 3 and 4: play, eat, wear, join; address, directions, calendar."},
+ "tryThis": ["Count the words on the first screen", "Tap a row: the answer was already showing", "Tap the poster: it settles the \"DM to reserve\" question", "Tap I'm in, then look at the bottom bar"],
+ "tradeoffs": ["Hiding the title leans on the poster being readable; imported listings and AI covers need the visible-title fallback", "Closed rows hide detail behind a tap; the answer line must always carry the fact, never just a label", "Comments, series and venue sit one tap deeper than in A", "Hand-built in one pass: not reviewed by the critics, and its placement map is A's with rows collapsed"],
+ "newBackend": ["One-sentence answers per row (host-written or drafted and confirmed), in 12 locales", "One-sheet join", "A flag for 'poster carries a readable title'"]
+}

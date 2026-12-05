@@ -1,0 +1,217 @@
+<style>
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .scroll { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .top { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 4px 0 16px; }
+  .wm { font-family: var(--font-display); font-weight: 800; font-size: 1.0625rem; letter-spacing: -0.035em; min-height: 44px; display: inline-flex; align-items: center; }
+  .dots { width: 44px; height: 44px; display: grid; place-items: center; font-size: 20px; color: hsl(var(--muted-foreground)); }
+  .hero { display: grid; justify-items: center; padding: 0 16px; }
+  .poster { display: block; height: calc(100cqh - 44px - 84px - 92px); max-height: calc((100cqw - 32px) * 1.25); aspect-ratio: 4 / 5; border-radius: var(--radius); overflow: hidden; box-shadow: var(--fog-shadow); }
+  .poster img { width: 100%; height: 100%; object-fit: contain; }
+  .facts { margin-top: 14px; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 1.0625rem; letter-spacing: -0.01em; line-height: 1.3; }
+  .facts span { white-space: nowrap; }
+  .facts .sep { color: hsl(var(--muted-foreground)); font-weight: 400; margin: 0 7px; }
+  .ppl { margin-top: 6px; display: flex; align-items: center; justify-content: center; gap: 8px; color: hsl(var(--muted-foreground)); font-size: 0.9375rem; }
+  .ppl img { width: 22px; height: 22px; border-radius: 50%; }
+  .ppl b { color: hsl(var(--foreground)); font-weight: 600; }
+
+  .rows { margin-top: 26px; border-top: 1px solid hsl(var(--border)); }
+  details { border-bottom: 1px solid hsl(var(--border)); }
+  summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) 20px; align-items: center; gap: 4px 12px; padding: 14px 16px; min-height: 64px; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  summary .q { grid-column: 1; color: hsl(var(--primary)); }
+  summary .a { grid-column: 1; font-family: var(--font-display); font-weight: 700; font-size: 1.125rem; line-height: 1.25; letter-spacing: -0.015em; }
+  summary .ico { grid-column: 2; grid-row: 1 / span 2; font-size: 18px; color: hsl(var(--muted-foreground)); transition: transform 150ms ease; }
+  details[open] summary .ico { transform: rotate(180deg); }
+  .body { padding: 0 16px 18px; display: grid; gap: 12px; color: hsl(var(--muted-foreground)); font-size: 0.9375rem; }
+  .body p b, .body li b { color: hsl(var(--foreground)); font-weight: 600; }
+  .kv { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 8px 12px; }
+  .kv dt { color: hsl(var(--muted-foreground)); }
+  .kv dd { margin: 0; color: hsl(var(--foreground)); }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid hsl(var(--border)); border-radius: var(--radius); font-size: 0.875rem; font-weight: 600; color: hsl(var(--foreground)); }
+  .names { display: flex; flex-wrap: wrap; gap: 8px; }
+  .names li { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px 0 4px; border-radius: 999px; background: hsl(var(--secondary)); color: hsl(var(--foreground)); font-size: 0.875rem; }
+  .names li i, .names li img { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); font-style: normal; font-size: 0.75rem; font-weight: 700; }
+  .names li.maybe { background: transparent; border: 1px dashed hsl(var(--border)); }
+  .quote { border-left: 2px solid hsl(var(--primary)); padding-left: 12px; color: hsl(var(--foreground)); }
+
+  .sec { padding: 22px 0 0; }
+  .sec-h { display: flex; align-items: baseline; justify-content: space-between; padding: 0 16px 10px; }
+  .sec-h h2 { font-size: 1.125rem; font-weight: 700; }
+  .sec-h a { color: hsl(var(--primary)); font-size: 0.875rem; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+  .strip { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .strip::-webkit-scrollbar { display: none; }
+  .strip img { flex: none; width: 62%; aspect-ratio: 3 / 4; border-radius: var(--radius); scroll-snap-align: center; }
+  .more { margin-top: 22px; }
+
+  .bar { display: flex; align-items: center; gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: hsl(var(--background)); border-top: 1px solid hsl(var(--border)); }
+  .bar .fog-cta { flex: 1; min-height: 52px; font-size: 0.9375rem; }
+  .in { flex: 1; display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 700; font-size: 1.0625rem; color: hsl(var(--primary)); }
+  .icb { width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid hsl(var(--border)); border-radius: var(--radius); font-size: 20px; }
+
+  .veil { position: absolute; inset: 0; z-index: 40; background: rgb(4 10 9 / 0.72); display: grid; align-items: end; }
+  .sheet { background: hsl(var(--popover)); color: hsl(var(--popover-foreground)); border-radius: 14px 14px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 14px; }
+  .sheet h2 { font-size: 1.375rem; font-weight: 800; }
+  .sheet p { color: hsl(var(--muted-foreground)); font-size: 0.9375rem; }
+  .field { display: grid; gap: 6px; font-size: 0.8125rem; color: hsl(var(--muted-foreground)); }
+  .field input { min-height: 48px; padding: 0 12px; border-radius: var(--radius); border: 1px solid hsl(var(--border)); background: hsl(var(--background)); color: hsl(var(--foreground)); font: inherit; font-size: 1rem; }
+  .sheet .fog-cta { min-height: 52px; }
+  .quiet { min-height: 44px; color: hsl(var(--muted-foreground)); font-size: 0.875rem; text-align: center; }
+  .menu a, .menu button { display: flex; align-items: center; gap: 12px; min-height: 48px; width: 100%; font-size: 1rem; }
+  .box { position: absolute; inset: 0; z-index: 50; background: #000; display: grid; place-items: center; }
+  .box img { width: 100%; height: 100%; object-fit: contain; }
+  .box button { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; display: grid; place-items: center; color: #fff; font-size: 22px; }
+  .box p { position: absolute; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); color: #fff; text-align: center; font-size: 0.9375rem; }
+</style>
+
+<main class="scroll">
+  <div class="top">
+    <a class="wm" href="https://dalat.app/" data-landmark="brand">ĐàLạt.app</a>
+    <button class="dots" id="menuBtn" aria-label="Language, share, sign in and site menu"><i data-i="ellipsis"></i></button>
+  </div>
+
+  <div class="hero">
+    <h1 class="sr" data-landmark="title">Bonfire Night + Language Exchange and Games</h1>
+    <button class="poster" id="posterBtn" data-landmark="poster" aria-label="View the poster full screen">
+      <img src="img/poster.jpg" alt="Poster: Bonfire Night, an international get-together. Guests sit around a table outdoors at night; one takes a group selfie.">
+    </button>
+    <p class="facts"><span data-landmark="when">Tonight 6–9 PM</span><span class="sep">·</span><span data-landmark="where">Tiệm Ăn Nhà Làm</span><span class="sep">·</span><span data-landmark="price">Free</span></p>
+    <p class="ppl" data-landmark="who"><img src="img/avatar-ami.svg" alt=""><span data-landmark="host"><b>Ami</b> + 10 going</span></p>
+  </div>
+
+  <div class="rows">
+    <details>
+      <summary><span class="q fog-cap">Why go</span><span class="a">A fire, free grilled corn, new friends.</span><i data-i="chevron-down"></i></summary>
+      <div class="body">
+        <p class="quote">Join Ami for a cozy evening around the fire. Meet locals and international friends, share stories, and enjoy free grilled sweet potatoes, corn, and rice paper.</p>
+        <p class="quote">We'll also play casual Vietnamese–English language games around the fire. All levels are welcome.</p>
+        <p class="quote">Everyone is welcome. Entry is free. Wear something warm.</p>
+      </div>
+    </details>
+    <details id="who">
+      <summary><span class="q fog-cap">Who's in</span><span class="a" data-when="guest">Ami hosts. 10 more are coming.</span><span class="a" data-when="going">You, Ami and 9 more.</span><i data-i="chevron-down"></i></summary>
+      <div class="body">
+        <p><b>Ami</b> has hosted three events before this one: Bonfire Night at Ami's, Badminton Meet up, Potluck around the lake.</p>
+        <div class="btns"><a class="btn" href="https://dalat.app/ami"><i data-i="user"></i>Ami's profile</a></div>
+        <p data-when="guest">11 going, 1 interested. Names are for members: join and you'll see who's coming, and they'll see you.</p>
+        <ul class="names" data-when="going" aria-label="Going">
+          <li><img src="img/avatar-ami.svg" alt="">Ami · host</li><li><i>Y</i>You</li><li><i>J</i>Minh Tran</li><li><i>O</i>Lucas</li><li><i>L</i>Hoa</li><li><i>T</i>Linh</li><li><i>K</i>Dara</li><li><i>M</i>Vy</li><li><i>T</i>Nora</li><li><i>S</i>Tom</li><li><i>G</i>Ben K</li>
+          <li class="maybe"><i>N</i>Sofia · interested</li>
+        </ul>
+      </div>
+    </details>
+    <details>
+      <summary><span class="q fog-cap">How it works</span><span class="a">Turn up, find a seat, play along.</span><i data-i="chevron-down"></i></summary>
+      <div class="body">
+        <dl class="kv">
+          <dt>Play</dt><dd>Casual Vietnamese–English language games. All levels.</dd>
+          <dt>Eat</dt><dd>Grilled sweet potatoes, corn and rice paper, free.</dd>
+          <dt>Wear</dt><dd>Something warm.</dd>
+          <dt>Join</dt><dd>Free. Takes a minute. Change your mind anytime.</dd>
+        </dl>
+        <div class="btns"><a class="btn" href="https://dalat.app/games/clue-duel?mode=teams&event=bonfire-night-at-amis-20261202"><i data-i="gamepad-2"></i>Tonight's game: Clue Duel</a></div>
+      </div>
+    </details>
+    <details>
+      <summary><span class="q fog-cap">Getting there</span><span class="a">3 Trần Khánh Dư, central Đà Lạt.</span><i data-i="chevron-down"></i></summary>
+      <div class="body">
+        <dl class="kv">
+          <dt>When</dt><dd>Wednesday, December 2, 2026 · 6:00–9:00 PM</dd>
+          <dt>Where</dt><dd>Tiệm Ăn Nhà Làm, 3 Trần Khánh Dư, Lâm Viên - Đà Lạt</dd>
+        </dl>
+        <div class="btns">
+          <a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=11.9585328,108.4397441"><i data-i="navigation"></i>Directions</a>
+          <button class="btn"><i data-i="copy"></i>Copy address</button>
+          <button class="btn"><i data-i="calendar-plus"></i>Add to calendar</button>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <section class="sec">
+    <div class="sec-h"><h2>Last bonfire · Sat 28 Nov</h2><a href="https://dalat.app/events/bonfire-night-20261128/moments">See all 14</a></div>
+    <div class="strip" data-hscroll>
+      <img src="img/venue-wide.jpg" alt="The venue at night: string lights, sail canopies and fire pit tables" style="aspect-ratio:4/3;width:78%">
+      <img src="img/firepit-circle.jpg" alt="Guests seated in a circle around the fire pit">
+      <img src="img/fire-smoke-crowd.jpg" alt="Smoke rising while guests sit around the fire">
+      <img src="img/crowd-phones.jpg" alt="Guests huddled over phones playing the team game">
+      <img src="img/crowd-tent.jpg" alt="Guests under the canopy">
+    </div>
+  </section>
+
+  <div class="rows more">
+    <details>
+      <summary><span class="q fog-cap">More</span><span class="a">Comments, other Wednesdays, the venue.</span><i data-i="chevron-down"></i></summary>
+      <div class="body">
+        <p data-when="guest"><b>Comments</b> open when you join.</p>
+        <p data-when="going"><b>Comments</b> Say hi before you go.</p>
+        <p><b>Every Wednesday</b> Dec 9 · Dec 16 · Dec 23</p>
+        <div class="btns">
+          <a class="btn" href="https://dalat.app/series/bonfire-night-at-amis"><i data-i="repeat"></i>The series</a>
+          <a class="btn" href="https://dalat.app/venues"><i data-i="map-pin"></i>Tiệm Ăn Nhà Làm</a>
+          <a class="btn" href="https://dalat.app/"><i data-i="house"></i>All of ĐàLạt.app</a>
+        </div>
+      </div>
+    </details>
+  </div>
+</main>
+
+<div class="pin-bottom bar">
+  <button class="fog-cta" id="joinBtn" data-when="guest" data-landmark="cta">I'm in · free</button>
+  <span class="in" data-when="going"><i data-i="check"></i>You're in</span>
+  <button class="icb" data-when="going" aria-label="Add to calendar"><i data-i="calendar-plus"></i></button>
+  <a class="icb" data-when="going" aria-label="Directions" href="https://www.google.com/maps/dir/?api=1&destination=11.9585328,108.4397441"><i data-i="navigation"></i></a>
+  <button class="icb" data-when="going" aria-label="Tell a friend"><i data-i="share-2"></i></button>
+  <button class="icb" data-when="going" id="changeBtn" aria-label="Change your answer"><i data-i="ellipsis"></i></button>
+</div>
+
+<div class="veil" id="joinSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Join">
+    <h2>You're nearly in.</h2>
+    <p>Free. Ami sees your name, and so do other members. You get a reminder and the guest list.</p>
+    <label class="field" for="q-name">Your name<input id="q-name" autocomplete="name" value="Yan"></label>
+    <label class="field" for="q-mail">Email<input id="q-mail" type="email" inputmode="email" placeholder="you@example.com"></label>
+    <button class="fog-cta" id="joinGo">I'm in</button>
+    <button class="quiet" id="joinNo">Not now</button>
+  </div>
+</div>
+
+<div class="veil" id="menuSheet" hidden>
+  <div class="sheet menu" role="dialog" aria-label="Menu">
+    <button><i data-i="share-2"></i>Share this event</button>
+    <button><i data-i="languages"></i>English · 11 more languages</button>
+    <a href="https://dalat.app/auth/login"><i data-i="log-in"></i>Sign in</a>
+    <a href="https://dalat.app/events/upcoming"><i data-i="calendar"></i>More events in Đà Lạt</a>
+    <button class="quiet" id="menuNo">Close</button>
+  </div>
+</div>
+
+<div class="veil" id="changeSheet" hidden>
+  <div class="sheet menu" role="dialog" aria-label="Change your answer">
+    <button id="toMaybe">Just interested</button>
+    <button id="toOut">Cancel RSVP</button>
+    <button class="quiet" id="changeNo">Keep me in</button>
+  </div>
+</div>
+
+<div class="box" id="box" hidden>
+  <img src="img/poster.jpg" alt="Poster, full screen">
+  <button id="boxNo" aria-label="Close"><i data-i="x"></i></button>
+  <p>No DM needed. "I'm in" saves your spot.</p>
+</div>
+
+<script>
+  var $ = function (id) { return root.getElementById(id); };
+  var show = function (id, on) { $(id).hidden = !on; };
+  $("posterBtn").addEventListener("click", function () { show("box", true); });
+  $("boxNo").addEventListener("click", function () { show("box", false); });
+  $("menuBtn").addEventListener("click", function () { show("menuSheet", true); });
+  $("menuNo").addEventListener("click", function () { show("menuSheet", false); });
+  $("joinBtn").addEventListener("click", function () { show("joinSheet", true); });
+  $("joinNo").addEventListener("click", function () { show("joinSheet", false); });
+  $("joinGo").addEventListener("click", function () { show("joinSheet", false); kit.setState("going"); $("who").open = true; });
+  $("changeBtn").addEventListener("click", function () { show("changeSheet", true); });
+  $("changeNo").addEventListener("click", function () { show("changeSheet", false); });
+  ["toMaybe", "toOut"].forEach(function (id) { $(id).addEventListener("click", function () { show("changeSheet", false); kit.setState("guest"); }); });
+  ["joinSheet", "menuSheet", "changeSheet"].forEach(function (id) { $(id).addEventListener("click", function (e) { if (e.target === $(id)) show(id, false); }); });
+</script>

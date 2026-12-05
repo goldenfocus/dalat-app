@@ -69,3 +69,9 @@ supabase/.temp/
 
 # Local subscription translation audit receipts (contain source text)
 .translation-worker/
+
+# design rituals: fetched photos and generated output are never committed
+docs/design/**/ritual-*/img/
+docs/design/**/ritual-*/shots/
+docs/design/**/ritual-*/dist/
+docs/design/**/ritual-*/scratch/
