@@ -9,9 +9,10 @@ interface ImageLightboxProps {
   alt: string;
   isOpen: boolean;
   onClose: () => void;
+  actions?: React.ReactNode;
 }
 
-export function ImageLightbox({ src, alt, isOpen, onClose }: ImageLightboxProps) {
+export function ImageLightbox({ src, alt, isOpen, onClose, actions }: ImageLightboxProps) {
   const t = useTranslations("common");
   const [isLandscape, setIsLandscape] = useState(false);
 
@@ -65,14 +66,20 @@ export function ImageLightbox({ src, alt, isOpen, onClose }: ImageLightboxProps)
         />
       )}
 
-      {/* Close button */}
-      <button
-        onClick={onClose}
-        className="absolute top-4 right-4 z-20 p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
-        aria-label={t("close")}
+      <div
+        className="absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-20 flex items-center gap-2"
+        onClick={(event) => event.stopPropagation()}
       >
-        <X className="w-6 h-6 text-white" />
-      </button>
+        {actions}
+        <button
+          type="button"
+          onClick={onClose}
+          className="grid size-11 place-items-center rounded-full bg-black/70 text-white hover:bg-black/90"
+          aria-label={t("close")}
+        >
+          <X className="size-6" />
+        </button>
+      </div>
 
       {/* Image container */}
       <div

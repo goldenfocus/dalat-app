@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { Expand } from "lucide-react";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
+import { EventFlyerSave } from "./event-flyer-save";
 import { isVideoUrl } from "@/lib/media-utils";
 import { cloudflareLoader } from "@/lib/image-cdn";
 
@@ -106,6 +107,7 @@ export function EventMediaDisplay({
       <ImageLightbox
         src={src}
         alt={alt}
+        actions={<EventFlyerSave key={src} src={src} />}
         isOpen={lightboxOpen}
         onClose={() => setLightboxOpen(false)}
       />
