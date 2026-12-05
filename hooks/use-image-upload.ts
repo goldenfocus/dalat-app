@@ -7,6 +7,7 @@ import { convertHeicOnR2 } from "@/lib/media-conversion";
 
 interface UseImageUploadOptions {
   initialImageUrl?: string | null;
+  initialFile?: File | null;
   initialImageFit?: "cover" | "contain";
   initialFocalPoint?: string | null;
 }
@@ -31,11 +32,12 @@ interface UseImageUploadReturn {
  */
 export function useImageUpload({
   initialImageUrl = null,
+  initialFile = null,
   initialImageFit = "cover",
   initialFocalPoint = null,
 }: UseImageUploadOptions = {}): UseImageUploadReturn {
   const [imageUrl, setImageUrl] = useState<string | null>(initialImageUrl);
-  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [pendingFile, setPendingFile] = useState<File | null>(initialFile);
   const [imageFit, setImageFit] = useState<"cover" | "contain">(initialImageFit);
   const [focalPoint, setFocalPoint] = useState<string | null>(initialFocalPoint);
 
