@@ -38,6 +38,23 @@ it('rechecks the current path after the asynchronous status body',async()=>{
   loc.pathname='/login';parsed({enabled:true});await flush();expect(loc.replace).not.toHaveBeenCalled();
 });
 
+it.each(['/events/yoga-lily', '/vi/events/yoga-lily/arrive', '/fr/events/yoga-lily/prepare'])(
+  'keeps a signed-out event guest on %s while leaving explicit peer sign-in available', async path => {
+    loc.pathname=path;
+    AccountBridge(); await flush();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(loc.replace).not.toHaveBeenCalled();
+  },
+);
+
+it('still synchronizes signed-in guest accounts on public event pages', async () => {
+  loc.pathname='/events/yoga-lily';
+  state.getUser.mockResolvedValue({ data: { user: { id: 'fixture' } } });
+  AccountBridge(); await flush();
+  expect(fetch).toHaveBeenCalledWith('/api/deovia/sync', { method: 'POST' });
+  expect(loc.replace).not.toHaveBeenCalled();
+});
+
 it.each([
   '/practice/rehearsal', '/vi/practice/rehearsal',
   '/events/language-exchange-social-house-z8oc-20261118/host',

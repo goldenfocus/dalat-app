@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { isPracticeEvent } from '@/lib/practice/events';
+import { publicEventPath } from '@/lib/auth/continuation';
 export function AccountBridge() {
   const pathname = usePathname();
   useEffect(() => {
@@ -31,6 +32,10 @@ export function AccountBridge() {
           if (response.ok) sessionStorage.setItem(key, '1');
           return;
         }
+        // A guest opening an event or scanning its QR must be able to act on
+        // that page immediately. Peer sign-in is still available on request.
+        const eventPath = location.pathname.replace(/\/(?:arrive|prepare)\/?$/, '').replace(/\/$/, '');
+        if (publicEventPath(eventPath)) return;
         if (document.cookie.split('; ').some(c => c === 'deovia_signed_out=1') || sessionStorage.getItem('deovia-probe')) return;
         sessionStorage.setItem('deovia-probe', '1');
         const response = await fetch('/api/deovia/status', { cache: 'no-store' });

@@ -44,6 +44,78 @@ describe('locale routing', () => {
     vi.mocked(createServerClient).mockReset();
   });
 
+  describe('opening an RSVP login in a different browser', () => {
+    const intent = '71000000-0000-4000-8000-000000000001';
+    const query = new URLSearchParams({ intent, event: '/vi/events/yoga-lily' });
+
+    it.each([['/auth/login', 'GET'], ['/en/auth/login', 'HEAD'], ['/vi/auth/login', 'GET'], ['/ja/auth/login', 'GET']])(
+      'redirects %s (%s) to the public event before rendering', async (login, method) => {
+        const req = new NextRequest('https://dalat.app' + login + '?' + query, { method });
+        const response = await updateSession(req);
+        expect(response.status).toBe(307);
+        expect(response.headers.get('location')).toBe('https://dalat.app/vi/events/yoga-lily');
+        expect(response.headers.get('cache-control')).toBe('private, no-store');
+        expect(createServerClient).not.toHaveBeenCalled();
+      },
+    );
+
+    it('leaves the original browser binding for the sign-in flow to verify', async () => {
+      const response = await updateSession(request('/vi/auth/login?' + query, { cookie: `dalat-intent-${intent}=binding` }));
+      expect(response.headers.get('location')).toBeNull();
+    });
+
+    it.each([
+      ['malformed', '/vi/events/yoga-lily'],
+      [intent, '/vi/events/new'],
+      [intent, '/events/yoga-lily/host'],
+      [intent, 'https://example.com/events/yoga-lily'],
+    ])('leaves invalid intent or event on the login flow (%s, %s)', async (intent, event) => {
+      const response = await updateSession(request('/vi/auth/login?' + new URLSearchParams({ intent, event })));
+      expect(response.headers.get('location')).toBeNull();
+    });
+
+    it('does not redirect a form submission', async () => {
+      const response = await updateSession(new NextRequest('https://dalat.app/vi/auth/login?' + query, { method: 'POST' }));
+      expect(response.headers.get('location')).toBeNull();
+    });
+  });
+
+  describe('opening login with a saved account session', () => {
+    const cookie = 'sb-test-auth-token=session';
+    const next = '/vi/events/yoga-lily/arrive?door=fixture';
+    const query = new URLSearchParams({ next });
+
+    it('verifies the account, propagates a refreshed cookie, and resumes the exact door URL', async () => {
+      const getUser = vi.fn().mockResolvedValue({ data: { user: { id: 'existing', is_anonymous: false } } });
+      vi.mocked(createServerClient).mockImplementation((_url, _key, options) => {
+        const cookies = options.cookies as { setAll: (updates: { name: string; value: string; options: { path: string } }[]) => void };
+        cookies.setAll([{ name: 'sb-test-auth-token', value: 'refreshed', options: { path: '/' } }]);
+        return { auth: { getUser } } as never;
+      });
+      const response = await updateSession(request('/vi/auth/login?' + query, { cookie }));
+      expect(getUser).toHaveBeenCalledOnce();
+      expect(response.status).toBe(307);
+      expect(response.headers.get('location')).toBe('https://dalat.app/auth/continue?next=' + encodeURIComponent(next));
+      expect(response.headers.get('cache-control')).toBe('private, no-store');
+      expect(response.cookies.get('sb-test-auth-token')?.value).toBe('refreshed');
+    });
+
+    it.each([null, { id: 'guest', is_anonymous: true }])('renders login when no registered user is verified (%s)', async (user) => {
+      const getUser = vi.fn().mockResolvedValue({ data: { user } });
+      vi.mocked(createServerClient).mockReturnValue({ auth: { getUser } } as never);
+      const response = await updateSession(request('/vi/auth/login?' + query, { cookie }));
+      expect(getUser).toHaveBeenCalledOnce();
+      expect(response.status).toBe(200);
+      expect(response.headers.get('location')).toBeNull();
+    });
+
+    it('keeps bare login available', async () => {
+      const response = await updateSession(request('/vi/auth/login', { cookie }));
+      expect(response.headers.get('location')).toBeNull();
+      expect(createServerClient).not.toHaveBeenCalled();
+    });
+  });
+
   it('sends guests straight to sign-in with the event form as the return destination', async () => {
     const response = await updateSession(request('/events/new'));
     expect(response.status).toBe(307);
