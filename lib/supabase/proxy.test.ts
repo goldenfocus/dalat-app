@@ -87,12 +87,22 @@ describe('locale routing', () => {
     },
   );
 
-  it('continues rendering metadata for an anonymous Zalo link preview', async () => {
-    const response = await updateSession(request('/events/firepit-gathering', {
-      userAgent: 'Zalo',
-    }));
+  it.each([
+    ['/vi/auth/login?intent=example', 'dalat-intent-example=binding', 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile Zalo'],
+    ['/events/yoga/arrive', 'dalat_arrival_example=guest', 'Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 Chrome/131 Mobile Zalo'],
+    ['/vi/auth/login?intent=example', 'dalat-intent-example=binding', 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile Line/14.0'],
+    ['/vi/auth/login?intent=example', 'dalat-intent-example=binding', 'Zalo'],
+  ])('passes guest cookies and navigation headers through %s (%s, %s)', async (path, cookie, userAgent) => {
+    const req = request(path, { cookie, userAgent, acceptLanguage: 'en-US' });
+    const response = await updateSession(req);
     expect(response.status).toBe(200);
-    expect(response.headers.get('x-middleware-request-user-agent')).toBe('facebookexternalhit/1.1');
+    const overrides = response.headers.get('x-middleware-override-headers');
+    for (const header of ['cookie', 'accept-language', 'user-agent']) {
+      if (overrides !== null) {
+        expect(overrides.split(',')).toContain(header);
+        expect(response.headers.get('x-middleware-request-' + header)).toBe(req.headers.get(header));
+      }
+    }
   });
 
   it('keeps venue management out of legacy public venue redirects', async () => {

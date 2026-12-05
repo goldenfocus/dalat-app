@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import createIntlMiddleware from "next-intl/middleware";
+import { socialPreviewBots } from "../seo/html-limited-bots";
 import { hasEnvVars } from "../utils";
 import { eventCreationLoginPath } from "../auth/continuation";
 import { routing } from "../i18n/routing";
@@ -18,9 +19,6 @@ const localePattern = routing.locales.join('|');
 const localeAtUsernameRegex = new RegExp(`^\\/(${localePattern})\\/@([a-zA-Z0-9_]+)$`);
 const localeStripRegex = new RegExp(`^\\/(${localePattern})`);
 
-// Social media crawlers that Next.js doesn't recognize as bots.
-// These need metadata in the initial <head> for link previews to work.
-const socialCrawlerPattern = /Zalo|Line\/|Telegram|Viber|KakaoTalk|Slackbot|Discordbot|PinterestBot|LinkedInBot|Whatsapp|Snapchat|Twitterbot|vkShare/i;
 const indexingCrawlerPattern = /Googlebot|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Slurp|Applebot|GPTBot|ChatGPT-User|OAI-SearchBot|ClaudeBot|Claude-SearchBot|Claude-User|PerplexityBot|Perplexity-User|Bravebot|cohere-ai|Bytespider|meta-externalagent|Amazonbot|FacebookBot/i;
 const eventDetailPathRegex = new RegExp(
   `^(?:\/(${localePattern}))?\/events\/([a-zA-Z0-9_-]+)$`,
@@ -182,12 +180,9 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.next({ request });
   }
 
-  // Detect social media crawlers that Next.js doesn't natively recognize as bots.
-  // When detected, we override the User-Agent via response headers so Next.js waits
-  // for metadata/Suspense to resolve before streaming <head>. This ensures OG tags
-  // appear inside <head> for proper link preview rendering on Zalo, Line, Telegram, etc.
-  const isSocialCrawler = socialCrawlerPattern.test(request.headers.get('user-agent') || '');
-  const isIndexingCrawler = indexingCrawlerPattern.test(request.headers.get('user-agent') || '');
+  const userAgent = request.headers.get('user-agent') || '';
+  const isSocialCrawler = socialPreviewBots.test(userAgent);
+  const isIndexingCrawler = indexingCrawlerPattern.test(userAgent);
 
   // Leaf event URLs: 308 a previous_slugs alias for every agent (logged-out
   // browsers included). Next's streamed permanentRedirect can flush a 200
@@ -243,9 +238,7 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
-  // Helper: tell Next.js renderer to treat this request as a bot.
-  // Uses x-middleware-override-headers to replace User-Agent for the rendering pipeline.
-  function spoofBotUA(response: NextResponse): NextResponse {
+  function withContentLanguage(response: NextResponse): NextResponse {
     // Keep the HTTP representation language aligned with the locale route.
     // The root layout stays statically renderable and updates <html lang> before
     // body parsing; Content-Language gives non-JavaScript parsers the same signal.
@@ -254,12 +247,6 @@ export async function updateSession(request: NextRequest) {
       getLocaleFromPath(pathname) || routing.defaultLocale,
     );
 
-    // In-app browsers can use the same UA tokens as their link-preview crawler.
-    // The Next.js override replaces request headers and would discard auth cookies.
-    if (isSocialCrawler && !hasSupabaseSessionCookie(request)) {
-      response.headers.set('x-middleware-override-headers', 'user-agent');
-      response.headers.set('x-middleware-request-user-agent', 'facebookexternalhit/1.1');
-    }
     return response;
   }
 
@@ -408,7 +395,7 @@ export async function updateSession(request: NextRequest) {
           // For default locale, rewrite internally (no redirect penalty)
           const rewriteUrl = request.nextUrl.clone();
           rewriteUrl.pathname = `/${defaultLocale}/${cleanSegment}`;
-          return spoofBotUA(NextResponse.rewrite(rewriteUrl));
+          return withContentLanguage(NextResponse.rewrite(rewriteUrl));
         }
       }
 
@@ -424,7 +411,7 @@ export async function updateSession(request: NextRequest) {
       // This eliminates the redirect chain penalty for ~80% of users
       const rewriteUrl = request.nextUrl.clone();
       rewriteUrl.pathname = pathname === '/' ? `/${defaultLocale}` : `/${defaultLocale}${pathname}`;
-      return spoofBotUA(NextResponse.rewrite(rewriteUrl));
+      return withContentLanguage(NextResponse.rewrite(rewriteUrl));
     }
 
     // Handle /{locale}/@{username} -> /{locale}/{username} redirect (normalize @ prefix)
@@ -495,9 +482,9 @@ export async function updateSession(request: NextRequest) {
     // intlMiddleware with localePrefix:'as-needed' strips the default locale prefix,
     // redirecting back to /auth/* and creating an infinite loop.
     if (pathWithoutLocale.startsWith('/auth/') && getLocaleFromPath(pathname)) {
-      return spoofBotUA(NextResponse.next({ request }));
+      return withContentLanguage(NextResponse.next({ request }));
     }
-    return trackRedirect(spoofBotUA(intlMiddleware(request)));
+    return trackRedirect(withContentLanguage(intlMiddleware(request)));
   }
 
   // If the env vars are not set, skip auth check
@@ -550,5 +537,5 @@ export async function updateSession(request: NextRequest) {
     intlResponse.cookies.set(cookie.name, cookie.value);
   });
 
-  return trackRedirect(spoofBotUA(intlResponse));
+  return trackRedirect(withContentLanguage(intlResponse));
 }

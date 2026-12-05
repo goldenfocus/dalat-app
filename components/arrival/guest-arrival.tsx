@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { ArrowLeft } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/lib/i18n/routing";
+import { safeReturnPath } from "@/lib/auth/continuation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { ArrivalContext, ArrivalReceipt } from "@/lib/arrival/types";
@@ -48,7 +49,6 @@ export function GuestArrival({ slug }: { slug: string }) {
   const [nickname, setNickname] = useState("");
   const [languages, setLanguages] = useState<LanguageChoices>(emptyLanguageChoices);
   const [speaks, setSpeaks] = useState<QuickSpeaks | null>(null);
-  const nameInput = useRef<HTMLInputElement>(null);
   const initialized = useRef(false);
   const [quantities, setQuantities] = useState<ArrivalQuantities>({});
   const [note, setNote] = useState("");
@@ -135,7 +135,7 @@ export function GuestArrival({ slug }: { slug: string }) {
     return () => { window.clearInterval(timer); controller.abort(); window.removeEventListener("focus", resume); window.removeEventListener("pageshow", resume); window.removeEventListener("online", resume); document.removeEventListener("visibilitychange", resume); };
   }, [hasReceipt, refresh]);
 
-  useEffect(() => { if (!loading) (nameInput.current ?? heading.current)?.focus(); }, [step, loading]);
+  useEffect(() => { if (!loading) heading.current?.focus(); }, [step, loading]);
 
   const submit = async (withOrder: boolean, fromDrinkSheet = false) => {
     // A walk-in answers one question; an account reuses its saved language profile.
@@ -225,6 +225,11 @@ export function GuestArrival({ slug }: { slug: string }) {
         && !receipt.order.sponsor_item_id && canChooseFreeDrink(context)));
 
   const selectedItems = context?.priorOrder ? [] : cartLines(menu, quantities);
+  // The printed door QR includes a presence key. Return to the exact scan
+  // after authentication so the existing RSVP can confirm arrival.
+  const returnTo = typeof window === "undefined"
+    ? `/events/${slug}/arrive`
+    : safeReturnPath(window.location.pathname + window.location.search + window.location.hash);
 
   const advance = async (event: FormEvent) => {
     event.preventDefault();
@@ -257,7 +262,7 @@ export function GuestArrival({ slug }: { slug: string }) {
             busy={busy} failed={!!error} quantities={quantities} onChange={setQuantities}
             selected={selectedSponsored} onSelect={setSelectedSponsored} note={note} onNoteChange={setNote}
             onReserve={() => void reserveAfterArrival()} addingToOrder={!!receipt.order} confirmLabel={t("registration.reserve")} />
-        </>}{!receipt.participant.user_id && <SaveAccountCard />}</> : !context.event.isOpen ? (
+        </>}{!receipt.participant.user_id && <SaveAccountCard next={returnTo} />}</> : !context.event.isOpen ? (
         <div className="space-y-4 py-12"><h1 className="text-2xl font-semibold">{context.event.title}</h1><time dateTime={context.event.startsAt} className="block text-foreground">{new Intl.DateTimeFormat(locale, { dateStyle: "full", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(context.event.startsAt))}</time><p role="status" className="text-muted-foreground">{t("errorClosed")}</p><Button variant="outline" className="scroll-mb-28 min-h-12" onClick={() => void refresh()}>{t("refresh")}</Button></div>
       ) : (
         <>
@@ -267,7 +272,10 @@ export function GuestArrival({ slug }: { slug: string }) {
           <h1 ref={heading} tabIndex={-1} className="mb-5 text-2xl font-semibold tracking-tight outline-none">{t(context.profile && step === 0 ? "languageTitle" : "checkIn")}</h1>
           {!context.profile && (
             <form onSubmit={advance} className="space-y-5">
-              <label className="block space-y-2"><span className="text-sm font-medium">{t("nickname")}</span><Input ref={nameInput} required maxLength={80} autoComplete="nickname" enterKeyHint="done" value={nickname} onChange={event => setNickname(event.target.value)} className="min-h-12 text-base md:text-base" /></label>
+              <Button asChild variant="outline" className="min-h-12 w-full whitespace-normal text-base">
+                <Link href={`/auth/login?next=${encodeURIComponent(returnTo)}`}>{t("signInForRsvp")}</Link>
+              </Button>
+              <label className="block space-y-2"><span className="text-sm font-medium">{t("nickname")}</span><Input required maxLength={80} autoComplete="nickname" enterKeyHint="done" value={nickname} onChange={event => setNickname(event.target.value)} className="min-h-12 text-base md:text-base" /></label>
               <QuickLanguage value={speaks} onChange={setSpeaks} disabled={busy} />
               {/* Ordering is optional and never stands between a guest and their check-in. */}
               {menu.length > 0 && <details className="rounded-lg border border-border p-3">
