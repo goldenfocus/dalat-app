@@ -15,12 +15,22 @@ export function localizedPath(path: string, locale: string): string {
   return locale === 'en' ? safe : `/${locale}${safe}`;
 }
 
+export const eventCollectionSegments = new Set([
+  'new',
+  'suggest',
+  'upcoming',
+  'this-week',
+  'this-month',
+  'archive',
+  'tags',
+]);
+
 // A new browser can reopen a public event. Only the originating browser can
 // complete its pending RSVP with the intent cookie.
 export function publicEventPath(value: string | null | undefined): string | undefined {
   if (!value) return undefined;
-  const match = /^\/(?:(\w+)\/)?events\/[a-zA-Z0-9_-]+$/.exec(value);
-  if (!match || (match[1] && !locales.some(locale => locale === match[1]))) return undefined;
+  const match = /^\/(?:(\w+)\/)?events\/([a-zA-Z0-9_-]+)$/.exec(value);
+  if (!match || eventCollectionSegments.has(match[2]) || (match[1] && !locales.some(locale => locale === match[1]))) return undefined;
   return value;
 }
 export function eventCreationPath(locale: string, copyFrom?: string | null, tribe?: string | null): string {

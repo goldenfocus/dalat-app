@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import createIntlMiddleware from "next-intl/middleware";
 import { socialPreviewBots } from "../seo/html-limited-bots";
 import { hasEnvVars } from "../utils";
-import { eventCreationLoginPath } from "../auth/continuation";
+import { authContinuation, eventCollectionSegments, eventCreationLoginPath, publicEventPath } from "../auth/continuation";
 import { routing } from "../i18n/routing";
 import { isRentalSlug, rentalListingPath } from "../rentals/urls";
 import {
@@ -17,6 +17,7 @@ const intlMiddleware = createIntlMiddleware(routing);
 // Pre-compiled regex patterns (avoid creating new RegExp per request)
 const localePattern = routing.locales.join('|');
 const localeAtUsernameRegex = new RegExp(`^\\/(${localePattern})\\/@([a-zA-Z0-9_]+)$`);
+const authLoginPathRegex = new RegExp(`^/(?:(${localePattern})/)?auth/login$`);
 const localeStripRegex = new RegExp(`^\\/(${localePattern})`);
 
 const indexingCrawlerPattern = /Googlebot|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Slurp|Applebot|GPTBot|ChatGPT-User|OAI-SearchBot|ClaudeBot|Claude-SearchBot|Claude-User|PerplexityBot|Perplexity-User|Bravebot|cohere-ai|Bytespider|meta-externalagent|Amazonbot|FacebookBot/i;
@@ -24,16 +25,7 @@ const eventDetailPathRegex = new RegExp(
   `^(?:\/(${localePattern}))?\/events\/([a-zA-Z0-9_-]+)$`,
 );
 const rentalDetailPathRegex = new RegExp(`^(?:/(${localePattern}))?/rentals/listing/([^/]+)$`);
-const rentalUuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-const eventCollectionSegments = new Set([
-  'new',
-  'suggest',
-  'upcoming',
-  'this-week',
-  'this-month',
-  'archive',
-  'tags',
-]);
+const uuidPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 
 // Check if a string is a valid locale
 function isLocale(segment: string): boolean {
@@ -180,6 +172,40 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.next({ request });
   }
 
+  // Safari gets the login URL from Zalo, but the pending RSVP cookie stays in
+  // Zalo. Send a real HTTP redirect before Next streams any of the login page.
+  if ((request.method === 'GET' || request.method === 'HEAD') && authLoginPathRegex.test(pathname)) {
+    const query = request.nextUrl.searchParams;
+    const intent = query.get('intent');
+    const event = publicEventPath(query.get('event'));
+    if (intent && uuidPattern.test(intent) && event && !request.cookies.get(`dalat-intent-${intent}`)?.value) {
+      return NextResponse.redirect(new URL(event, request.url), {
+        status: 307,
+        headers: { 'Cache-Control': 'private, no-store' },
+      });
+    }
+    if ((intent || query.has('next') || query.has('redirect')) && hasEnvVars && hasSupabaseSessionCookie(request)) {
+      const response = NextResponse.redirect(new URL(authContinuation(query), request.url), {
+        status: 307,
+        headers: { 'Cache-Control': 'private, no-store' },
+      });
+      const supabase = createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+        {
+          cookies: {
+            getAll: () => request.cookies.getAll(),
+            setAll: (updates) => {
+              for (const { name, value, options } of updates) response.cookies.set(name, value, options);
+            },
+          },
+        },
+      );
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user && !user.is_anonymous) return response;
+    }
+  }
+
   const userAgent = request.headers.get('user-agent') || '';
   const isSocialCrawler = socialPreviewBots.test(userAgent);
   const isIndexingCrawler = indexingCrawlerPattern.test(userAgent);
@@ -218,7 +244,7 @@ export async function updateSession(request: NextRequest) {
       const locale = match[1] || routing.defaultLocale;
       let key = "";
       try { key = decodeURIComponent(match[2]); } catch { /* malformed paths reach normal routing */ }
-      const byId = rentalUuid.test(key);
+      const byId = uuidPattern.test(key);
       const crawler = (isIndexingCrawler || isSocialCrawler) && !hasSupabaseSessionCookie(request);
       if (byId || (crawler && isRentalSlug(key))) {
         const listing = await resolvePublicRental(key, byId);
