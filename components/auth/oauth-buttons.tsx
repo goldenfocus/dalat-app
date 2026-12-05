@@ -7,7 +7,9 @@ import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { EmailAuthForm } from "./email-auth-form";
-import { InAppBrowserWarning } from "./in-app-browser-warning";
+import { BrowserHandoff } from "./browser-handoff";
+import { EmailCodeForm } from "./email-code-form";
+import type { useInAppBrowser } from "@/lib/hooks/use-in-app-browser";
 
 export function GoogleButton() {
   const t = useTranslations("auth");
@@ -82,16 +84,35 @@ function Divider({ text }: { text: string }) {
   );
 }
 
-export function OAuthButtons() {
+export function OAuthButtons({ browser, handoffPath }: {
+  browser: ReturnType<typeof useInAppBrowser>;
+  handoffPath?: string;
+}) {
   const t = useTranslations("auth");
   const [showSuccess, setShowSuccess] = useState(false);
+
+  if (browser.isInAppBrowser) {
+    const keepReceipt = new URLSearchParams(window.location.search).get("keepReceipt") === "1";
+    return (
+      <div className="space-y-4">
+        <EmailCodeForm />
+        <details className="border-t pt-3 text-sm">
+          <summary className="min-h-11 cursor-pointer py-3">{t("signInWithPassword")}</summary>
+          <EmailAuthForm />
+        </details>
+        {!keepReceipt && <>
+          <BrowserHandoff browserType={browser.browserType} isIOS={browser.isIOS} handoffPath={handoffPath} />
+          <PeerSignIn />
+        </>}
+      </div>
+    );
+  }
 
   return (
     <div>
       {!showSuccess && (
         <>
-          <InAppBrowserWarning className="mb-4" />
-          <GoogleButton />
+          {browser.ready && <GoogleButton />}
           <PeerSignIn />
           <Divider text={t("orContinueWith")} />
         </>

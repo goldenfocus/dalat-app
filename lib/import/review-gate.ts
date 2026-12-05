@@ -36,6 +36,7 @@ export type ReviewReasonCode =
   | "venue_section_header"
   | "ambiguous_time"
   | "personal_photo_hero"
+  | "implausible_duration"
   | "not_a_draft"
   | "not_found";
 
@@ -43,6 +44,28 @@ export interface ReviewReason {
   code: ReviewReasonCode;
   message: string;
 }
+
+/** Gate codes a reviewer may waive with review_overrides. */
+export const OVERRIDABLE_REVIEW_CODES = [
+  "personal_photo_hero",
+  "implausible_duration",
+] as const;
+export type OverridableReviewCode = (typeof OVERRIDABLE_REVIEW_CODES)[number];
+
+export interface ReviewOverride {
+  code: OverridableReviewCode;
+  reason: string;
+  at?: string;
+}
+
+export interface ReviewWaiver {
+  code: ReviewReasonCode;
+  via: "hero_kind" | "review_override";
+  reason: string;
+}
+
+/** Spam confidence (0–1) at or above which nothing is waived. */
+export const WAIVER_MAX_SPAM_SCORE = 0.3;
 
 export interface ReviewEventSnapshot {
   id: string;
@@ -66,11 +89,14 @@ export interface ReviewEventSnapshot {
   source_metadata: Record<string, unknown> | null;
   status: string;
   updated_at: string;
+  spam_score?: number | null;
 }
 
 export interface EvaluateResult {
   passed: boolean;
   reasons: ReviewReason[];
+  /** Gate codes waived for this draft (structured hero signal or reviewer override). */
+  waived?: ReviewWaiver[];
   event: { id: string; slug: string; status: string };
 }
 
@@ -117,7 +143,7 @@ export interface QaResult {
 }
 
 const EVENT_SELECT =
-  "id, slug, title, description, starts_at, ends_at, location_name, address, venue_id, is_online, online_link, image_url, image_alt, external_chat_url, tribe_id, tribe_visibility, source_locale, source_platform, source_metadata, status, updated_at";
+  "id, slug, title, description, starts_at, ends_at, location_name, address, venue_id, is_online, online_link, image_url, image_alt, external_chat_url, tribe_id, tribe_visibility, source_locale, source_platform, source_metadata, status, updated_at, spam_score";
 
 export async function loadReviewEvent(
   supabase: SupabaseClient,
@@ -235,7 +261,319 @@ export function evaluateDraftQuality(
   if (event.source_platform === "whatsapp") {
     reasons.push(...evaluateWhatsAppDraftEvidence(event));
   }
+  if (implausibleSingleNightDuration(event)) {
+    reasons.push({
+      code: "implausible_duration",
+      message:
+        "End is more than 14 hours after start for a single-night event, with no multi-day evidence in the source; the end clock may have been shifted 12 hours",
+    });
+  }
   return reasons;
+}
+
+/** Single-night events longer than this are flagged unless the text shows a multi-day span. */
+export const IMPLAUSIBLE_SINGLE_NIGHT_HOURS = 14;
+
+const MONTH_NAMES =
+  "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|tháng";
+
+const MULTI_DAY_EVIDENCE_RE =
+  /\b(multi-?day|two-?day|three-?day|four-?day|five-?day|2-?day|3-?day|4-?day|5-?day|all weekend|whole weekend|both days|several days|over \d+ days|lasting \d+ days|spanning \d+ days|across \d+ days|24-?hours?|all night and day|throughout the weekend|stage race|cả tuần|cuối tuần|nhiều ngày|kéo dài|liên tục|bốn ngày|năm ngày)\b/i;
+
+/**
+ * Date spans: "5–6 December", "December 5-6", "5/12–6/12", "09–13/12",
+ * "from 9 to 13 December", "từ 09/12 đến 13/12", "2026-12-05 to 2026-12-06".
+ */
+const DATE_SPAN_RE = new RegExp(
+  String.raw`(?:` +
+    String.raw`\b(?:${MONTH_NAMES})\s+\d{1,2}\s*[-–—]\s*\d{1,2}\b|` +
+    String.raw`\b\d{1,2}\s*[-–—]\s*\d{1,2}\s+(?:${MONTH_NAMES})\b|` +
+    String.raw`\b(?:(?:from|từ)\s+)?\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?\s*(?:[-–—]|to|until|through|thru|đến)\s*\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?\b|` +
+    String.raw`\b\d{1,2}\s*[-–—]\s*\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?\b|` +
+    String.raw`\b(?:(?:from|từ)\s+)?\d{1,2}\s*(?:[-–—]|to|until|đến)\s*\d{1,2}\s+(?:${MONTH_NAMES})(?:\s+\d{1,2})?\b|` +
+    String.raw`\b(?:from|từ)\s+(?:${MONTH_NAMES})\s+\d{1,2}\s*(?:[-–—]|to|until|đến)\s+(?:${MONTH_NAMES})\s+\d{1,2}\b|` +
+    String.raw`\b\d{4}-\d{2}-\d{2}\s*(?:[-–—]|to|until|đến)\s*\d{4}-\d{2}-\d{2}\b` +
+    String.raw`)`,
+  "i",
+);
+
+/** Metadata keys that often hold source, OCR, or extraction text. */
+const EVIDENCE_TEXT_KEY_RE =
+  /text|ocr|caption|excerpt|schedule|stage|transcript|evidence|alt_text|image_alt/i;
+
+const SKIP_EVIDENCE_KEYS = new Set([
+  "review_overrides",
+  "review_waivers",
+  "source_url",
+  "source_url_hash",
+  "source_image_urls",
+  "promo_image_urls",
+  "image_url",
+  "google_maps_url",
+]);
+
+const MULTI_DAY_FLAG_KEYS = [
+  "multi_day",
+  "is_multi_day",
+  "multiDay",
+  "multiday",
+  "duration_kind",
+  "event_kind",
+  "event_type",
+  "event_category",
+  "category",
+  "format",
+] as const;
+
+const MULTI_DAY_FLAG_VALUE_RE =
+  /^(true|multi-?day|festival|race|trail(?:[_-]?race)?|ultra(?:marathon)?|stage[_-]?race|endurance|stage[_-]?event)$/i;
+
+const MONTH_INDEX: Record<string, number> = {
+  jan: 1,
+  january: 1,
+  feb: 2,
+  february: 2,
+  mar: 3,
+  march: 3,
+  apr: 4,
+  april: 4,
+  may: 5,
+  jun: 6,
+  june: 6,
+  jul: 7,
+  july: 7,
+  aug: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  oct: 10,
+  october: 10,
+  nov: 11,
+  november: 11,
+  dec: 12,
+  december: 12,
+};
+
+export function hasMultiDayEvidence(text: string): boolean {
+  const t = text.trim();
+  if (!t) return false;
+  return MULTI_DAY_EVIDENCE_RE.test(t) || DATE_SPAN_RE.test(t);
+}
+
+export function durationExceedsSingleNightLimit(
+  event: Pick<ReviewEventSnapshot, "starts_at" | "ends_at">,
+): boolean {
+  if (!event.starts_at || !event.ends_at) return false;
+  const start = Date.parse(event.starts_at);
+  const end = Date.parse(event.ends_at);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return false;
+  return end - start > IMPLAUSIBLE_SINGLE_NIGHT_HOURS * 60 * 60 * 1000;
+}
+
+/** Explicit extraction flag: multi-day, festival, or race. */
+export function hasExplicitMultiDayFlag(
+  meta: Record<string, unknown> | null | undefined,
+): boolean {
+  if (!meta) return false;
+  for (const key of MULTI_DAY_FLAG_KEYS) {
+    const value = meta[key];
+    if (value === true) return true;
+    if (typeof value === "string" && MULTI_DAY_FLAG_VALUE_RE.test(value.trim())) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function collectDurationEvidenceText(event: ReviewEventSnapshot): string {
+  const parts: string[] = [
+    event.title ?? "",
+    event.description ?? "",
+    event.image_alt ?? "",
+  ];
+  collectMetaEvidenceText(event.source_metadata, parts, 0, "");
+  return parts.join("\n");
+}
+
+function collectMetaEvidenceText(
+  value: unknown,
+  parts: string[],
+  depth: number,
+  key: string,
+): void {
+  if (value == null || depth > 6) return;
+  if (SKIP_EVIDENCE_KEYS.has(key)) return;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (
+      trimmed.length >= 3 &&
+      !/^https?:\/\//i.test(trimmed) &&
+      (depth === 0 || EVIDENCE_TEXT_KEY_RE.test(key))
+    ) {
+      parts.push(trimmed);
+    }
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      collectMetaEvidenceText(item, parts, depth + 1, key);
+    }
+    return;
+  }
+  if (typeof value === "object") {
+    for (const [childKey, child] of Object.entries(
+      value as Record<string, unknown>,
+    )) {
+      collectMetaEvidenceText(child, parts, depth + 1, childKey);
+    }
+  }
+}
+
+function ictYmd(iso: string): string | null {
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return null;
+  return new Date(ms).toLocaleDateString("en-CA", {
+    timeZone: "Asia/Ho_Chi_Minh",
+  });
+}
+
+function pad2(n: number): string {
+  return n.toString().padStart(2, "0");
+}
+
+function yearFromDigits(raw: string | undefined, fallback: number): number {
+  if (!raw) return fallback;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return fallback;
+  if (n < 100) return n >= 50 ? 1900 + n : 2000 + n;
+  return n;
+}
+
+function validYmd(year: number, month: number, day: number): string | null {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  if (
+    dt.getUTCFullYear() !== year ||
+    dt.getUTCMonth() !== month - 1 ||
+    dt.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return `${year}-${pad2(month)}-${pad2(day)}`;
+}
+
+/** Parse calendar dates from source text; times like 20:00 are ignored. Prefers D/M in the VN style. */
+export function extractCalendarDates(
+  text: string,
+  fallbackYear: number,
+): string[] {
+  const found: string[] = [];
+  const push = (ymd: string | null) => {
+    if (ymd && !found.includes(ymd)) found.push(ymd);
+  };
+
+  for (const m of text.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) {
+    push(validYmd(Number(m[1]), Number(m[2]), Number(m[3])));
+  }
+  for (const m of text.matchAll(
+    /\b(\d{1,2})[/.](\d{1,2})(?:[/.](\d{2,4}))?\b/g,
+  )) {
+    const a = Number(m[1]);
+    const b = Number(m[2]);
+    const year = yearFromDigits(m[3], fallbackYear);
+    // Vietnam: day/month. If the first number cannot be a day, try month/day.
+    push(validYmd(year, b, a) ?? validYmd(year, a, b));
+  }
+  const monthName = String.raw`(${MONTH_NAMES})`;
+  for (const m of text.matchAll(
+    new RegExp(
+      String.raw`\b${monthName}\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?\b`,
+      "gi",
+    ),
+  )) {
+    const month = MONTH_INDEX[m[1].toLowerCase()];
+    if (month) push(validYmd(yearFromDigits(m[3], fallbackYear), month, Number(m[2])));
+  }
+  for (const m of text.matchAll(
+    new RegExp(
+      String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+${monthName}\.?(?:,?\s*(\d{4}))?\b`,
+      "gi",
+    ),
+  )) {
+    const month = MONTH_INDEX[m[2].toLowerCase()];
+    if (month) push(validYmd(yearFromDigits(m[3], fallbackYear), month, Number(m[1])));
+  }
+  for (const m of text.matchAll(
+    /\b(?:ngày\s+)?(\d{1,2})\s*tháng\s*(\d{1,2})(?:\s*năm\s*(\d{4}))?\b/gi,
+  )) {
+    push(
+      validYmd(
+        yearFromDigits(m[3], fallbackYear),
+        Number(m[2]),
+        Number(m[1]),
+      ),
+    );
+  }
+  return found;
+}
+
+/** Two or more distinct calendar dates that fall inside the event's ICT start–end range. */
+export function hasDistinctDatesInRange(
+  text: string,
+  startsAt: string,
+  endsAt: string,
+): boolean {
+  const startYmd = ictYmd(startsAt);
+  const endYmd = ictYmd(endsAt);
+  if (!startYmd || !endYmd) return false;
+  const year = Number(startYmd.slice(0, 4));
+  const inside = new Set(
+    extractCalendarDates(text, year).filter(
+      (ymd) => ymd >= startYmd && ymd <= endYmd,
+    ),
+  );
+  return inside.size >= 2;
+}
+
+export function hasStoredMultiDayEvidence(event: ReviewEventSnapshot): boolean {
+  if (hasExplicitMultiDayFlag(event.source_metadata)) return true;
+  const evidence = collectDurationEvidenceText(event);
+  if (hasMultiDayEvidence(evidence)) return true;
+  if (
+    event.starts_at &&
+    event.ends_at &&
+    hasDistinctDatesInRange(evidence, event.starts_at, event.ends_at)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function implausibleDurationWaiver(
+  event: ReviewEventSnapshot,
+): ReviewWaiver | null {
+  if (!durationExceedsSingleNightLimit(event)) return null;
+  if (hasStoredMultiDayEvidence(event)) return null;
+  const override = readReviewOverrides(event.source_metadata).find(
+    (item) => item.code === "implausible_duration",
+  );
+  if (!override) return null;
+  return {
+    code: "implausible_duration",
+    via: "review_override",
+    reason: override.reason,
+  };
+}
+
+/** True when ends_at is >14h after starts_at and the source does not describe a multi-day event. */
+export function implausibleSingleNightDuration(
+  event: ReviewEventSnapshot,
+): boolean {
+  if (!durationExceedsSingleNightLimit(event)) return false;
+  if (hasStoredMultiDayEvidence(event)) return false;
+  if (implausibleDurationWaiver(event)) return false;
+  return true;
 }
 
 /** WhatsApp drafts must carry real source text and literal times — never invented flyer vision. */
@@ -327,13 +665,103 @@ export function evaluateWhatsAppDraftEvidence(
       meta.extraction === "vision" &&
       Boolean(event.image_url?.trim()))
   ) {
-    reasons.push({
-      code: "personal_photo_hero",
-      message:
-        "Hero looks like a personal photo of people or scenery, not an organizer flyer",
-    });
+    if (!personalPhotoHeroWaiver(event)) {
+      reasons.push({
+        code: "personal_photo_hero",
+        message:
+          "Hero looks like a personal photo of people or scenery, not an organizer flyer",
+      });
+    }
   }
   return reasons;
+}
+
+/** Hero kinds that are a source-posted picture of the activity or venue. */
+const ACTIVITY_HERO_KINDS = new Set(["activity_photo", "venue_photo"]);
+/** Hero kinds that always block: a private person as the subject, or an unrelated image. */
+const BLOCKING_HERO_KINDS = new Set(["personal_portrait", "selfie", "unrelated", "stock"]);
+
+/** review_overrides entries that name an overridable code and carry a reason. */
+export function readReviewOverrides(
+  meta: Record<string, unknown> | null | undefined,
+): ReviewOverride[] {
+  const raw = meta?.review_overrides;
+  if (!Array.isArray(raw)) return [];
+  const out: ReviewOverride[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const { code, reason, at } = item as Record<string, unknown>;
+    if (
+      typeof code === "string" &&
+      (OVERRIDABLE_REVIEW_CODES as readonly string[]).includes(code) &&
+      typeof reason === "string" &&
+      reason.trim().length >= 3
+    ) {
+      out.push({
+        code: code as OverridableReviewCode,
+        reason: reason.trim(),
+        ...(typeof at === "string" ? { at } : {}),
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Every fact is read from source text: caption/flyer evidence present, no
+ * inferred or ambiguous time, no inferred price, low spam. Only then may a
+ * hero-photo concern be waived.
+ */
+export function whatsappDetailsFullyBacked(event: ReviewEventSnapshot): boolean {
+  const meta = event.source_metadata ?? {};
+  return (
+    whatsappHasSourceTextEvidence(event) &&
+    meta.time_inferred !== true &&
+    meta.ambiguous_time !== true &&
+    meta.price_inferred !== true &&
+    (event.spam_score ?? 0) < WAIVER_MAX_SPAM_SCORE
+  );
+}
+
+/**
+ * personal_photo_hero is non-blocking when the details are fully backed by
+ * source text AND either the vision/CLI classifier marked the hero as an
+ * activity/venue photo, or a reviewer recorded an override with a reason.
+ * A hero classified as a personal portrait, selfie or unrelated image only
+ * passes with an explicit reviewer override.
+ */
+export function personalPhotoHeroWaiver(
+  event: ReviewEventSnapshot,
+): ReviewWaiver | null {
+  if (!whatsappDetailsFullyBacked(event)) return null;
+  const meta = event.source_metadata ?? {};
+  const override = readReviewOverrides(meta).find(
+    (o) => o.code === "personal_photo_hero",
+  );
+  if (override) {
+    return { code: "personal_photo_hero", via: "review_override", reason: override.reason };
+  }
+  const heroKind = typeof meta.hero_kind === "string" ? meta.hero_kind : "";
+  if (ACTIVITY_HERO_KINDS.has(heroKind) && !BLOCKING_HERO_KINDS.has(heroKind)) {
+    return {
+      code: "personal_photo_hero",
+      via: "hero_kind",
+      reason: `hero_kind=${heroKind}: source-posted photo of the activity/venue; details fully backed by source text`,
+    };
+  }
+  return null;
+}
+
+/** Waivers applied to this draft, for the evaluate/publish response and logs. */
+export function draftWaivers(event: ReviewEventSnapshot): ReviewWaiver[] {
+  const waived: ReviewWaiver[] = [];
+  if (event.source_platform === "whatsapp") {
+    const hero = personalPhotoHeroWaiver(event);
+    if (hero) waived.push(hero);
+  }
+  const duration = implausibleDurationWaiver(event);
+  if (duration) waived.push(duration);
+  return waived;
 }
 
 const CHAT_CLAUSE_CUES = [
@@ -517,6 +945,10 @@ const TITLE_URL_RE =
 const CTA_TITLE_RE =
   /^(details here|detail here|see more|see here|more (info|information|details)|click here|tap here|link|sign up here|book here|info here|full (info|details)|xem (thêm|chi tiết|thông tin)|đăng ký tại đây)\b/i;
 
+/** Urgency/CTA phrases that make a line a slogan, not the event's name. */
+export const CTA_URGENCY_RE =
+  /\b(limited (spots|seats|places|space|slots|tickets)|spots? (are )?limited|few (spots|seats|places) left|register now|sign up now|book now|reserve now|rsvp now|buy (your )?tickets? now|get (your )?tickets? now|grab your (spot|seat|ticket)s?|don'?t miss( out| it)?|do not miss|hurry|last chance|first come,? first served|đăng ký ngay|số lượng có hạn|nhanh tay)\b/iu;
+
 /** A title that is a URL or a "Details here:" call-to-action. */
 export function isUrlOrCtaTitle(title: string): boolean {
   const core = title
@@ -525,7 +957,11 @@ export function isUrlOrCtaTitle(title: string): boolean {
     .replace(/^[^\p{L}\p{N}]+/u, "")
     .trim();
   if (!core) return false;
-  return TITLE_URL_RE.test(core) || CTA_TITLE_RE.test(core);
+  return (
+    TITLE_URL_RE.test(core) ||
+    CTA_TITLE_RE.test(core) ||
+    CTA_URGENCY_RE.test(core)
+  );
 }
 
 export function isScheduleLine(title: string): boolean {
@@ -728,11 +1164,52 @@ export async function evaluateReviewEvent(
     now: options.now,
     promoCount,
   });
+  const waived = draftWaivers(event);
+  if (waived.length > 0) {
+    console.warn(
+      "[import/review] waived",
+      JSON.stringify({ id: event.id, slug: event.slug, waived }),
+    );
+  }
   return {
     passed: reasons.length === 0,
     reasons,
+    ...(waived.length > 0 ? { waived } : {}),
     event: { id: event.id, slug: event.slug, status: event.status },
   };
+}
+
+/**
+ * Record reviewer overrides (review key only, via /api/import/review
+ * action=override). Evaluate and publish honor them through the same gate.
+ */
+export async function overrideReviewEvent(
+  supabase: SupabaseClient,
+  event: ReviewEventSnapshot,
+  overrides: Array<{ code: string; reason: string }>,
+  options: { now?: Date } = {},
+): Promise<EvaluateResult> {
+  const at = (options.now ?? new Date()).toISOString();
+  const valid = readReviewOverrides({
+    review_overrides: overrides.map((o) => ({ ...o, at })),
+  });
+  const existing = readReviewOverrides(event.source_metadata).filter(
+    (o) => !valid.some((v) => v.code === o.code),
+  );
+  const metadata = {
+    ...(event.source_metadata ?? {}),
+    review_overrides: [...existing, ...valid],
+  };
+  const { error } = await supabase
+    .from("events")
+    .update({ source_metadata: metadata })
+    .eq("id", event.id);
+  if (error) throw new Error(`Override failed: ${error.message}`);
+  console.warn(
+    "[import/review] override",
+    JSON.stringify({ id: event.id, slug: event.slug, overrides: valid }),
+  );
+  return evaluateReviewEvent(supabase, { ...event, source_metadata: metadata }, options);
 }
 
 export async function publishReviewEvent(
@@ -765,6 +1242,7 @@ export async function publishReviewEvent(
     needs_review: false,
     reviewed_at: reviewedAt,
     review_result: "published",
+    ...(evaluation.waived?.length ? { review_waivers: evaluation.waived } : {}),
     // Durable sweep signal: Mac mini collectTranslationWork always loads
     // published rows with translation_needed_at, even during a blog-failure
     // loop or when SCAN_LIMIT / created_at would miss this id.

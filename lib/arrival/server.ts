@@ -3,13 +3,14 @@ import { createHash, createHmac, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { isGaneyaLaunchOffer } from "./ganeya-offer";
 import { getPublicMenu } from "@/lib/menu/queries";
 import { translatedRecords } from "@/lib/translations/public-content";
 import type { ArrivalAccess, ArrivalEvent, ArrivalOrder, ArrivalParticipant, ArrivalReceipt } from "./types";
 
 const noAccess: ArrivalAccess = { canWelcome: false, canOrder: false, canManage: false };
 export const participantColumns = "id,event_id,user_id,nickname,practice_language,english_level,vietnamese_level,checked_in_at,language_preferences";
-export const orderColumns = "id,participant_id,user_id,status,total_vnd,sponsored_vnd,guest_due_vnd,sponsor_status,sponsor_item_id,sponsor_settled_at,is_reservation,note,paid_at,created_at,event_preorder_items(menu_item_id,name_snapshot,qty,unit_price_vnd)";
+export const orderColumns = "id,participant_id,user_id,status,total_vnd,sponsored_vnd,ganeya_sushi_credit_vnd,guest_due_vnd,sponsor_status,sponsor_item_id,sponsor_settled_at,is_reservation,note,paid_at,created_at,event_preorder_items(menu_item_id,name_snapshot,qty,unit_price_vnd)";
 
 export function arrivalAdmin() {
   return createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
@@ -57,7 +58,7 @@ export async function arrivalContext(slug: string, locale = "en") {
   event.sponsorship = campaign && new Date(campaign.ends_at).getTime() >= Date.now()
     ? { sponsorName: campaign.sponsor_name, rsvpLimit: campaign.rsvp_limit, registrationCutoffAt: campaign.registration_cutoff_at, eligibleItemIds: campaign.event_sponsored_drinks.map((item: { menu_item_id: string }) => item.menu_item_id) } : null;
   const menu = row.venue_id ? await getPublicMenu(row.venue_id, locale) : [];
-  const eligibility = user && event.sponsorship ? await admin.rpc("arrival_sponsor_eligibility", { p_event_id: row.id, p_user_id: user.id }) : null;
+  const eligibility = user && (event.sponsorship || isGaneyaLaunchOffer(event.slug)) ? await admin.rpc("arrival_sponsor_eligibility", { p_event_id: row.id, p_user_id: user.id }) : null;
   if (eligibility?.error) throw eligibility.error;
   const sponsorEligibility = eligibility?.data || { eligible: false, position: null, limit: campaign?.rsvp_limit ?? null, claimed: false };
   return { db, admin, user, event, access, menu, sponsorEligibility };

@@ -33,6 +33,21 @@ const SUPPORTED_LOCALES = [
   "id",
 ] as const;
 
+const localizedDates = {
+  en: ["20 December", "13 December"],
+  vi: ["20/12", "13/12"],
+  de: ["20. Dezember", "13. Dezember"],
+  es: ["20 de diciembre", "13 de diciembre"],
+  fr: ["20 décembre", "13 décembre"],
+  id: ["20 Desember", "13 Desember"],
+  ja: ["12月20日", "12月13日"],
+  ko: ["12월 20일", "12월 13일"],
+  ms: ["20 Disember", "13 Disember"],
+  ru: ["20 декабря", "13 декабря"],
+  th: ["20 ธันวาคม", "13 ธันวาคม"],
+  zh: ["12 月 20 日", "12 月 13 日"]
+} as const;
+
 function leafKeys(value: unknown, prefix = ""): string[] {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return [prefix];
@@ -65,13 +80,13 @@ describe("Da Lat Flower Festival guide", () => {
       editionStart: "2026-12-19",
       closing: "2026-12-31",
     });
-    expect(FLOWER_FESTIVAL_LAST_CHECKED).toBe("2026-08-27");
+    expect(FLOWER_FESTIVAL_LAST_CHECKED).toBe("2026-12-05");
     expect(FLOWER_FESTIVAL_2026_OPENING).toEqual({
-      startsAt: "2026-12-12T20:00:00+07:00",
-      lastChecked: "2026-11-22",
+      startsAt: "2026-12-20T20:00:00+07:00",
+      lastChecked: "2026-12-05",
       sources: {
-        visitorGuide: "https://festivaldalat.lamdongtructuyen.vn/thong-tin-can-biet/",
-        livestream: "https://festivaldalat.lamdongtructuyen.vn/livestream/",
+        visitorGuide: "https://festivalhoadalat.lamdong.gov.vn/thong-tin-can-biet/",
+        livestream: "https://festivalhoadalat.lamdong.gov.vn/livestream/",
       },
     });
 
@@ -126,7 +141,10 @@ describe("Da Lat Flower Festival guide", () => {
       expect(messages.events?.ends, locale).toBeTruthy();
       expect(guide.common?.imageAlt, locale).toContain("2024");
       expect(guide.common?.imageCaption, locale).toContain("2024");
-      expect(guide.edition2026.details.openingValue, locale).toContain("12");
+      const [ceremony, player] = localizedDates[locale];
+      expect(guide.edition2026.details.openingValue, locale).toContain(ceremony);
+      expect(guide.edition2026.faq.datesAnswer, locale).toContain(ceremony);
+      expect(guide.edition2026.details.openingNote, locale).toContain(player);
       expect(guide.edition2026.details.openingNote, locale).toMatch(
         /<schedule>[^<]+<\/schedule>.*<livestream>[^<]+<\/livestream>/,
       );

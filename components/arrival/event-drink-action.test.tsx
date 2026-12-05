@@ -4,9 +4,20 @@ import { NextIntlClientProvider } from "next-intl";
 import en from "@/messages/en.json";
 import viMessages from "@/messages/vi.json";
 import { EventDrinkAction } from "./event-drink-action";
+import { GANEYA_LAUNCH_EVENT_SLUG } from "@/lib/arrival/ganeya-offer";
 
 vi.mock("@/lib/i18n/routing", () => ({ Link: ({ children, ...props }: React.ComponentProps<"a">) => <a {...props}>{children}</a> }));
 afterEach(cleanup);
+
+it.each([["en", en], ["vi", viMessages]] as const)("separates the Ganeya offer from paid preorder in %s", (locale, messages) => {
+  const t = messages.arrival.registration;
+  render(<NextIntlClientProvider locale={locale} messages={messages}>
+    <EventDrinkAction slug={GANEYA_LAUNCH_EVENT_SLUG} selection={null} />
+  </NextIntlClientProvider>);
+  expect(screen.getByText(t.ganeyaFreeSetAtVenue)).toBeVisible();
+  expect(screen.getByRole("link", { name: t.ganeyaOptionalPreorder })).toHaveAttribute("href", `/events/${GANEYA_LAUNCH_EVENT_SLUG}/prepare`);
+  expect(screen.queryByRole("link", { name: t.chooseDrink })).toBeNull();
+});
 
 it.each(["en", "vi"])("acknowledges an existing selection and links to its receipt in %s", locale => {
   const messages = locale === "en" ? en : viMessages;

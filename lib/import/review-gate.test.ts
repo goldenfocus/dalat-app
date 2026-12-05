@@ -22,6 +22,13 @@ import {
   isScheduleLine,
   isSectionHeaderLine,
   isUrlOrCtaTitle,
+  implausibleSingleNightDuration,
+  hasMultiDayEvidence,
+  hasStoredMultiDayEvidence,
+  hasDistinctDatesInRange,
+  personalPhotoHeroWaiver,
+  implausibleDurationWaiver,
+  readReviewOverrides,
   type ReviewEventSnapshot,
   whatsappPmTimeMismatch,
 } from "./review-gate";
@@ -833,5 +840,285 @@ describe("isScheduleLine", () => {
     "Open Mic Night: Vol. 3",
   ])("keeps %s", (title) => {
     expect(isScheduleLine(title)).toBe(false);
+  });
+});
+
+describe("personal_photo_hero waiver", () => {
+  const evidence =
+    "A FREE COMMUNITY ART WORKSHOP — PAINT WITH ARTIST HÀ MINH!\n📍 Location: Loisongdep, 71 Hùng Vương, Đà Lạt\n🗓️ Date: 28 December 2026\n⏰ Time: 9 AM – 8 PM";
+  const photoDraft = (meta: Record<string, unknown> = {}, extra: Partial<ReviewEventSnapshot> = {}) =>
+    event({
+      source_platform: "whatsapp",
+      title: "Free Community Art Workshop — Paint with Artist Hà Minh",
+      external_chat_url: "whatsapp:120363@g.us/PAINT",
+      spam_score: 0,
+      source_metadata: {
+        message_id: "PAINT",
+        extraction: "vision",
+        is_event_flyer: false,
+        image_kind: "photo_of_people",
+        personal_photo_hero: true,
+        time_inferred: false,
+        price_inferred: false,
+        source_text_evidence: evidence,
+        ...meta,
+      },
+      ...extra,
+    });
+  const codes = (e: ReviewEventSnapshot) =>
+    evaluateDraftQuality(e, qualityOptions()).map((r) => r.code);
+
+  it("still blocks a personal photo with no structured signal or override", () => {
+    expect(codes(photoDraft())).toContain("personal_photo_hero");
+  });
+
+  it("waives an activity photo when every detail is backed by source text", () => {
+    const draft = photoDraft({ hero_kind: "activity_photo" });
+    expect(codes(draft)).not.toContain("personal_photo_hero");
+    expect(personalPhotoHeroWaiver(draft)?.via).toBe("hero_kind");
+  });
+
+  it("keeps blocking portraits/selfies and unbacked details", () => {
+    expect(codes(photoDraft({ hero_kind: "personal_portrait" }))).toContain("personal_photo_hero");
+    expect(codes(photoDraft({ hero_kind: "activity_photo", time_inferred: true }))).toContain("personal_photo_hero");
+    expect(codes(photoDraft({ hero_kind: "activity_photo", price_inferred: true }))).toContain("personal_photo_hero");
+    expect(codes(photoDraft({ hero_kind: "activity_photo" }, { spam_score: 0.6 }))).toContain("personal_photo_hero");
+    expect(codes(photoDraft({ hero_kind: "activity_photo", source_text_evidence: "" }, { description: "" }))).toContain("personal_photo_hero");
+  });
+
+  it("honors a reviewer override with a reason", () => {
+    const draft = photoDraft({
+      review_overrides: [
+        { code: "personal_photo_hero", reason: "Source photo of people painting the mural canvases" },
+      ],
+    });
+    expect(codes(draft)).not.toContain("personal_photo_hero");
+    expect(personalPhotoHeroWaiver(draft)?.via).toBe("review_override");
+  });
+
+  it("ignores overrides without a reason or for non-overridable codes", () => {
+    expect(
+      readReviewOverrides({
+        review_overrides: [
+          { code: "personal_photo_hero", reason: "" },
+          { code: "inferred_time", reason: "looks fine" },
+        ],
+      }),
+    ).toEqual([]);
+    expect(
+      codes(photoDraft({ review_overrides: [{ code: "personal_photo_hero" }] })),
+    ).toContain("personal_photo_hero");
+  });
+
+  it("accepts the override action only with code + reason", () => {
+    expect(
+      reviewIngestSchema.safeParse({
+        action: "override",
+        id: "7c7c92a7-68e6-4b92-9beb-9ff54f896b7f",
+        overrides: [{ code: "personal_photo_hero", reason: "activity photo" }],
+      }).success,
+    ).toBe(true);
+    expect(
+      reviewIngestSchema.safeParse({
+        action: "override",
+        id: "6f186e32-069c-45aa-8ee0-59d62986e23b",
+        overrides: [
+          {
+            code: "implausible_duration",
+            reason: "Official five-day race schedule in the organiser graphic",
+          },
+        ],
+      }).success,
+    ).toBe(true);
+    expect(
+      reviewIngestSchema.safeParse({
+        action: "override",
+        id: "7c7c92a7-68e6-4b92-9beb-9ff54f896b7f",
+      }).success,
+    ).toBe(false);
+    expect(
+      reviewIngestSchema.safeParse({
+        action: "override",
+        id: "7c7c92a7-68e6-4b92-9beb-9ff54f896b7f",
+        overrides: [{ code: "inferred_time", reason: "looks fine" }],
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("CTA urgency titles", () => {
+  it("flags slogan/CTA lines as titles", () => {
+    expect(isUrlOrCtaTitle("FREE COMMUNITY WORKSHOP — Limited spots!")).toBe(true);
+    expect(isUrlOrCtaTitle("Salsa Night — Register now")).toBe(true);
+    expect(isUrlOrCtaTitle("Don't miss it!")).toBe(true);
+    expect(
+      isUrlOrCtaTitle("Free Community Art Workshop — Paint with Artist Hà Minh"),
+    ).toBe(false);
+  });
+});
+
+
+describe("implausible single-night duration", () => {
+  it("flags a 17-hour overnight end (1am stored as 1pm)", () => {
+    const ev = event({
+      source_platform: "whatsapp",
+      title: "D.L.T. × Phonolith",
+      starts_at: "2026-12-05T13:00:00.000Z", // 20:00 ICT
+      ends_at: "2026-12-06T06:00:00.000Z", // 13:00 ICT — 17h
+      source_metadata: {
+        time_inferred: false,
+        source_text_evidence: "DECEMBER 5\n20:00 – 01:00\n📍 CÙ RÚ",
+      },
+    });
+    const reasons = evaluateDraftQuality(ev, qualityOptions());
+    expect(reasons.map((r) => r.code)).toContain("implausible_duration");
+    expect(implausibleSingleNightDuration(ev)).toBe(true);
+  });
+
+  it("does not flag a correct 20:00–01:00 range", () => {
+    const ev = event({
+      source_platform: "whatsapp",
+      title: "D.L.T. × Phonolith",
+      starts_at: "2026-12-05T13:00:00.000Z",
+      ends_at: "2026-12-05T18:00:00.000Z", // 01:00 ICT Dec 6, 5h
+      source_metadata: {
+        time_inferred: false,
+        source_text_evidence: "DECEMBER 5\n20:00 – 01:00\n📍 CÙ RÚ",
+      },
+    });
+    expect(implausibleSingleNightDuration(ev)).toBe(false);
+    expect(
+      evaluateDraftQuality(ev, qualityOptions()).map((r) => r.code),
+    ).not.toContain("implausible_duration");
+  });
+
+  it("does not flag a multi-day festival with date-span evidence", () => {
+    const ev = event({
+      title: "Flower Festival",
+      starts_at: "2026-12-19T13:00:00.000Z",
+      ends_at: "2026-12-21T15:00:00.000Z",
+      description: "Official programme 19–21 December 2026 in Đà Lạt.",
+    });
+    expect(hasMultiDayEvidence(ev.description ?? "")).toBe(true);
+    expect(implausibleSingleNightDuration(ev)).toBe(false);
+  });
+
+  const prennStart = "2026-12-09T07:00:00.000Z"; // 09/12 14:00 ICT
+  const prennEnd = "2026-12-13T08:00:00.000Z"; // 13/12 15:00 ICT
+  const prennStages =
+    "Lịch trình sự kiện dự kiến / Expected Event Schedule\nexpo 09/12, 250km 10/12, 100mi and 100km 11/12, 75/55km 12/12, short races, awards and close 13/12";
+
+  it("does not flag a multi-day race with dated stages in the source text", () => {
+    const ev = event({
+      title: "Prenn Trail Summit 2026",
+      starts_at: prennStart,
+      ends_at: prennEnd,
+      description: prennStages,
+      location_name: "Tea Resort Prenn, Đà Lạt",
+      source_metadata: {
+        source_url: "https://prenntrailchallenge.vn/vi/information",
+      },
+    });
+    expect(hasDistinctDatesInRange(prennStages, prennStart, prennEnd)).toBe(true);
+    expect(hasStoredMultiDayEvidence(ev)).toBe(true);
+    expect(implausibleSingleNightDuration(ev)).toBe(false);
+    expect(
+      evaluateDraftQuality(ev, qualityOptions()).map((r) => r.code),
+    ).not.toContain("implausible_duration");
+  });
+
+  it("accepts compact and Vietnamese date-span wording", () => {
+    expect(hasMultiDayEvidence("Official programme 09–13/12 in Đà Lạt.")).toBe(true);
+    expect(hasMultiDayEvidence("Race week from 9 to 13 December 2026")).toBe(true);
+    expect(hasMultiDayEvidence("Lịch trình từ 09/12 đến 13/12 tại Tea Resort Prenn")).toBe(
+      true,
+    );
+    const ev = event({
+      title: "Prenn Trail Summit 2026",
+      starts_at: prennStart,
+      ends_at: prennEnd,
+      description: "Five-stage race at Tea Resort Prenn, Đà Lạt.",
+      source_metadata: { source_text_evidence: "09/12–13/12" },
+    });
+    expect(implausibleSingleNightDuration(ev)).toBe(false);
+  });
+
+  it("accepts OCR / extraction text stored on source_metadata", () => {
+    const ev = event({
+      title: "Prenn Trail Summit 2026",
+      starts_at: prennStart,
+      ends_at: prennEnd,
+      description: "A trail race at Tea Resort Prenn, Đà Lạt.",
+      source_metadata: {
+        source_url: "https://prenntrailchallenge.vn/vi/information",
+        hero_ocr: prennStages,
+      },
+    });
+    expect(hasStoredMultiDayEvidence(ev)).toBe(true);
+    expect(implausibleSingleNightDuration(ev)).toBe(false);
+  });
+
+  it("accepts an explicit multi-day / race extraction flag", () => {
+    const ev = event({
+      title: "Prenn Trail Summit 2026",
+      starts_at: prennStart,
+      ends_at: prennEnd,
+      description: "A trail event at Tea Resort Prenn, Đà Lạt.",
+      source_metadata: { event_kind: "race", multi_day: true },
+    });
+    expect(hasStoredMultiDayEvidence(ev)).toBe(true);
+    expect(implausibleSingleNightDuration(ev)).toBe(false);
+  });
+
+  it("still flags a long single night with no multi-day evidence", () => {
+    const ev = event({
+      title: "Prenn Trail Summit 2026",
+      starts_at: prennStart,
+      ends_at: prennEnd,
+      description: "A trail event at Tea Resort Prenn, Đà Lạt.",
+      source_metadata: {
+        source_url: "https://prenntrailchallenge.vn/vi/information",
+        source_text_evidence: "Tea Resort Prenn, Quốc lộ 20, Phường 3, Đà Lạt",
+      },
+    });
+    expect(hasStoredMultiDayEvidence(ev)).toBe(false);
+    expect(implausibleSingleNightDuration(ev)).toBe(true);
+    expect(
+      evaluateDraftQuality(ev, qualityOptions()).map((r) => r.code),
+    ).toContain("implausible_duration");
+  });
+
+  it("ignores a date that falls outside the start–end range", () => {
+    const ev = event({
+      title: "D.L.T. × Phonolith",
+      starts_at: "2026-12-05T13:00:00.000Z",
+      ends_at: "2026-12-06T06:00:00.000Z",
+      description: "Tickets on sale 01/12. Show: DECEMBER 5, 20:00 – 01:00 at Cù Rú, Đà Lạt.",
+    });
+    expect(implausibleSingleNightDuration(ev)).toBe(true);
+  });
+
+  it("honors a reviewer override for implausible_duration", () => {
+    const ev = event({
+      title: "Prenn Trail Summit 2026",
+      starts_at: prennStart,
+      ends_at: prennEnd,
+      description: "A trail event at Tea Resort Prenn, Đà Lạt.",
+      source_metadata: {
+        source_url: "https://prenntrailchallenge.vn/vi/information",
+        review_overrides: [
+          {
+            code: "implausible_duration",
+            reason:
+              "Organiser schedule graphic covers expo 09/12 through close 13/12",
+          },
+        ],
+      },
+    });
+    expect(implausibleSingleNightDuration(ev)).toBe(false);
+    expect(
+      evaluateDraftQuality(ev, qualityOptions()).map((r) => r.code),
+    ).not.toContain("implausible_duration");
+    expect(implausibleDurationWaiver(ev)?.via).toBe("review_override");
   });
 });

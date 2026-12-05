@@ -14,7 +14,13 @@ describe("staff desk discovery", () => {
   it("shows an assigned manager a prominent direct desk link even when guest check-in is closed", () => {
     render(<StaffDeskEntry slug="exchange" access={allowed} />);
     expect(screen.getByRole("link", { name: /staffDesk/ })).toHaveAttribute("href", "/events/exchange/host");
+    expect(screen.getByRole("link", {name: "hostAddStaff"})).toHaveAttribute("href", "/events/exchange/host?tab=team");
     expect(screen.getByText("hostArrivals · hostOrders · hostTeam")).toBeVisible();
+  });
+  it("lets a co-host open the desk without granting access to team changes", () => {
+    render(<StaffDeskEntry slug="exchange" access={{ ...allowed, canManage: false }} />);
+    expect(screen.getByRole("link", { name: /staffDesk/ })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "hostAddStaff" })).toBeNull();
   });
   it("hides the staff entry from guests", () => {
     render(<StaffDeskEntry slug="exchange" access={denied} />);

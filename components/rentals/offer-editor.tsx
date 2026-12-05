@@ -23,6 +23,7 @@ export function RentalOfferEditor({ initial }: { initial: Initial | null }) {
   const pilot = useTranslations("rentalsPilot");
   const common = useTranslations("common");
   const minimumPackageLength = Math.max(2, Number(minimumStay));
+  const monthPattern = `0*(?:${monthRange.filter(months => months >= minimumPackageLength).join("|")})`;
   const usedDurations = new Set(packages.map(row => Number(row.months)));
   const suggestedDuration = [...standardLeasePackages.map(rate => rate.months), ...monthRange]
     .find(months => months >= minimumPackageLength && !usedDurations.has(months));
@@ -81,7 +82,7 @@ export function RentalOfferEditor({ initial }: { initial: Initial | null }) {
           return <div key={row.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
             <label className="grid min-w-0 gap-1 text-sm">
               {pilot("leaseDuration")}
-              <input name="lease_months" type="number" inputMode="numeric" min={minimumPackageLength} max={maximumLeaseMonths} step={1}
+              <input name="lease_months" type="text" inputMode="numeric" pattern={monthPattern}
                 value={row.months} required ref={element => { element?.setCustomValidity(duplicate ? pilot("duplicateLeaseDuration") : ""); }}
                 onChange={event => setPackages(current => current.map(rate => rate.id === row.id ? { ...rate, months: event.target.value } : rate))}
                 className={input} />

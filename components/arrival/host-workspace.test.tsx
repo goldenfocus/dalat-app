@@ -103,3 +103,21 @@ it("opens the real staff desk on Check-in with the QR already visible and keeps 
   expect(screen.getByRole("tab",{name:"tablesTab"})).toBeVisible();
   expect(screen.queryByText("noCheckedIn")).toBeNull();
 });
+
+
+it("opens the team directly and adds a co-host by email without a role picker", async () => {
+  const data: StaffArrivalContext = { ...fixture, access: { canWelcome: true, canOrder: true, canManage: true } };
+  const fetchMock = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => ({
+    ok: true,
+    json: async () => init?.method === "POST" ? { ok: true } : data,
+  }));
+  vi.stubGlobal("fetch", fetchMock);
+  render(<HostWorkspace slug="test" initialTab="team" />);
+  const account = await screen.findByLabelText("hostUsername");
+  expect(screen.queryByRole("combobox")).toBeNull();
+  fireEvent.change(account, { target: { value: "mai@example.test" } });
+  fireEvent.click(screen.getByRole("button", { name: "hostAddStaff" }));
+  expect(await screen.findByText("hostCoHostAdded")).toBeVisible();
+  expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ action: "addCoHost", identifier: "mai@example.test" });
+  expect(account).toHaveValue("");
+});

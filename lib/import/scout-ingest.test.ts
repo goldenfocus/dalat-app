@@ -144,19 +144,16 @@ describe("scoutIngestSchema", () => {
     expect(parsed.success).toBe(true);
   });
 
-  it("rejects a single source image without visual_gap_reason", () => {
-    const parsed = scoutIngestSchema.safeParse({
-      ...factsOnlyPayload,
-      source_image_urls: ["https://ticketbox.vn/media/cover.jpg"],
-    });
-    expect(parsed.success).toBe(false);
-    if (parsed.success) return;
-    expect(parsed.error.issues.some((issue) =>
-      issue.message.includes("3 distinct"),
-    )).toBe(true);
+  it("accepts a single source or og image without visual_gap_reason", () => {
+    expect(
+      scoutIngestSchema.safeParse({
+        ...factsOnlyPayload,
+        source_image_urls: ["https://ticketbox.vn/media/cover.jpg"],
+      }).success,
+    ).toBe(true);
   });
 
-  it("rejects two distinct images without visual_gap_reason", () => {
+  it("accepts two distinct images without visual_gap_reason", () => {
     expect(
       scoutIngestSchema.safeParse({
         ...factsOnlyPayload,
@@ -165,10 +162,10 @@ describe("scoutIngestSchema", () => {
           "https://ticketbox.vn/media/crowd.jpg",
         ],
       }).success,
-    ).toBe(false);
+    ).toBe(true);
   });
 
-  it("rejects duplicate URLs that only look like three images", () => {
+  it("counts duplicate URLs as one image, which is enough for a scout draft", () => {
     const url = "https://ticketbox.vn/media/cover.jpg";
     expect(
       scoutIngestSchema.safeParse({
@@ -176,7 +173,7 @@ describe("scoutIngestSchema", () => {
         source_image_urls: [url, url],
         promo_image_urls: [url],
       }).success,
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("accepts one source image when visual_gap_reason documents the promo shortfall", () => {
@@ -573,7 +570,7 @@ describe("ingestScoutEvent", () => {
     expect(supabase.updates).toHaveLength(0);
   });
 
-  it("does not write a draft when later promo downloads fail and no visual_gap_reason", async () => {
+  it("auto-documents a promo visual gap when only the hero image downloads", async () => {
     vi.mocked(downloadAndUploadImage)
       .mockResolvedValueOnce("https://cdn.dalat.app/event-media/hero.jpg")
       .mockResolvedValueOnce(null)
@@ -582,11 +579,52 @@ describe("ingestScoutEvent", () => {
     const parsed = scoutIngestSchema.parse(validPayload);
     const result = await ingestScoutEvent(supabase as never, parsed, { now });
 
-    expect(result).toMatchObject({
-      ok: false,
-      status: 400,
-      code: "missing_promo",
+    expect(result.ok).toBe(true);
+    const insert = supabase.inserts[0] as {
+      row: {
+        image_url: string | null;
+        source_metadata: {
+          visual_gap: { reason: string; covers: string[] } | null;
+          promo_count: number;
+          hero_present: boolean;
+        };
+      };
+    };
+    expect(insert.row.image_url).toBe("https://cdn.dalat.app/event-media/hero.jpg");
+    expect(insert.row.source_metadata.hero_present).toBe(true);
+    expect(insert.row.source_metadata.promo_count).toBe(0);
+    expect(insert.row.source_metadata.visual_gap).toEqual({
+      reason:
+        "Source provided a single reusable image; promo gallery left for Review to judge the hero",
+      documented_at: expect.any(String),
+      covers: ["promo"],
     });
-    expect(supabase.inserts).toHaveLength(0);
+  });
+
+  it("auto-documents a promo visual gap for a single source image without visual_gap_reason", async () => {
+    const supabase = createSupabaseMock({ existing: null });
+    const parsed = scoutIngestSchema.parse({
+      ...factsOnlyPayload,
+      source_image_urls: ["https://ticketbox.vn/media/cover.jpg"],
+    });
+    const result = await ingestScoutEvent(supabase as never, parsed, { now });
+    expect(result.ok).toBe(true);
+    const insert = supabase.inserts[0] as {
+      row: {
+        source_metadata: {
+          visual_gap: { reason: string; covers: string[] } | null;
+          promo_count: number;
+          hero_present: boolean;
+        };
+      };
+    };
+    expect(insert.row.source_metadata.hero_present).toBe(true);
+    expect(insert.row.source_metadata.promo_count).toBe(0);
+    expect(insert.row.source_metadata.visual_gap).toEqual({
+      reason:
+        "Source provided a single reusable image; promo gallery left for Review to judge the hero",
+      documented_at: expect.any(String),
+      covers: ["promo"],
+    });
   });
 });

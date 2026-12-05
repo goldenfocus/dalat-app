@@ -17,8 +17,8 @@ const httpUrl = z
 
 const visualProvenance = z.enum(["owner_authorized_source", "ai_generated"]);
 
-/** Hero plus a 2–4 item promo gallery. Do not invent or duplicate images. */
-export const MIN_DISTINCT_SCOUT_IMAGES = 3;
+/** One source or og image is enough for a scout draft. Review still judges the hero. Do not invent or duplicate images. */
+export const MIN_DISTINCT_SCOUT_IMAGES = 1;
 
 export function distinctScoutImageUrls(input: {
   source_image_urls?: string[] | undefined;
@@ -109,7 +109,7 @@ export const scoutIngestSchema = z
         code: "custom",
         path: ["source_image_urls"],
         message:
-          "Provide at least 3 distinct source/promo image URLs (hero + 2–4 promo), or visual_gap_reason. Do not invent or duplicate images.",
+          "Provide at least one source or og image URL, or visual_gap_reason. Do not invent or duplicate images.",
       });
     }
   });
@@ -117,16 +117,33 @@ export const scoutIngestSchema = z
 export type ScoutIngestInput = z.infer<typeof scoutIngestSchema>;
 
 export const reviewIngestSchema = z.object({
-  action: z.enum(["evaluate", "publish", "qa", "reject"]),
+  action: z.enum(["evaluate", "publish", "qa", "reject", "override"]),
   id: z.string().uuid().optional(),
   slug: z.string().trim().min(1).max(80).optional(),
   reasons: z.array(z.string().trim().min(1).max(400)).max(20).optional(),
+  overrides: z
+    .array(
+      z.object({
+        // Keep in sync with OVERRIDABLE_REVIEW_CODES in review-gate.ts
+        code: z.enum(["personal_photo_hero", "implausible_duration"]),
+        reason: z.string().trim().min(3).max(400),
+      }),
+    )
+    .max(5)
+    .optional(),
 }).superRefine((value, context) => {
   if (!value.id && !value.slug) {
     context.addIssue({
       code: "custom",
       path: ["id"],
       message: "Provide id or slug",
+    });
+  }
+  if (value.action === "override" && (value.overrides?.length ?? 0) === 0) {
+    context.addIssue({
+      code: "custom",
+      path: ["overrides"],
+      message: "Override requires at least one { code, reason }",
     });
   }
   if (value.action === "reject" && (value.reasons?.length ?? 0) === 0) {

@@ -1,8 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import createIntlMiddleware from "next-intl/middleware";
+import { socialPreviewBots } from "../seo/html-limited-bots";
 import { hasEnvVars } from "../utils";
-import { eventCreationLoginPath } from "../auth/continuation";
+import { authContinuation, eventCollectionSegments, eventCreationLoginPath, publicEventPath } from "../auth/continuation";
 import { routing } from "../i18n/routing";
 import { isRentalSlug, rentalListingPath } from "../rentals/urls";
 import {
@@ -16,26 +17,15 @@ const intlMiddleware = createIntlMiddleware(routing);
 // Pre-compiled regex patterns (avoid creating new RegExp per request)
 const localePattern = routing.locales.join('|');
 const localeAtUsernameRegex = new RegExp(`^\\/(${localePattern})\\/@([a-zA-Z0-9_]+)$`);
+const authLoginPathRegex = new RegExp(`^/(?:(${localePattern})/)?auth/login$`);
 const localeStripRegex = new RegExp(`^\\/(${localePattern})`);
 
-// Social media crawlers that Next.js doesn't recognize as bots.
-// These need metadata in the initial <head> for link previews to work.
-const socialCrawlerPattern = /Zalo|Line\/|Telegram|Viber|KakaoTalk|Slackbot|Discordbot|PinterestBot|LinkedInBot|Whatsapp|Snapchat|Twitterbot|vkShare/i;
 const indexingCrawlerPattern = /Googlebot|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Slurp|Applebot|GPTBot|ChatGPT-User|OAI-SearchBot|ClaudeBot|Claude-SearchBot|Claude-User|PerplexityBot|Perplexity-User|Bravebot|cohere-ai|Bytespider|meta-externalagent|Amazonbot|FacebookBot/i;
 const eventDetailPathRegex = new RegExp(
   `^(?:\/(${localePattern}))?\/events\/([a-zA-Z0-9_-]+)$`,
 );
 const rentalDetailPathRegex = new RegExp(`^(?:/(${localePattern}))?/rentals/listing/([^/]+)$`);
-const rentalUuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-const eventCollectionSegments = new Set([
-  'new',
-  'suggest',
-  'upcoming',
-  'this-week',
-  'this-month',
-  'archive',
-  'tags',
-]);
+const uuidPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 
 // Check if a string is a valid locale
 function isLocale(segment: string): boolean {
@@ -182,41 +172,69 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.next({ request });
   }
 
-  // Detect social media crawlers that Next.js doesn't natively recognize as bots.
-  // When detected, we override the User-Agent via response headers so Next.js waits
-  // for metadata/Suspense to resolve before streaming <head>. This ensures OG tags
-  // appear inside <head> for proper link preview rendering on Zalo, Line, Telegram, etc.
-  const isSocialCrawler = socialCrawlerPattern.test(request.headers.get('user-agent') || '');
-  const isIndexingCrawler = indexingCrawlerPattern.test(request.headers.get('user-agent') || '');
-
-  // Search/answer crawlers get a true 404 for missing event leaves instead of
-  // Next's streamed soft-404 status. Collection routes never enter this path.
-  if (isIndexingCrawler) {
-    const eventMatch = pathname.match(eventDetailPathRegex);
-    const eventSlug = eventMatch?.[2];
-    if (
-      eventSlug &&
-      !eventCollectionSegments.has(eventSlug)
-    ) {
-      const canonicalSlug = await resolvePublishedEventSlug(eventSlug);
-      if (canonicalSlug === null) {
-        return new NextResponse(null, {
-          status: 404,
-          headers: {
-            'Content-Language': eventMatch?.[1] || routing.defaultLocale,
-            'X-Robots-Tag': 'noindex, nofollow',
+  // Safari gets the login URL from Zalo, but the pending RSVP cookie stays in
+  // Zalo. Send a real HTTP redirect before Next streams any of the login page.
+  if ((request.method === 'GET' || request.method === 'HEAD') && authLoginPathRegex.test(pathname)) {
+    const query = request.nextUrl.searchParams;
+    const intent = query.get('intent');
+    const event = publicEventPath(query.get('event'));
+    if (intent && uuidPattern.test(intent) && event && !request.cookies.get(`dalat-intent-${intent}`)?.value) {
+      return NextResponse.redirect(new URL(event, request.url), {
+        status: 307,
+        headers: { 'Cache-Control': 'private, no-store' },
+      });
+    }
+    if ((intent || query.has('next') || query.has('redirect')) && hasEnvVars && hasSupabaseSessionCookie(request)) {
+      const response = NextResponse.redirect(new URL(authContinuation(query), request.url), {
+        status: 307,
+        headers: { 'Cache-Control': 'private, no-store' },
+      });
+      const supabase = createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+        {
+          cookies: {
+            getAll: () => request.cookies.getAll(),
+            setAll: (updates) => {
+              for (const { name, value, options } of updates) response.cookies.set(name, value, options);
+            },
           },
-        });
-      }
-      if (canonicalSlug !== eventSlug) {
-        const locale = eventMatch?.[1];
-        const prefix = locale && locale !== routing.defaultLocale
-          ? `/${locale}`
-          : '';
-        const canonicalUrl = request.nextUrl.clone();
-        canonicalUrl.pathname = `${prefix}/events/${canonicalSlug}`;
-        return NextResponse.redirect(canonicalUrl, { status: 308 });
-      }
+        },
+      );
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user && !user.is_anonymous) return response;
+    }
+  }
+
+  const userAgent = request.headers.get('user-agent') || '';
+  const isSocialCrawler = socialPreviewBots.test(userAgent);
+  const isIndexingCrawler = indexingCrawlerPattern.test(userAgent);
+
+  // Leaf event URLs: 308 a previous_slugs alias for every agent (logged-out
+  // browsers included). Next's streamed permanentRedirect can flush a 200
+  // shell first and only meta-refresh to the canonical, which looks like a
+  // dateless page. Indexing crawlers still get a true 404 for a miss.
+  const eventMatch = pathname.match(eventDetailPathRegex);
+  const eventSlug = eventMatch?.[2];
+  if (eventSlug && !eventCollectionSegments.has(eventSlug)) {
+    const canonicalSlug = await resolvePublishedEventSlug(eventSlug);
+    if (canonicalSlug && canonicalSlug !== eventSlug) {
+      const locale = eventMatch?.[1];
+      const prefix = locale && locale !== routing.defaultLocale
+        ? `/${locale}`
+        : '';
+      const canonicalUrl = request.nextUrl.clone();
+      canonicalUrl.pathname = `${prefix}/events/${canonicalSlug}`;
+      return NextResponse.redirect(canonicalUrl, { status: 308 });
+    }
+    if (isIndexingCrawler && canonicalSlug === null) {
+      return new NextResponse(null, {
+        status: 404,
+        headers: {
+          'Content-Language': eventMatch?.[1] || routing.defaultLocale,
+          'X-Robots-Tag': 'noindex, nofollow',
+        },
+      });
     }
   }
 
@@ -226,7 +244,7 @@ export async function updateSession(request: NextRequest) {
       const locale = match[1] || routing.defaultLocale;
       let key = "";
       try { key = decodeURIComponent(match[2]); } catch { /* malformed paths reach normal routing */ }
-      const byId = rentalUuid.test(key);
+      const byId = uuidPattern.test(key);
       const crawler = (isIndexingCrawler || isSocialCrawler) && !hasSupabaseSessionCookie(request);
       if (byId || (crawler && isRentalSlug(key))) {
         const listing = await resolvePublicRental(key, byId);
@@ -246,9 +264,7 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
-  // Helper: tell Next.js renderer to treat this request as a bot.
-  // Uses x-middleware-override-headers to replace User-Agent for the rendering pipeline.
-  function spoofBotUA(response: NextResponse): NextResponse {
+  function withContentLanguage(response: NextResponse): NextResponse {
     // Keep the HTTP representation language aligned with the locale route.
     // The root layout stays statically renderable and updates <html lang> before
     // body parsing; Content-Language gives non-JavaScript parsers the same signal.
@@ -257,12 +273,6 @@ export async function updateSession(request: NextRequest) {
       getLocaleFromPath(pathname) || routing.defaultLocale,
     );
 
-    // In-app browsers can use the same UA tokens as their link-preview crawler.
-    // The Next.js override replaces request headers and would discard auth cookies.
-    if (isSocialCrawler && !hasSupabaseSessionCookie(request)) {
-      response.headers.set('x-middleware-override-headers', 'user-agent');
-      response.headers.set('x-middleware-request-user-agent', 'facebookexternalhit/1.1');
-    }
     return response;
   }
 
@@ -411,7 +421,7 @@ export async function updateSession(request: NextRequest) {
           // For default locale, rewrite internally (no redirect penalty)
           const rewriteUrl = request.nextUrl.clone();
           rewriteUrl.pathname = `/${defaultLocale}/${cleanSegment}`;
-          return spoofBotUA(NextResponse.rewrite(rewriteUrl));
+          return withContentLanguage(NextResponse.rewrite(rewriteUrl));
         }
       }
 
@@ -427,7 +437,7 @@ export async function updateSession(request: NextRequest) {
       // This eliminates the redirect chain penalty for ~80% of users
       const rewriteUrl = request.nextUrl.clone();
       rewriteUrl.pathname = pathname === '/' ? `/${defaultLocale}` : `/${defaultLocale}${pathname}`;
-      return spoofBotUA(NextResponse.rewrite(rewriteUrl));
+      return withContentLanguage(NextResponse.rewrite(rewriteUrl));
     }
 
     // Handle /{locale}/@{username} -> /{locale}/{username} redirect (normalize @ prefix)
@@ -498,9 +508,9 @@ export async function updateSession(request: NextRequest) {
     // intlMiddleware with localePrefix:'as-needed' strips the default locale prefix,
     // redirecting back to /auth/* and creating an infinite loop.
     if (pathWithoutLocale.startsWith('/auth/') && getLocaleFromPath(pathname)) {
-      return spoofBotUA(NextResponse.next({ request }));
+      return withContentLanguage(NextResponse.next({ request }));
     }
-    return trackRedirect(spoofBotUA(intlMiddleware(request)));
+    return trackRedirect(withContentLanguage(intlMiddleware(request)));
   }
 
   // If the env vars are not set, skip auth check
@@ -553,5 +563,5 @@ export async function updateSession(request: NextRequest) {
     intlResponse.cookies.set(cookie.name, cookie.value);
   });
 
-  return trackRedirect(spoofBotUA(intlResponse));
+  return trackRedirect(withContentLanguage(intlResponse));
 }

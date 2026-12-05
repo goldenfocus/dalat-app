@@ -5,28 +5,30 @@ import { useLocale, useTranslations } from "next-intl";
 import { ArrowLeft, RefreshCw } from "lucide-react";
 import { Link } from "@/lib/i18n/routing";
 import { HostArrivals } from "./host-arrivals";
+import { isGaneyaLaunchOffer } from "@/lib/arrival/ganeya-offer";
 import { HostOrders } from "./host-orders";
 import { HostTeam } from "./host-team";
 import { DrinkOfferSettings } from "./drink-offer-settings";
 import { SponsorLedger } from "./sponsor-ledger";
 import { HostTabs } from "@/components/practice/host-tabs";
 import { EventPractice } from "@/components/practice/event-practice";
+import { isPracticeEvent } from "@/lib/practice/events";
 import type { HostData } from "./host-types";
 
 type Tab = "tables" | "arrivals" | "orders" | "sponsor" | "team";
 
-export function HostWorkspace({ slug }: { slug: string }) {
+export function HostWorkspace({ slug, initialTab = "arrivals" }: { slug: string; initialTab?: Tab }) {
   const t = useTranslations("arrival");
   const locale = useLocale();
   const game = useTranslations("eventPractice");
-  const languageExchange = /^language-exchange-social-house-z8oc-\d{8}$/.test(slug);
+  const languageExchange = isPracticeEvent(slug);
   const [data, setData] = useState<HostData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [forbidden, setForbidden] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [tab, setTab] = useState<Tab>("arrivals");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const sequence = useRef(0);
   const pendingLoad = useRef<Promise<void> | null>(null);
   const endpoint = `/api/events/${encodeURIComponent(slug)}/arrival/staff`;
@@ -40,7 +42,7 @@ export function HostWorkspace({ slug }: { slug: string }) {
         const response = await fetch(`${endpoint}?locale=${encodeURIComponent(locale)}`, { cache: "no-store", signal: AbortSignal.timeout(20000) });
         if (current !== sequence.current) return;
         if (response.status === 401) {
-          window.location.assign(`/auth/login?next=${encodeURIComponent(window.location.pathname)}`);
+          window.location.assign(`/auth/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
           return;
         }
         if (response.status === 403) { setForbidden(true); return; }
@@ -84,10 +86,11 @@ export function HostWorkspace({ slug }: { slug: string }) {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
       });
       if (!response.ok) {
-        setError(t(response.status === 409 ? "hostConflict" : "hostSaveError"));
+        const failure = body.action === "addCoHost" ? await response.json().catch(() => null) as { code?: string } | null : null;
+        const message = t(failure?.code === "user_not_found" ? "hostCoHostNotFound"
+          : response.status === 409 ? "hostConflict" : "hostSaveError");
         await reload();
-        // A successful reload must not erase the mutation error.
-        setError(t(response.status === 409 ? "hostConflict" : "hostSaveError"));
+        setError(message);
         return false;
       }
       await reload();
@@ -122,10 +125,10 @@ export function HostWorkspace({ slug }: { slug: string }) {
         </div>
         {error && <p role="alert" className="mb-4 border-l-2 border-destructive bg-destructive/5 p-3 text-sm">{error}</p>}
         {data && <>
-          <HostTabs value={visibleTab} onChange={setTab} label={t("hostTabs")} items={tabs.map(value=>({value,label:value === "tables" ? game("tablesTab") : value === "arrivals" ? game("checkInTab") : t(`host${value === "orders" ? "Orders" : value === "sponsor" ? "Sponsor" : "Team"}`)}))}>
+          <HostTabs value={visibleTab} onChange={setTab} label={t("hostTabs")} items={tabs.map(value=>({value,label:value === "tables" ? game("tablesTab") : value === "arrivals" ? game("checkInTab") : value === "sponsor" && data.event.sponsorship ? data.event.sponsorship.sponsorName : t(`host${value === "orders" ? "Orders" : value === "sponsor" ? "Sponsor" : "Team"}`)}))}>
           {visibleTab === "tables" && <EventPractice slug={slug} />}
           {visibleTab === "arrivals" && data.access.canWelcome && <HostArrivals data={data} slug={slug} guestPath={guestPath} busy={busy} onSaved={reload} />}
-          {visibleTab === "orders" && data.access.canOrder && <HostOrders orders={data.orders} busy={busy} act={act} />}
+          {visibleTab === "orders" && data.access.canOrder && <HostOrders ganeya={isGaneyaLaunchOffer(slug)} orders={data.orders} busy={busy} act={act} />}
           {visibleTab === "sponsor" && data.access.canManage && <>{data.event.sponsorship && <details className="mb-6"><summary className="cursor-pointer py-3 font-medium">{t("registration.editOffer")}</summary><DrinkOfferSettings key={`${data.event.sponsorship.rsvpLimit}:${data.event.sponsorship.eligibleItemIds.join(",")}`} slug={slug} limit={data.event.sponsorship.rsvpLimit ?? 100} itemIds={data.event.sponsorship.eligibleItemIds} menu={data.menu} onSaved={reload} /></details>}<SponsorLedger data={data} busy={busy} act={act} /></>}
           {visibleTab === "team" && data.access.canManage && <HostTeam staff={data.staff} busy={busy} act={act} />}
           </HostTabs>

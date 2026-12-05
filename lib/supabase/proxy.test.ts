@@ -44,6 +44,78 @@ describe('locale routing', () => {
     vi.mocked(createServerClient).mockReset();
   });
 
+  describe('opening an RSVP login in a different browser', () => {
+    const intent = '71000000-0000-4000-8000-000000000001';
+    const query = new URLSearchParams({ intent, event: '/vi/events/yoga-lily' });
+
+    it.each([['/auth/login', 'GET'], ['/en/auth/login', 'HEAD'], ['/vi/auth/login', 'GET'], ['/ja/auth/login', 'GET']])(
+      'redirects %s (%s) to the public event before rendering', async (login, method) => {
+        const req = new NextRequest('https://dalat.app' + login + '?' + query, { method });
+        const response = await updateSession(req);
+        expect(response.status).toBe(307);
+        expect(response.headers.get('location')).toBe('https://dalat.app/vi/events/yoga-lily');
+        expect(response.headers.get('cache-control')).toBe('private, no-store');
+        expect(createServerClient).not.toHaveBeenCalled();
+      },
+    );
+
+    it('leaves the original browser binding for the sign-in flow to verify', async () => {
+      const response = await updateSession(request('/vi/auth/login?' + query, { cookie: `dalat-intent-${intent}=binding` }));
+      expect(response.headers.get('location')).toBeNull();
+    });
+
+    it.each([
+      ['malformed', '/vi/events/yoga-lily'],
+      [intent, '/vi/events/new'],
+      [intent, '/events/yoga-lily/host'],
+      [intent, 'https://example.com/events/yoga-lily'],
+    ])('leaves invalid intent or event on the login flow (%s, %s)', async (intent, event) => {
+      const response = await updateSession(request('/vi/auth/login?' + new URLSearchParams({ intent, event })));
+      expect(response.headers.get('location')).toBeNull();
+    });
+
+    it('does not redirect a form submission', async () => {
+      const response = await updateSession(new NextRequest('https://dalat.app/vi/auth/login?' + query, { method: 'POST' }));
+      expect(response.headers.get('location')).toBeNull();
+    });
+  });
+
+  describe('opening login with a saved account session', () => {
+    const cookie = 'sb-test-auth-token=session';
+    const next = '/vi/events/yoga-lily/arrive?door=fixture';
+    const query = new URLSearchParams({ next });
+
+    it('verifies the account, propagates a refreshed cookie, and resumes the exact door URL', async () => {
+      const getUser = vi.fn().mockResolvedValue({ data: { user: { id: 'existing', is_anonymous: false } } });
+      vi.mocked(createServerClient).mockImplementation((_url, _key, options) => {
+        const cookies = options.cookies as { setAll: (updates: { name: string; value: string; options: { path: string } }[]) => void };
+        cookies.setAll([{ name: 'sb-test-auth-token', value: 'refreshed', options: { path: '/' } }]);
+        return { auth: { getUser } } as never;
+      });
+      const response = await updateSession(request('/vi/auth/login?' + query, { cookie }));
+      expect(getUser).toHaveBeenCalledOnce();
+      expect(response.status).toBe(307);
+      expect(response.headers.get('location')).toBe('https://dalat.app/auth/continue?next=' + encodeURIComponent(next));
+      expect(response.headers.get('cache-control')).toBe('private, no-store');
+      expect(response.cookies.get('sb-test-auth-token')?.value).toBe('refreshed');
+    });
+
+    it.each([null, { id: 'guest', is_anonymous: true }])('renders login when no registered user is verified (%s)', async (user) => {
+      const getUser = vi.fn().mockResolvedValue({ data: { user } });
+      vi.mocked(createServerClient).mockReturnValue({ auth: { getUser } } as never);
+      const response = await updateSession(request('/vi/auth/login?' + query, { cookie }));
+      expect(getUser).toHaveBeenCalledOnce();
+      expect(response.status).toBe(200);
+      expect(response.headers.get('location')).toBeNull();
+    });
+
+    it('keeps bare login available', async () => {
+      const response = await updateSession(request('/vi/auth/login', { cookie }));
+      expect(response.headers.get('location')).toBeNull();
+      expect(createServerClient).not.toHaveBeenCalled();
+    });
+  });
+
   it('sends guests straight to sign-in with the event form as the return destination', async () => {
     const response = await updateSession(request('/events/new'));
     expect(response.status).toBe(307);
@@ -87,12 +159,22 @@ describe('locale routing', () => {
     },
   );
 
-  it('continues rendering metadata for an anonymous Zalo link preview', async () => {
-    const response = await updateSession(request('/events/firepit-gathering', {
-      userAgent: 'Zalo',
-    }));
+  it.each([
+    ['/vi/auth/login?intent=example', 'dalat-intent-example=binding', 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile Zalo'],
+    ['/events/yoga/arrive', 'dalat_arrival_example=guest', 'Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 Chrome/131 Mobile Zalo'],
+    ['/vi/auth/login?intent=example', 'dalat-intent-example=binding', 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile Line/14.0'],
+    ['/vi/auth/login?intent=example', 'dalat-intent-example=binding', 'Zalo'],
+  ])('passes guest cookies and navigation headers through %s (%s, %s)', async (path, cookie, userAgent) => {
+    const req = request(path, { cookie, userAgent, acceptLanguage: 'en-US' });
+    const response = await updateSession(req);
     expect(response.status).toBe(200);
-    expect(response.headers.get('x-middleware-request-user-agent')).toBe('facebookexternalhit/1.1');
+    const overrides = response.headers.get('x-middleware-override-headers');
+    for (const header of ['cookie', 'accept-language', 'user-agent']) {
+      if (overrides !== null) {
+        expect(overrides.split(',')).toContain(header);
+        expect(response.headers.get('x-middleware-request-' + header)).toBe(req.headers.get(header));
+      }
+    }
   });
 
   it('keeps venue management out of legacy public venue redirects', async () => {
@@ -263,7 +345,7 @@ describe('locale routing', () => {
     expect(response.headers.get('location')).toBeNull();
   });
 
-  it('fails open on slug lookup errors and bypasses lookup for non-crawlers', async () => {
+  it('fails open on slug lookup errors for crawlers and browsers', async () => {
     const eq = vi.fn().mockResolvedValue({ data: null, error: new Error('offline') });
     const or = vi.fn(() => ({ eq }));
     const select = vi.fn(() => ({ or }));
@@ -277,10 +359,33 @@ describe('locale routing', () => {
     expect(crawler.headers.get('location')).toBeNull();
 
     vi.mocked(createServerClient).mockClear();
+    vi.mocked(createServerClient).mockReturnValue({ from } as never);
     const browser = await updateSession(request('/events/old-event', {
       userAgent: 'Mozilla/5.0',
     }));
     expect(browser.status).toBe(200);
-    expect(createServerClient).not.toHaveBeenCalled();
+    expect(browser.headers.get('location')).toBeNull();
+    expect(createServerClient).toHaveBeenCalled();
+  });
+
+  it('gives logged-out browsers a permanent redirect for a previous slug', async () => {
+    const eq = vi.fn().mockResolvedValue({
+      data: [{ slug: 'canonical-event' }],
+      error: null,
+    });
+    const or = vi.fn(() => ({ eq }));
+    const select = vi.fn(() => ({ or }));
+    vi.mocked(createServerClient).mockReturnValue({
+      from: vi.fn(() => ({ select })),
+    } as never);
+
+    const response = await updateSession(request(
+      '/events/old-event?utm_source=legacy',
+      { userAgent: 'Mozilla/5.0' },
+    ));
+    expect(response.status).toBe(308);
+    expect(response.headers.get('location')).toBe(
+      'https://dalat.app/events/canonical-event?utm_source=legacy',
+    );
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrivalSchema, reservationSchema, staffActionSchema } from "./schema";
+import { arrivalSchema, menuItemIdSchema, reservationSchema, staffActionSchema } from "./schema";
 
 const requestId = "a1000000-0000-4000-8000-000000000001";
 const itemId = "a2000000-0000-4000-8000-000000000001";
@@ -57,4 +57,14 @@ describe("sponsored reservation boundary", () => {
     expect(staffActionSchema.safeParse({ action: "settleSponsor", orderId: itemId }).success).toBe(true);
     expect(staffActionSchema.safeParse({ action: "settleSponsor", orderId: itemId, amount: 1 }).success).toBe(false);
   });
+});
+
+it("accepts actual imported Ganeya menu identifiers without weakening request identity", () => {
+  const carrot = "9057810c-8ee0-e456-c2c8-92cd8ba29ba4";
+  const payload = { requestId, items: [{ item_id: carrot, qty: 1 }], sponsoredItemId: carrot };
+  expect(reservationSchema.safeParse(payload).success).toBe(true);
+  expect(arrivalSchema.safeParse({ ...guest, ...payload }).success).toBe(true);
+  expect(menuItemIdSchema.safeParse(carrot).success).toBe(true);
+  expect(menuItemIdSchema.safeParse("not-an-id").success).toBe(false);
+  expect(reservationSchema.safeParse({ ...payload, requestId: carrot }).success).toBe(false);
 });

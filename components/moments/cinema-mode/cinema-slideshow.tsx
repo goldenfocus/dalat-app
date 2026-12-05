@@ -29,12 +29,13 @@ import type { CinemaEventMeta } from "../moments-view-container";
 import { CinemaEndCard } from "./cinema-end-card";
 import { CinemaSoundButton, CinemaTrackAnnouncer } from "./cinema-music-chip";
 import { useAudioPlayerStore } from "@/lib/stores/audio-player-store";
-import { requestVideoPlayback } from "@/lib/cinema/video-playback";
+import { primeCinemaVideo, requestVideoPlayback } from "@/lib/cinema/video-playback";
 import { getCinemaClosingCredits } from "@/lib/cinema/closing-credits";
 import { CinemaFirstVisitHint, useFirstVisitHint } from "./cinema-first-visit-hint";
 import { useCinemaInput } from "./use-cinema-input";
 
 interface CinemaSlideshowProps {
+  video: HTMLVideoElement;
   moments: MomentWithProfile[];
   eventSlug: string;
   eventMeta?: CinemaEventMeta;
@@ -48,6 +49,7 @@ interface CinemaSlideshowProps {
 }
 
 export function CinemaSlideshow({
+  video: cinemaVideo,
   moments: initialMoments,
   eventSlug,
   eventMeta,
@@ -77,7 +79,6 @@ export function CinemaSlideshow({
   const goTo = store.getState().goTo;
   const onVideoEnded = store.getState().onVideoEnded;
   const onVideoTimeUpdate = store.getState().onVideoTimeUpdate;
-  const revealChrome = store.getState().revealChrome;
 
   // Use selector hooks for reactive state (only re-render when specific values change)
   const moments = useCinemaMoments();
@@ -101,7 +102,7 @@ export function CinemaSlideshow({
 
   const videoSoundBlocked = hasActiveVideo && blockedVideoId === currentMoment?.id;
   const showUnmute = soundOn && !isPaused && !isEnded && (
-    hasActiveVideo ? videoSoundBlocked : hasSoundtrack && autoplayBlocked
+    videoSoundBlocked || (hasSoundtrack && autoplayBlocked)
   );
 
   useLayoutEffect(() => {
@@ -129,8 +130,6 @@ export function CinemaSlideshow({
       void requestVideoPlayback(video, true, true).then((started) => {
         if (started && !video.muted) setBlockedVideoId(null);
       });
-    } else if (!video) {
-      void useAudioPlayerStore.getState().play();
     }
   };
 
@@ -143,15 +142,11 @@ export function CinemaSlideshow({
       return;
     }
     cinema.toggleSound();
-    if (video) {
-      video.muted = cinema.soundOn;
-      if (!cinema.soundOn && cinema.playbackState === "playing") {
-        void requestVideoPlayback(video, true);
-      }
-    } else if (!cinema.soundOn && hasSoundtrack && cinema.playbackState !== "paused") {
-      void audio.play();
+    if (!video && !cinema.soundOn) {
+      void primeCinemaVideo(cinemaVideo);
+      if (hasSoundtrack && cinema.playbackState !== "paused") void audio.play();
     }
-  }, [hasSoundtrack]);
+  }, [cinemaVideo, hasSoundtrack]);
 
   // Extract unique contributors for end card
   const contributors = useMemo(() => {
@@ -184,22 +179,19 @@ export function CinemaSlideshow({
   const isLoadingMoreRef = useRef(false);
 
   useEffect(() => {
-    const storeMoments = useCinemaModeStore.getState().moments;
-    const storeHasMore = useCinemaModeStore.getState().hasMore;
-
     // Trigger load when within 5 moments of the end
     if (
-      storeHasMore &&
+      hasMore &&
       !isLoadingMoreRef.current &&
       onLoadMore &&
-      currentIndex >= storeMoments.length - 5
+      currentIndex >= initialMoments.length - 5
     ) {
       isLoadingMoreRef.current = true;
       onLoadMore().finally(() => {
         isLoadingMoreRef.current = false;
       });
     }
-  }, [currentIndex, onLoadMore]);
+  }, [currentIndex, hasMore, initialMoments, onLoadMore]);
 
   // Sync new moments from parent (loaded by grid) into the cinema store
   const prevMomentsLengthRef = useRef(initialMoments.length);
@@ -310,8 +302,8 @@ export function CinemaSlideshow({
     else onClose();
   }, [exit, onClose, onShowGrid]);
 
-  const { flashIcon, showFlash, handleClickCapture, handleClick, handleTouchStart, handleTouchEnd } =
-    useCinemaInput(handleExit, eventSlug);
+  const { flashIcon, handleClickCapture, handleClick, handleTouchStart, handleTouchEnd } =
+    useCinemaInput(handleExit, eventSlug, cinemaVideo);
 
   // First-visit hint: chrome starts hidden so the hint teaches the tap.
   const chromeVisible = useCinemaShowControls();
@@ -376,10 +368,10 @@ export function CinemaSlideshow({
 
           {currentMoment.content_type === "video" && (
             <CinemaVideoSlide
+              video={cinemaVideo}
               moment={currentMoment}
               isActive={!isEnded}
               isTransitioning={isTransitioning}
-              isPaused={isPaused}
               onSoundBlocked={setBlockedVideoId}
               onEnded={onVideoEnded}
               onTimeUpdate={onVideoTimeUpdate}

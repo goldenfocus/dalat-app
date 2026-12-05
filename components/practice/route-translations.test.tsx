@@ -45,7 +45,7 @@ describe.each([["staff desk", HostPage], ["guest arrival", ArrivalPage], ["RSVP 
     vi.mocked(getMessages).mockResolvedValue(messages);
     const t = createTranslator({ locale, messages, namespace: "eventPractice" });
     const onError = vi.fn();
-    const page = await Page({ params: Promise.resolve({ locale, slug: "sample" }) });
+    const page = await Page({ params: Promise.resolve({ locale, slug: "sample" }), searchParams: Promise.resolve({}) });
     const { container } = render(
       <NextIntlClientProvider locale={locale} messages={messages} timeZone="UTC" onError={onError}>
         {/* Next's server wrapper normally supplies the request locale. */}

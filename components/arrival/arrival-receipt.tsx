@@ -7,10 +7,11 @@ import { OrderPaymentSummary } from "./order-payment-summary";
 import { formatVnd } from "@/lib/menu/format";
 import type { ArrivalOrder, ArrivalReceipt } from "@/lib/arrival/types";
 
-export function ArrivalReceiptView({ receipt, stale, onRefresh }: {
+export function ArrivalReceiptView({ receipt, stale, onRefresh, ganeya = false }: {
   receipt: ArrivalReceipt;
   stale: boolean;
   onRefresh: () => void;
+  ganeya?: boolean;
 }) {
   const t = useTranslations("arrival");
   const order = receipt.order;
@@ -24,14 +25,14 @@ export function ArrivalReceiptView({ receipt, stale, onRefresh }: {
         <p className="mt-3 text-muted-foreground">{t("receiptHint")}</p>
         <p className="mt-2 font-mono text-lg tracking-wider text-foreground">{receipt.participant.id.slice(0, 8).toUpperCase()}</p>
       </div>
-      {order ? <ArrivalOrderView order={order} /> : <p className="border-y border-border py-5 text-muted-foreground">{t("noOrder")}</p>}
+      {order ? <ArrivalOrderView order={order} ganeya={ganeya} /> : <p className="border-y border-border py-5 text-muted-foreground">{t("noOrder")}</p>}
       {stale && <p className="text-sm text-muted-foreground" role="status">{t("refreshFailed")}</p>}
       <Button type="button" variant="ghost" className="min-h-11" onClick={onRefresh}><RefreshCw aria-hidden="true" />{t("refresh")}</Button>
     </section>
   );
 }
 
-export function ArrivalOrderView({ order, compact = false }: { order: ArrivalOrder; compact?: boolean }) {
+export function ArrivalOrderView({ order, compact = false, ganeya = false }: { order: ArrivalOrder; compact?: boolean; ganeya?: boolean }) {
   const t = useTranslations("arrival");
   const locale = useLocale();
   const statusKey = order.ready_for_preparation === false && ["pending", "confirmed"].includes(order.status)
@@ -51,7 +52,7 @@ export function ArrivalOrderView({ order, compact = false }: { order: ArrivalOrd
             ))}
           </ul>
           {order.note && <p className="mt-4 whitespace-pre-wrap text-sm text-muted-foreground">{order.note}</p>}
-          <div className={compact ? "mt-4" : "mt-5"}><OrderPaymentSummary order={order} compact={compact} /></div>
+          <div className={compact ? "mt-4" : "mt-5"}><OrderPaymentSummary order={order} compact={compact} ganeya={ganeya} /></div>
           {!compact && order.ready_for_preparation === false && order.status !== "cancelled" && <p className="mt-3 text-sm text-primary">{t("sponsorGuestReserved")}</p>}
           {!compact && !order.paid_at && order.status !== "cancelled" && (order.guest_due_vnd ?? order.total_vnd) > 0 && <p className="mt-2 text-sm text-muted-foreground">{t("payAtVenue")}</p>}
         </div>;

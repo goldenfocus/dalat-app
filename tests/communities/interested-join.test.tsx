@@ -3,7 +3,7 @@ import {afterEach,beforeEach,it,expect,vi} from 'vitest';
 vi.mock('@/components/arrival/event-drink-action', () => ({ EventDrinkAction: () => null }));
 const {rpc,refresh}=vi.hoisted(()=>({rpc:vi.fn(),refresh:vi.fn()}));
 vi.mock('next/navigation',()=>({useRouter:()=>({refresh})}));
-vi.mock('next-intl',()=>({useTranslations:()=> (key:string)=>key}));
+vi.mock('next-intl',()=>({useLocale:()=> 'en',useTranslations:()=> (key:string)=>key}));
 vi.mock('@/lib/supabase/client',()=>({createClient:()=>({rpc:(...args:unknown[])=>{const request=rpc(...args);return {abortSignal:()=>request};}})}));
 vi.mock('@/lib/communities/activity',()=>({currentCommunityVisit:()=>null}));
 vi.mock('@/lib/communities/celebration-audio',()=>({prepareCelebrationAudio:vi.fn()}));

@@ -3,7 +3,9 @@ import { z } from "zod";
 import { languageLevelSchema } from "./legacy-languages";
 import { languagePreferencesSchema } from "./languages";
 
-const orderItem = z.object({ item_id: z.uuid(), qty: z.number().int().min(1).max(20), selected_options: z.record(z.string().max(40), z.string().max(40)).refine(v => Object.keys(v).length <= 8).optional() }).strict();
+// Imported menu identifiers are PostgreSQL UUIDs but not necessarily RFC version/variant UUIDs.
+export const menuItemIdSchema = z.guid();
+const orderItem = z.object({ item_id: menuItemIdSchema, qty: z.number().int().min(1).max(20), selected_options: z.record(z.string().max(40), z.string().max(40)).refine(v => Object.keys(v).length <= 8).optional() }).strict();
 const orderKey = (item: z.infer<typeof orderItem>) => item.item_id + JSON.stringify(Object.entries(item.selected_options || {}).sort());
 
 const level = languageLevelSchema.nullable().optional();
@@ -15,7 +17,7 @@ export const arrivalSchema = z.object({
   vietnameseLevel: level,
   items: z.array(orderItem).max(30).default([]),
   note: z.string().trim().max(500).optional().default(""),
-  sponsoredItemId: z.uuid().optional(),
+  sponsoredItemId: menuItemIdSchema.optional(),
   staffEntry: z.boolean().optional().default(false),
   userId: z.uuid().optional(),
   participantId: z.uuid().optional(),
@@ -35,7 +37,8 @@ export const reservationSchema = z.object({
   requestId: z.uuid(),
   items: z.array(orderItem).min(1).max(30),
   note: z.string().trim().max(500).optional().default(""),
-  sponsoredItemId: z.uuid().optional(),
+  sponsoredItemId: menuItemIdSchema.optional(),
+  addItems: z.boolean().optional(),
 }).strict().refine((value) => new Set(value.items.map(orderKey)).size === value.items.length, "duplicate_items");
 
 export const staffActionSchema = z.discriminatedUnion("action", [
@@ -43,5 +46,6 @@ export const staffActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("settleSponsor"), orderId: z.uuid() }).strict(),
   z.object({ action: z.literal("setPaid"), orderId: z.uuid(), paid: z.boolean() }).strict(),
   z.object({ action: z.literal("addStaff"), username: z.string().trim().min(1).max(80), role: z.enum(["welcome", "orders", "manager"]) }).strict(),
+  z.object({ action: z.literal("addCoHost"), identifier: z.string().trim().min(1).max(254) }).strict(),
   z.object({ action: z.literal("removeStaff"), userId: z.uuid() }).strict(),
 ]);

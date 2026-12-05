@@ -5,6 +5,8 @@ import { usePathname } from 'next/navigation';
 import { APP } from '@/lib/deovia/app';
 import { origins } from '@/lib/deovia/policy';
 import { hasSessionCookie, loadBrowserClient, whenBrowserClient } from '@/lib/supabase/session-hint';
+import { isPracticeEvent } from '@/lib/practice/events';
+import { publicEventPath } from '@/lib/auth/continuation';
 
 const peerOrigin = origins[APP === 'dalat' ? 'ezviet' : 'dalat'];
 /** Set once this browser has held a connected account; survives sign-out. */
@@ -27,7 +29,8 @@ export function AccountBridge() {
   useEffect(() => {
     if (/^\/(?:[a-z]{2}\/)?(?:auth|login|onboarding)(?:[/?]|$)/.test(location.pathname)) return;
     // Event entry must stay in DaLat, including fresh guest and staff sessions.
-    if (/^\/(?:[a-z]{2}\/)?(?:practice\/rehearsal(?:\/|$)|events\/language-exchange-social-house-z8oc-\d{8}(?:\/|$))/.test(location.pathname)) return;
+    const eventSlug = location.pathname.match(/^\/(?:[a-z]{2}\/)?events\/([^/]+)/)?.[1];
+    if (/^\/(?:[a-z]{2}\/)?practice\/rehearsal(?:\/|$)/.test(location.pathname) || (eventSlug && isPracticeEvent(eventSlug))) return;
     let stopped = false;
     let interrupted = false;
     const initialPath = location.pathname + location.search;
@@ -54,6 +57,10 @@ export function AccountBridge() {
             return;
           }
         }
+        // A guest opening an event or scanning its QR must be able to act on
+        // that page immediately. Peer sign-in is still available on request.
+        const eventPath = location.pathname.replace(/\/(?:arrive|prepare)\/?$/, '').replace(/\/$/, '');
+        if (publicEventPath(eventPath)) return;
         if (document.cookie.split('; ').some(c => c === 'deovia_signed_out=1') || sessionStorage.getItem('deovia-probe')) return;
         if (!peerSessionLikely()) return;
         sessionStorage.setItem('deovia-probe', '1');

@@ -21,6 +21,7 @@ export type ArrivalOrder = {
   status: "pending" | "confirmed" | "fulfilled" | "cancelled";
   total_vnd: number;
   sponsored_vnd?: number;
+  ganeya_sushi_credit_vnd?: number;
   guest_due_vnd?: number;
   sponsor_status?: "none" | "reserved" | "owed" | "settled" | "void";
   sponsor_item_id?: string | null;

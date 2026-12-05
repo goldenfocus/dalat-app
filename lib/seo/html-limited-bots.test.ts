@@ -28,6 +28,10 @@ it("preserves social-preview defaults and normal browser streaming", () => {
     "Slackbot",
     "Bingbot",
     "WhatsApp",
+    "Zalo",
+    "Mozilla/5.0 (compatible; ZaloBot/1.0)",
+    "Line/1.0",
+    "TelegramBot",
     "facebookexternalhit",
   ])
     expect(searchHtmlLimitedBots.test(ua)).toBe(true);
@@ -36,4 +40,12 @@ it("preserves social-preview defaults and normal browser streaming", () => {
       "Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
     ),
   ).toBe(false);
+});
+
+it.each([
+  'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile Safari Zalo',
+  'Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 Chrome/131 Mobile Zalo',
+  'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile Line/14.0',
+])('streams metadata for a guest using %s', ua => {
+  expect(searchHtmlLimitedBots.test(ua)).toBe(false);
 });

@@ -4,6 +4,7 @@ import { Breadcrumbs } from "@/components/navigation/breadcrumbs";
 import { withVenueCredits } from "@/lib/moments/venue-credit";
 import { canEditEvent } from "@/lib/events/editor-access";
 import { eventParticipationVisibility } from "@/lib/events/participation-visibility";
+import { isGaneyaLaunchOffer } from "@/lib/arrival/ganeya-offer";
 import { CommunityRsvpProvider, CommunityActionNotice } from "@/components/events/community-rsvp";
 import { ActivitySourceFooter } from "@/components/events/activity-source-footer";
 import { WhatsAppSourceCredit } from "@/components/events/whatsapp-source-credit";
@@ -61,6 +62,7 @@ import {
 } from "@/components/events/rsvp-button";
 import { FeedbackBadge } from "@/components/events/event-feedback";
 import { EventActions } from "@/components/events/event-actions";
+import { EventGamePlan } from "@/components/events/event-game-plan";
 import { EventSettingsSheet } from "@/components/events/event-settings-sheet";
 import { InviteModal } from "@/components/events/invite-modal";
 import { EventShareButton } from "@/components/events/event-share-button";
@@ -84,6 +86,7 @@ import { EventArrivalCard } from "@/components/arrival/event-arrival-card";
 import { getDrinkSelection } from "@/lib/arrival/drink-selection";
 import { StaffDeskEntry } from "@/components/arrival/staff-desk-entry";
 import { EventPractice } from "@/components/practice/event-practice";
+import { isPracticeEvent } from "@/lib/practice/events";
 import { Linkify } from "@/lib/linkify";
 import { ExpandableText } from "@/components/ui/expandable-text";
 import { MomentsPreview, PastEventMomentsShowcase } from "@/components/moments";
@@ -136,6 +139,10 @@ export async function generateMetadata({
     return {
       title: "Event not found",
     };
+  }
+  if (canonicalSlug !== slug) {
+    const localePrefix = locale === "en" ? "" : `/${locale}`;
+    permanentRedirect(`${localePrefix}/events/${canonicalSlug}`);
   }
 
   const { data: rows } = await supabase
@@ -315,15 +322,22 @@ type GetEventResult =
   | { type: "not_found" };
 
 async function getEvent(slug: string): Promise<GetEventResult> {
-  const supabase = await createClient();
-
-  const canonicalSlug = await resolveCanonicalEventSlug(supabase, slug);
+  // Resolve the alias before createClient()/cookies() so Next can still
+  // send a 308. Touching cookies first starts a streamed document, and
+  // permanentRedirect then becomes a 200 + meta refresh.
+  const staticClient = createStaticClient();
+  const canonicalSlug = await resolveCanonicalEventSlug(
+    staticClient ?? (await createClient()),
+    slug,
+  );
   if (!canonicalSlug) {
     return { type: "not_found" };
   }
   if (canonicalSlug !== slug) {
     return { type: "redirect", newSlug: canonicalSlug };
   }
+
+  const supabase = await createClient();
 
   // Include organizer's owner profile for avatar fallback when organizer has no logo.
   // Use limit(1), not .single(): a 406 miss would skip the redirect path above.
@@ -1444,6 +1458,10 @@ export default async function EventPage({ params, searchParams }: PageProps) {
           />
         </RsvpCardObserver>
 
+        {event.status === "published" && (
+          <EventGamePlan slug={event.slug} modes={event.planned_game_modes} />
+        )}
+
         {/* Check-in is the one thing to do on the night: show it here, only while arrival is open. */}
         {event.arrival_enabled && participation.arrival && arrivalOpen && <Suspense fallback={null}>
           <EventArrivalCard slug={event.slug} />
@@ -1591,7 +1609,7 @@ export default async function EventPage({ params, searchParams }: PageProps) {
             </div>
           </div>
           {event.arrival_enabled && <StaffDeskEntry slug={event.slug} />}
-          {event.arrival_enabled && /^language-exchange-social-house-z8oc-\d{8}$/.test(event.slug) && <EventPractice slug={event.slug} />}
+          {event.arrival_enabled && isPracticeEvent(event.slug) && <EventPractice slug={event.slug} />}
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
             {/* Main content */}
             <div className="min-w-0 lg:col-span-2 space-y-6">
@@ -1974,7 +1992,7 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 
               {/* Preorder from the venue's menu (only renders when the venue enables it) */}
               {!event.has_private_details && (event.venues || event.organizers) && <Suspense fallback={null}><EventVenueLinks venueId={event.venues?.id} organizerId={event.organizers?.id} /></Suspense>}
-              {event.venues && participation.preorder && (
+              {event.venues && participation.preorder && !(event.arrival_enabled && isGaneyaLaunchOffer(event.slug)) && (
                 <Suspense fallback={null}>
                   <EventPreorderCard
                     eventId={event.id}

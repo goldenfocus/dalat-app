@@ -19,6 +19,7 @@ const CinemaSlideshow = dynamic(
 import { useCinemaModeStore } from "@/lib/stores/cinema-mode-store";
 import { useAudioPlayerStore, type AudioTrack, type PlaylistInfo } from "@/lib/stores/audio-player-store";
 import { createClient } from "@/lib/supabase/client";
+import { primeCinemaVideo } from "@/lib/cinema/video-playback";
 import { triggerHaptic } from "@/lib/haptics";
 import { hasRoleLevel, type UserRole } from "@/lib/types";
 import type { MomentWithProfile } from "@/lib/types";
@@ -69,7 +70,7 @@ export function MomentsViewContainer({
   const t = useTranslations("moments");
   const tCommon = useTranslations("common");
   const tPlaylist = useTranslations("playlist");
-  const [showCinema, setShowCinema] = useState(false);
+  const [cinemaVideo, setCinemaVideo] = useState<HTMLVideoElement | null>(null);
   const openedFromLink = useRef(false);
   const cinemaButtonRef = useRef<HTMLButtonElement>(null);
   const gridRef = useRef<InfiniteMomentGridHandle>(null);
@@ -153,18 +154,30 @@ export function MomentsViewContainer({
   const playEventMusic = useCallback(() => {
     if (!initialPlaylist) return;
     const audio = useAudioPlayerStore.getState();
-    if (audio.playlist?.eventSlug !== eventSlug) {
+    const samePlaylist = audio.playlist?.eventSlug === eventSlug
+      && audio.tracks.length === initialPlaylist.tracks.length
+      && audio.tracks.every((track, i) => track.id === initialPlaylist.tracks[i].id
+        && track.file_url === initialPlaylist.tracks[i].file_url);
+    if (!samePlaylist) {
       audio.setPlaylist(initialPlaylist.tracks, initialPlaylist.playlistInfo);
     } else if (!audio.isPlaying) {
       audio.show();
       void audio.play();
+    } else {
+      audio.prepareCinemaMix();
     }
   }, [eventSlug, initialPlaylist]);
 
   const openCinema = useCallback(() => {
     useCinemaModeStore.getState().captureMusicBaseline();
+    // Safari grants audible playback to an element on a user gesture. Keep
+    // that element for every clip, including clips reached later by the timer.
+    const video = document.createElement("video");
+    video.playsInline = true;
+    video.preload = "auto";
+    void primeCinemaVideo(video);
     playEventMusic();
-    setShowCinema(true);
+    setCinemaVideo(video);
   }, [playEventMusic]);
 
   useEffect(() => {
@@ -174,7 +187,12 @@ export function MomentsViewContainer({
   }, [openCinemaInitially, cinemaMoments.length, openCinema]);
 
   const closeCinema = () => {
-    setShowCinema(false);
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("view") === "cinema") {
+      url.searchParams.delete("view");
+      window.history.replaceState(window.history.state, "", url);
+    }
+    setCinemaVideo(null);
     requestAnimationFrame(() => cinemaButtonRef.current?.focus({ preventScroll: true }));
   };
 
@@ -407,7 +425,7 @@ export function MomentsViewContainer({
 
   return (
     <>
-      <div inert={showCinema}>
+      <div inert={Boolean(cinemaVideo)}>
         {selectMode ? (
           <div className="sticky top-0 z-40 -mx-4 px-4 py-3 bg-primary text-primary-foreground mb-4 animate-in slide-in-from-top-2 duration-200">
             <div className="flex items-center justify-between gap-2">
@@ -538,9 +556,10 @@ export function MomentsViewContainer({
         />
       </div>
 
-      {showCinema && cinemaMoments.length > 0 && (
+      {cinemaVideo && cinemaMoments.length > 0 && (
         <>
           <CinemaSlideshow
+            video={cinemaVideo}
             moments={cinemaMoments}
             eventSlug={eventSlug}
             eventMeta={eventMeta}

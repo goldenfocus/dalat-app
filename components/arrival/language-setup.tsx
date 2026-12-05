@@ -27,12 +27,14 @@ function LanguagePicker({
   disabled,
   excluded = [],
   label,
+  showLabel = false,
 }: {
   value?: Code;
   onChange: (code: Code) => void;
   disabled?: boolean;
   excluded?: Code[];
   label: string;
+  showLabel?: boolean;
 }) {
   const t = useTranslations("arrival.languageSetup"),
     locale = useLocale();
@@ -59,13 +61,14 @@ function LanguagePicker({
           variant="ghost"
           disabled={disabled}
           aria-label={value ? languageDisplayName(value, locale) : label}
-          className="h-12 min-w-12 px-3 text-2xl"
+          className={showLabel ? "min-h-12 w-full justify-start gap-2 whitespace-normal border border-border px-3 text-left" : "h-12 min-w-12 px-3 text-2xl"}
         >
           {value ? (
             <span aria-hidden>{languageFlag(value)}</span>
           ) : (
             <Plus aria-hidden className="h-5 w-5" />
           )}
+          {showLabel && label}
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -222,6 +225,7 @@ export function LanguageSetup({
         {value.speaks.length < 8 && (
           <LanguagePicker
             label={t(value.speaks.length ? "addLanguage" : "chooseSpoken")}
+            showLabel={value.speaks.length === 0}
             disabled={disabled}
             excluded={value.speaks.map((p) => p.language)}
             onChange={(language) =>

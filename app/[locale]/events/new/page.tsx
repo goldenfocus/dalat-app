@@ -8,6 +8,7 @@ import type { Locale } from "@/lib/i18n/routing";
 
 // Increase serverless function timeout
 export const maxDuration = 60;
+import { EventIntake } from "@/components/events/event-intake";
 import { EventForm } from "@/components/events/event-form";
 import type { Event, Sponsor, EventSponsor, UserRole } from "@/lib/types";
 
@@ -102,13 +103,21 @@ export default async function NewEventPage({ params, searchParams }: PageProps) 
           </h1>
           <p className="text-muted-foreground mt-2">{t("pageSubtitle")}</p>
         </div>
-        <EventForm
-          userId={user.id}
-          userRole={(profile?.role as UserRole) ?? "user"}
-          copyFromEvent={copyFromData?.event}
-          copyFromSponsors={copyFromData?.sponsors}
-          initialTribeSlug={tribe}
-        />
+        {copyFromData ? (
+          <EventForm
+            userId={user.id}
+            userRole={(profile?.role as UserRole) ?? "user"}
+            copyFromEvent={copyFromData.event}
+            copyFromSponsors={copyFromData.sponsors}
+            initialTribeSlug={tribe}
+          />
+        ) : (
+          <EventIntake
+            userId={user.id}
+            userRole={(profile?.role as UserRole) ?? "user"}
+            initialTribeSlug={tribe}
+          />
+        )}
       </div>
     </main>
   );

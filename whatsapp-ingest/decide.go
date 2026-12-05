@@ -398,6 +398,9 @@ func applyLLM(draft *eventDraft, llm extractResult, corpus string, hasImage bool
 	}
 	if llm.EndTime != "" {
 		if end, ok := groundedWhen(firstNonEmpty(llm.EndDate, llm.Date), llm.EndTime, llm.DateEvidence, evidenceCorpus, imageFact, readable, loc); ok {
+			if !draft.StartsAt.IsZero() && !end.After(draft.StartsAt) {
+				end = end.AddDate(0, 0, 1)
+			}
 			draft.EndsAt = &end
 		}
 	}
@@ -433,6 +436,9 @@ func stampVisionMeta(draft *eventDraft, llm extractResult, hasImage bool) {
 		}
 		draft.Meta["is_event_flyer"] = llm.IsEventFlyer
 		draft.Meta["image_kind"] = draft.ImageKind
+		if kind := normalizeHeroKind(llm.HeroKind, llm.IsEventFlyer); kind != "" {
+			draft.Meta["hero_kind"] = kind
+		}
 		if draft.ReadableText != "" {
 			draft.Meta["readable_text"] = draft.ReadableText
 			draft.Meta["source_text_evidence"] = draft.ReadableText
@@ -634,6 +640,20 @@ func firstNonEmpty(values ...string) string {
 	for _, value := range values {
 		if strings.TrimSpace(value) != "" {
 			return value
+		}
+	}
+	return ""
+}
+
+// normalizeHeroKind keeps the classifier's hero_kind to the values the review
+// gate understands; anything else is dropped (and the gate stays strict).
+func normalizeHeroKind(kind string, flyer bool) string {
+	switch k := strings.ToLower(strings.TrimSpace(kind)); k {
+	case "activity_photo", "venue_photo", "personal_portrait", "unrelated":
+		return k
+	case "flyer":
+		if flyer {
+			return k
 		}
 	}
 	return ""

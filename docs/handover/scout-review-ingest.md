@@ -68,11 +68,13 @@ Required:
 - `starts_at` (ISO) **or** `date` (`YYYY-MM-DD`) plus optional `time` (`HH:MM`, Asia/Ho_Chi_Minh)
 - `venue` or `location_name`
 - **visuals (do not invent or duplicate images):**
-  - at least **3 distinct** URLs across `source_image_urls[]` + `promo_image_urls[]`
-    (first distinct URL becomes the hero; the next 2–4 distinct URLs become
-    `promo_media`), **or**
-  - `visual_gap_reason` documenting why a full hero + 2–4 promo gallery cannot
-    be sent (0+ real URLs allowed with the reason)
+  - at least **one** distinct source or og image URL across `source_image_urls[]`
+    + `promo_image_urls[]` (first distinct URL becomes the hero; any further
+    distinct URLs become `promo_media`). One image is enough for a scout draft;
+    ingest auto-documents a promo `visual_gap` so Review can still judge the
+    hero. **or**
+  - `visual_gap_reason` documenting why no reusable image (or a full hero +
+    2–4 promo gallery) can be sent (0+ real URLs allowed with the reason)
 
 Optional: `ends_at`, `address`, `google_maps_url`, `source_platform` (not
 `activity-graph`), `source_locale` (persisted as-is when it is a supported
@@ -94,16 +96,17 @@ Behavior:
   Cancelled rows stay a no-op `{ duplicate: true, updated: false }`.
 - Past events and starts more than 45 days out are rejected (`422`).
 - Missing images **and** missing `visual_gap_reason` is rejected (`400`) before
-  any draft write. Empty image arrays do not count. One or two distinct URLs
-  without `visual_gap_reason` is also `400` — a single-image post must not
-  publish with an empty promo gallery.
+  any draft write. Empty image arrays do not count. One distinct source or og
+  image is enough for a draft; do not invent a second image just to fill the
+  promo gallery.
 - After fetch/upload, if there is still no hero and no `visual_gap_reason`, the
   write is rejected (`400`). If a hero exists but fewer than 2 distinct promo
-  images survived fetch, the write is rejected unless `visual_gap_reason` is
-  present. A documented gap writes `source_metadata.visual_gap` with
-  `covers: ["hero","promo"]` or `covers: ["promo"]`. Review evaluate /
-  publish still holds any draft with an empty `image_url` — `visual_gap`
-  never waives a missing hero (promo-only exception below).
+  images survived fetch, ingest auto-documents `source_metadata.visual_gap`
+  with `covers: ["promo"]` (or uses a caller-supplied `visual_gap_reason`).
+  A documented gap writes `visual_gap` with `covers: ["hero","promo"]` or
+  `covers: ["promo"]`. Review evaluate / publish still holds any draft with
+  an empty `image_url` — `visual_gap` never waives a missing hero (promo-only
+  exception below). Review still judges the hero.
 - Source/promo images are fetched only after an SSRF-safe public-URL check,
   then uploaded like other import utils. AI imagery must be disclosed in alt
   and caption (the API fills the AGENTS.md disclosure if the caller omitted it).

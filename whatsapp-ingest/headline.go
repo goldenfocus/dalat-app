@@ -262,7 +262,28 @@ func containsURL(s string) bool { return urlInTextRe.MatchString(s) }
 
 var ctaTitleRe = regexp.MustCompile(`(?i)^(details here|detail here|see more|see here|more (info|information|details)|click here|tap here|link|sign up here|book here|info here|full (info|details)|xem (thêm|chi tiết|thông tin)|đăng ký tại đây)\b`)
 
+// ctaUrgencyRe marks slogan/urgency lines ("Limited spots!", "Register now").
+// Kept in step with CTA_URGENCY_RE in lib/import/review-gate.ts.
+var ctaUrgencyRe = regexp.MustCompile(`(?i)\b(limited (spots|seats|places|space|slots|tickets)|spots? (are )?limited|few (spots|seats|places) left|register now|sign up now|book now|reserve now|rsvp now|buy (your )?tickets? now|get (your )?tickets? now|grab your (spot|seat|ticket)s?|don'?t miss( out| it)?|do not miss|hurry|last chance|first come,? first served|đăng ký ngay|số lượng có hạn|nhanh tay)\b`)
+
+func hasCTAUrgency(line string) bool { return ctaUrgencyRe.MatchString(line) }
+
+// stripCTASegment drops a trailing " — Limited spots!" style segment, keeping
+// the name part when one remains ("FREE COMMUNITY WORKSHOP").
+func stripCTASegment(line string) string {
+	core := strings.TrimSpace(trimLeadingSymbols(stripEmoji(cleanLine(line))))
+	for _, sep := range []string{" — ", " – ", " - ", " | ", ": ", "! "} {
+		if i := strings.Index(core, sep); i > 0 && hasCTAUrgency(core[i:]) && !hasCTAUrgency(core[:i]) {
+			return strings.TrimSpace(strings.TrimRight(core[:i], "!-–— "))
+		}
+	}
+	return ""
+}
+
 func isCTATitle(line string) bool {
+	if hasCTAUrgency(line) {
+		return true
+	}
 	core := trimLeadingSymbols(stripEmoji(cleanLine(line)))
 	if _, value, ok := labelValue(core); ok {
 		if containsURL(value) || strings.TrimSpace(value) == "" {
@@ -329,8 +350,9 @@ func isDateLine(line string) bool {
 
 func isSentence(line string) bool {
 	core := cleanLine(stripEmoji(line))
-	// A Title-Case heading with a colon or commas is still a heading.
-	if !strings.ContainsAny(core, ".!?") && len([]rune(core)) <= 90 && isHeadlineCase(core) {
+	// A Title-Case heading with a colon or commas is still a heading, and so
+	// is an ALL-CAPS headline that ends in "!" ("A FREE ART WORKSHOP — PAINT WITH …!").
+	if bare := strings.TrimRight(core, "! "); !strings.ContainsAny(bare, ".!?") && len([]rune(bare)) <= 90 && isHeadlineCase(bare) {
 		return false
 	}
 	if len([]rune(core)) > shortTitle {
@@ -420,7 +442,7 @@ func isFragmentTitle(line string) bool {
 // chooseTitle picks the event title: the flyer's own title/headline first,
 // then a short caption first line, then the caption heuristics.
 func chooseTitle(caption, llmTitle, readable string, flyer bool) string {
-	return normalizePossessiveWeekday(pickTitle(caption, llmTitle, readable, flyer))
+	return normalizeHeadline(normalizePossessiveWeekday(pickTitle(caption, llmTitle, readable, flyer)))
 }
 
 func pickTitle(caption, llmTitle, readable string, flyer bool) string {
@@ -456,7 +478,7 @@ func pickTitle(caption, llmTitle, readable string, flyer bool) string {
 // Workshop"); a short ALL-CAPS / Title-Case line; any short line; then the first
 // substantive line cut at a word boundary.
 func heuristicTitle(text string) string {
-	return normalizePossessiveWeekday(pickHeuristicTitle(text))
+	return normalizeHeadline(normalizePossessiveWeekday(pickHeuristicTitle(text)))
 }
 
 func pickHeuristicTitle(text string) string {
@@ -498,6 +520,13 @@ func pickHeuristicTitle(text string) string {
 	for _, l := range lines {
 		if !isSentence(l) && len(strings.Fields(l)) >= 2 {
 			return l
+		}
+	}
+	// Last resort: the name part of a slogan/CTA line ("FREE COMMUNITY
+	// WORKSHOP — Limited spots!" → "FREE COMMUNITY WORKSHOP").
+	for line := range strings.Lines(text) {
+		if name := stripCTASegment(line); len(strings.Fields(name)) >= 2 && !skipTitleLine(name) {
+			return name
 		}
 	}
 	return ""

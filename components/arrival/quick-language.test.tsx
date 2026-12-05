@@ -54,7 +54,7 @@ describe("one-screen guest check-in", () => {
     vi.stubGlobal("fetch", fetcher);
     render(<GuestArrival slug="exchange" />);
     const name = await screen.findByLabelText("nickname");
-    await waitFor(() => expect(name).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("heading", { name: "checkIn" })).toHaveFocus());
     expect(screen.queryByRole("combobox")).toBeNull();
     const submit = screen.getByRole("button", { name: "checkIn" });
     expect(submit).toBeDisabled();
@@ -70,6 +70,21 @@ describe("one-screen guest check-in", () => {
     expect(payload).toMatchObject({ nickname: "Lan", practiceLanguage: "english", vietnameseLevel: "native", englishLevel: "some", items: [], note: "" });
     expect(payload).not.toHaveProperty("doorKey");
     expect(payload.requestId).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("lets a returning guest recover their RSVP before walk-in check-in and keeps the full QR destination", async () => {
+    const next = "/vi/events/exchange/arrive?door=abc123DEF&table=4#check-in";
+    window.history.replaceState(null, "", next);
+    const fetcher = vi.fn(async () => json(context));
+    vi.stubGlobal("fetch", fetcher);
+    render(<GuestArrival slug="exchange" />);
+    const link = await screen.findByRole("link", { name: "signInForRsvp" }) as HTMLAnchorElement;
+    const url = new URL(link.href);
+    expect(url.pathname).toBe("/auth/login");
+    expect(url.searchParams.get("next")).toBe(next);
+    expect(url.searchParams.has("keepReceipt")).toBe(false);
+    expect(screen.getByRole("button", { name: "checkIn" })).toBeVisible();
+    expect(calls(fetcher, "POST")).toHaveLength(0);
   });
 
   it("sends the door key from the QR link and reuses the request ID when retrying", async () => {

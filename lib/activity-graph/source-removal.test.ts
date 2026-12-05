@@ -3,6 +3,7 @@ import {
   classifySourcePage,
   isHomepagePath,
   isHomepageRedirect,
+  isSoftNotFoundPage,
   shouldUnlistForRemovedSource,
 } from "./source-removal";
 
@@ -96,6 +97,38 @@ describe("classifySourcePage", () => {
     expect(classifySourcePage(LULU, { ok: true, finalUrl: LULU })).toEqual({
       state: "live",
     });
+    expect(
+      classifySourcePage(LULU, {
+        ok: true,
+        finalUrl: LULU,
+        html: "<html><head><title>Show still on sale</title></head></html>",
+      }),
+    ).toEqual({ state: "live" });
+  });
+
+  it("treats a 200 OK 404 template as removed", () => {
+    const mayHtml = `<html><head><title>Không tìm thấy trang - 404 | Mây Lang Thang</title>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"404 - Không tìm thấy trang","url":"https://maylangthang.com.vn/404"}</script>
+</head></html>`;
+    expect(isSoftNotFoundPage(mayHtml)).toBe(true);
+    expect(
+      classifySourcePage(
+        "https://maylangthang.com.vn/shows/td-1212-dl/",
+        {
+          ok: true,
+          finalUrl: "https://maylangthang.com.vn/shows/td-1212-dl/",
+          html: mayHtml,
+        },
+      ),
+    ).toEqual({
+      state: "removed",
+      evidence: "soft 404 (page reports it was not found)",
+    });
+    expect(
+      isSoftNotFoundPage(
+        "<html><head><title>Live Acoustic tonight at the garden</title></head></html>",
+      ),
+    ).toBe(false);
   });
 });
 

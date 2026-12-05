@@ -9,6 +9,9 @@ import { languagePreferencesSchema, learningTargets } from "@/lib/arrival/langua
 import { legacyLanguageChoices } from "@/lib/arrival/language-compat";
 import { moveSeat, planSeating, remapSeatingIdentity } from "./seating";
 import { claimCookieName, signClaim, verifyClaim } from "./claim";
+import { initialPracticeState, isPracticeEvent } from "./events";
+import { isGaneyaLaunchOffer } from "@/lib/arrival/ganeya-offer";
+import { planDinnerSeating } from "./dinner";
 
 export type PracticeMutation =
   | { action: "participation"; expectedRevision: number; status: Participation; participantId?: string }
@@ -23,11 +26,8 @@ export type PracticeMutation =
   | { action: "pause" | "resume" | "end"; expectedRevision: number }
   | { action: "extend"; expectedRevision: number; seconds: number };
 
-const PRACTICE_SERIES = /^language-exchange-social-house-z8oc-\d{8}$/;
-
 export async function practiceContext(slug: string) {
-  // Restrict the pilot to the existing language-exchange series.
-  if (!PRACTICE_SERIES.test(slug)) throw new Error("event_not_found");
+  if (!isPracticeEvent(slug)) throw new Error("event_not_found");
   const context = await arrivalContext(slug);
   const { admin, event, user, access } = context;
   const [arrivals, legacy, stored, staff, metadata] = await Promise.all([
@@ -109,13 +109,26 @@ export async function practiceContext(slug: string) {
     const claim = (await cookies()).get(claimCookieName(event.id))?.value;
     if (claim) ownId = verifyClaim(claim, event.id, process.env.SUPABASE_SERVICE_ROLE_KEY!);
   }
-  const state = remapSeatingIdentity(stored.data?.state || { rounds: [] }, aliases);
+  const state = remapSeatingIdentity(stored.data?.state || initialPracticeState(slug), aliases);
+  if (isGaneyaLaunchOffer(slug)) state.tables = state.tables?.filter(table => table.floor === "upstairs") ?? initialPracticeState(slug).tables;
   const canStart = access.canManage || access.canWelcome;
   return { ...context, people, staffIds, ownId: ownId ? aliases.get(ownId) || ownId : null, aliases, personUsers, languageProfiles, state, revision: stored.data?.revision ?? -1, canStart };
 }
 
 function view(c: Awaited<ReturnType<typeof practiceContext>>) {
-  return practiceView(c.state, c.people, c.ownId, c.canStart, c.revision, c.staffIds);
+  const practice = practiceView(c.state, c.people, c.ownId, c.canStart, c.revision, c.staffIds);
+  if (!isGaneyaLaunchOffer(c.event.slug) || c.state.rounds.length) return practice;
+  const seats = c.state.dinnerSeating ?? {};
+  const assigned = c.canStart ? c.people.flatMap(person => {
+    const seat = seats[person.id];
+    return seat ? [{ id: person.id, name: person.name, ...seat }] : [];
+  }).sort((a, b) => a.table - b.table || a.seat - b.seat) : undefined;
+  return { ...practice, dinner: { mySeat: c.ownId ? seats[c.ownId] ?? null : null, assigned } };
+}
+
+function withDinner(c: Awaited<ReturnType<typeof practiceContext>>, state: PracticeState): PracticeState {
+  if (!isGaneyaLaunchOffer(c.event.slug) || state.rounds.length) return state;
+  return { ...state, dinnerSeating: planDinnerSeating(state, c.people, c.staffIds) };
 }
 
 export async function recoverPractice(slug: string, code: string, ip: string) {
@@ -155,14 +168,16 @@ export async function readPractice(slug: string) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const c = await practiceContext(slug);
     const seating = planSeating(c.state, c.people, c.staffIds);
-    if (isDeepStrictEqual(seating, c.state.seating)) return view(c);
-    try { return await persist(c, { ...c.state, seating }); }
+    const state = withDinner(c, { ...c.state, seating });
+    if (isDeepStrictEqual(state, c.state)) return view(c);
+    try { return await persist(c, state); }
     catch (error) { if (!(error instanceof Error) || error.message !== "status_conflict") throw error; }
   }
   throw new Error("status_conflict");
 }
 
 async function persist(c: Awaited<ReturnType<typeof practiceContext>>, state: PracticeState) {
+  state = withDinner(c, state);
   const live = state.rounds.at(-1);
   if (state.seating && live && !live.endedAt && (live.pausedAt || remainingSeconds(live) > 0)) {
     state = { ...state, rounds: [...state.rounds.slice(0, -1), { ...live, groups: state.seating.groups, assignments: state.seating.assignments }] };
@@ -186,7 +201,7 @@ async function persist(c: Awaited<ReturnType<typeof practiceContext>>, state: Pr
  * undo or fail the check-in itself.
  */
 export async function confirmArrival(slug: string, participantId: string): Promise<boolean> {
-  if (!PRACTICE_SERIES.test(slug)) return false;
+  if (!isPracticeEvent(slug)) return false;
   try {
     for (let attempt = 0; attempt < 3; attempt++) {
       const c = await practiceContext(slug);
@@ -194,9 +209,9 @@ export async function confirmArrival(slug: string, participantId: string): Promi
       const person = numbered.find(item => item.id === (c.aliases.get(participantId) || participantId));
       if (!person) return false;
       let state: PracticeState = { ...c.state, numbers: { ...c.state.numbers, ...Object.fromEntries(numbered.map(p => [p.id, p.number!])) }, presence: { ...c.state.presence, [person.id]: "present" } };
-      state = { ...state, seating: planSeating(state, c.people, c.staffIds) };
+      state = withDinner(c, { ...state, seating: planSeating(state, c.people, c.staffIds) });
       // An in-review draft stays: starting it already tolerates newer arrivals.
-      if (c.state.presence?.[person.id] === "present" && isDeepStrictEqual(state.seating, c.state.seating)) return true;
+      if (c.state.presence?.[person.id] === "present" && isDeepStrictEqual(state, c.state)) return true;
       try { await persist(c, state); return true; }
       catch (error) { if (!(error instanceof Error) || error.message !== "status_conflict") throw error; }
     }
