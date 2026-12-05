@@ -39,7 +39,7 @@ export const FLOWER_FESTIVAL_PAST_PHOTOS = [
   },
 ] as const;
 
-export const FLOWER_FESTIVAL_LAST_CHECKED = "2026-08-27";
+export const FLOWER_FESTIVAL_LAST_CHECKED = "2026-12-05";
 
 export const FLOWER_FESTIVAL_SOURCES = {
   ministryOfCulture:
@@ -57,10 +57,10 @@ export const FLOWER_FESTIVAL_2026_DATES = {
 } as const;
 
 export const FLOWER_FESTIVAL_2026_OPENING = {
-  startsAt: "2026-12-12T20:00:00+07:00",
-  lastChecked: "2026-11-22",
+  startsAt: "2026-12-20T20:00:00+07:00",
+  lastChecked: "2026-12-05",
   sources: {
-    visitorGuide: "https://festivaldalat.lamdongtructuyen.vn/thong-tin-can-biet/",
-    livestream: "https://festivaldalat.lamdongtructuyen.vn/livestream/",
+    visitorGuide: "https://festivalhoadalat.lamdong.gov.vn/thong-tin-can-biet/",
+    livestream: "https://festivalhoadalat.lamdong.gov.vn/livestream/",
   },
 } as const;
