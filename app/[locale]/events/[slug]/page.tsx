@@ -1184,9 +1184,9 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 
   const isLoggedIn = !!currentUserId;
   // "Quiet" layout preview (docs/design/event-page/decisions.md, D-14): poster first,
-  // going count visible to strangers, price as a fact. Opt-in per visit until the owner
-  // has checked it on a phone; then make it the default and delete the old order.
-  const quietLayout = (await searchParams).layout === "quiet";
+  // going count visible to strangers, price as a fact. Default since 2026-12-05 on the
+  // owner's go-ahead; ?layout=classic shows the previous order until it is deleted.
+  const quietLayout = (await searchParams).layout !== "classic";
   const tTags = quietLayout ? await getTranslations("eventTags") : null;
   const isCreator = currentUserId === event.created_by;
   const isAdmin = currentUserRole
