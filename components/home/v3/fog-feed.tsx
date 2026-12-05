@@ -13,6 +13,7 @@ import {
 import { FogFeaturedCard } from "./fog-featured-card";
 import { getPastProof, shouldShowGoingCount } from "@/lib/events/social-proof";
 import { getHomeFeed } from "@/lib/events/home-feed";
+import { toCardEvent } from "@/lib/events/card-event";
 import { formatEventClockLabel } from "@/lib/events/schedule-time-display";
 import { formatInDaLatAsync, loadDateFnsLocale } from "@/lib/timezone";
 import type {
@@ -78,26 +79,6 @@ function moreAtVenueLinks(
     };
   }
   return links;
-}
-
-/** Strip full RPC rows down to the fields cards actually render. */
-function toCardEvent(event: EventWithSeriesData): CardEvent {
-  return {
-    id: event.id,
-    slug: event.slug,
-    title: event.title,
-    image_url: event.image_url,
-    image_fit: event.image_fit,
-    focal_point: event.focal_point,
-    location_name: event.location_name,
-    starts_at: event.starts_at,
-    ends_at: event.ends_at,
-    capacity: event.capacity,
-    sponsor_tier: event.sponsor_tier,
-    source_locale: event.source_locale,
-    source_metadata: event.source_metadata,
-    source_platform: event.source_platform,
-  };
 }
 
 /**

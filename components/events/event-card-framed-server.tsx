@@ -9,7 +9,7 @@ import { ResilientImage } from "@/components/ui/resilient-image";
 import { formatInDaLat } from "@/lib/timezone";
 import { formatEventClockLabel } from "@/lib/events/schedule-time-display";
 import { isVideoUrl } from "@/lib/media-utils";
-import { optimizedImageUrl } from "@/lib/image-cdn";
+import { generateSrcSet, optimizedImageUrl } from "@/lib/image-cdn";
 import { cn, decodeUnicodeEscapes } from "@/lib/utils";
 import {
   getCardCoverUrl,
@@ -23,6 +23,13 @@ const BLUR_DATA_URL =
   "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjEwMCUiIHkyPSIxMDAlIj48c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZTVlNWU1Ii8+PHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjZjVmNWY1Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3QgZmlsbD0idXJsKCNnKSIgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIi8+PC9zdmc+";
 
 const DEFAULT_IMAGE_URL = "/images/defaults/event-default-desktop.png";
+
+// The card sits in a two-column grid (three from lg up, inside the 72rem
+// column). Browsers take the first candidate at or above slot × DPR, so the
+// middle step is 500, not 480: a 412px phone at 2.625x needs 483px.
+const CARD_IMAGE_WIDTHS = [360, 500, 640];
+const CARD_IMAGE_SIZES = "(min-width: 1024px) 360px, calc(50vw - 22px)";
+const CARD_IMAGE_QUALITY = 70;
 
 export interface EventCardFramedLabels {
   /** Word after the count ("38 going"); the row is hidden without it */
@@ -77,10 +84,26 @@ export function EventCardFramedServer({
     formatInDaLat(event.starts_at, "h:mm a", locale),
   );
 
-  // Resolve CDN URL on the server — no function props across client boundaries
+  // Resolve CDN URL on the server — no function props across client boundaries.
+  // anyOrigin: organizer-hosted and same-site covers are resized too, instead
+  // of arriving at full size from a host this page has no connection to.
   const resolvedCover =
     coverUrl && !imageIsVideo
-      ? optimizedImageUrl(coverUrl, { width: 640, quality: 70 }) || coverUrl
+      ? optimizedImageUrl(coverUrl, {
+          width: 640,
+          quality: CARD_IMAGE_QUALITY,
+          anyOrigin: true,
+        }) || coverUrl
+      : null;
+  const responsive =
+    resolvedCover && resolvedCover !== coverUrl
+      ? {
+          srcSet: generateSrcSet(coverUrl, CARD_IMAGE_WIDTHS, {
+            quality: CARD_IMAGE_QUALITY,
+            anyOrigin: true,
+          }),
+          sizes: CARD_IMAGE_SIZES,
+        }
       : null;
 
   return (
@@ -148,11 +171,12 @@ export function EventCardFramedServer({
                 {event.image_fit !== "cover" && resolvedCover && (
                   <ResilientImage
                     src={resolvedCover}
+                    {...responsive}
                     fallbackSrc={coverUrl!}
                     alt=""
                     className="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-60"
                     aria-hidden="true"
-                    // Same URL as the image below: an eager backdrop would
+                    // Same candidates as the image below: an eager backdrop would
                     // download offscreen cards and have React preload them.
                     loading={priority ? "eager" : "lazy"}
                     decoding="async"
@@ -160,6 +184,7 @@ export function EventCardFramedServer({
                 )}
                 <ResilientImage
                   src={resolvedCover!}
+                  {...responsive}
                   fallbackSrc={coverUrl!}
                   alt={isFallbackCover ? displayTitle : eventImageAlt(event, displayTitle)}
                   className={`absolute inset-0 w-full h-full transition-transform group-hover:scale-105 ${event.image_fit === "cover" ? "object-cover" : "object-contain"}`}

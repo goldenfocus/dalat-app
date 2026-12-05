@@ -488,6 +488,14 @@
   }
 }
 
+/* Auth chrome before hydration. The <head> bootstrap marks the visitor on
+ * <html>: guests see their sign-in button with the first paint, possible
+ * members keep the reserved space until their identity loads. */
+html[data-visitor="guest"] [data-member-pending],
+html:not([data-visitor="guest"]) [data-guest-only] {
+  display: none;
+}
+
 /* ============================================
  * THEME TRANSITION SYSTEM
  * Smooth 300ms transitions when switching themes

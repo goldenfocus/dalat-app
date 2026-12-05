@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Sparkles, ChevronDown, ChevronUp, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
-import { EventCard } from "@/components/events/event-card";
+import { EventCardClient as EventCard } from "@/components/events/event-card-client";
 import { useRecommendedEvents } from "@/components/home/recommended-events-context";
 import type { Event, EventCounts, FriendsAttending } from "@/lib/types";
 

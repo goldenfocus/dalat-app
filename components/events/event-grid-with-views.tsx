@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { EventGrid } from "./event-grid";
 import type { MoreAtVenueHomeLinkData } from "./more-at-venue-home-link";
 import { useEventViewPreferences } from "@/lib/hooks/use-local-storage";
 import type { CardEvent, EventCounts, EventSocial } from "@/lib/types";
+
+type EventGridComponent = typeof import("./event-grid").EventGrid;
 
 interface EventGridWithViewsProps {
   /** Server-rendered default (grid + default density) — zero card hydration */
@@ -33,13 +34,25 @@ export function EventGridWithViews({
   moreAtVenue,
 }: EventGridWithViewsProps) {
   const { mode, density } = useEventViewPreferences();
-  // Avoid hydration mismatch: localStorage prefs only apply after mount.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-
   const isDefault = mode === "grid" && density === "default";
 
-  if (!mounted || isDefault) {
+  // The client cards are downloaded only by visitors who chose list /
+  // immersive / compact. Loading them in an effect also keeps hydration on
+  // the server markup (localStorage prefs apply after mount), and the server
+  // grid stays on screen until the replacement is ready to render.
+  const [EventGrid, setEventGrid] = useState<EventGridComponent | null>(null);
+  useEffect(() => {
+    if (isDefault || EventGrid) return;
+    let cancelled = false;
+    void import("./event-grid").then((mod) => {
+      if (!cancelled) setEventGrid(() => mod.EventGrid);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isDefault, EventGrid]);
+
+  if (isDefault || !EventGrid) {
     return <>{children}</>;
   }
 

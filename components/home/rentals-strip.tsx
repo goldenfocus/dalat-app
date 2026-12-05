@@ -1,11 +1,21 @@
 import { ArrowRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { OriginalText } from "@/components/ui/original-text";
+import { ResilientImage } from "@/components/ui/resilient-image";
 import { Link, type Locale } from "@/lib/i18n/routing";
+import { generateSrcSet, optimizedImageUrl } from "@/lib/image-cdn";
 import { safeRentalPhoto } from "@/lib/rentals/data";
 import { rentalListingPath } from "@/lib/rentals/urls";
 import { createStaticClient } from "@/lib/supabase/server";
 import { translatedRecords } from "@/lib/translations/public-content";
+
+// Cards are 45% of the column on phones and a third of it from sm up. Hosts
+// upload 1500px photos; the edge resizes them (it fetches as a guest, so only
+// published listings' photos resolve) and can cache what the private photo
+// route cannot.
+const COVER_WIDTHS = [360, 500, 720];
+const COVER_SIZES = "(min-width: 640px) calc(33vw - 21px), calc(45vw - 14px)";
+const COVER_OPTIONS = { quality: 70, anyOrigin: true } as const;
 
 export async function RentalsStrip({ locale }: { locale: Locale }) {
   const db = createStaticClient();
@@ -46,8 +56,15 @@ export async function RentalsStrip({ locale }: { locale: Locale }) {
           return (
             <article key={listing.id} className="min-w-0 snap-start rounded-xl border bg-card">
               <Link href={rentalListingPath(listing)} prefetch={false} className="group block rounded-xl">
-                <img src={listing.cover} alt="" loading="lazy" decoding="async"
-                  className="aspect-[3/2] w-full rounded-t-xl bg-muted object-cover" />
+                <div className="aspect-[3/2] w-full overflow-hidden rounded-t-xl bg-muted">
+                  <ResilientImage
+                    src={optimizedImageUrl(listing.cover, { ...COVER_OPTIONS, width: 500 }) || listing.cover}
+                    srcSet={generateSrcSet(listing.cover, COVER_WIDTHS, COVER_OPTIONS)}
+                    sizes={COVER_SIZES}
+                    fallbackSrc={listing.cover}
+                    alt="" loading="lazy" decoding="async"
+                    className="h-full w-full object-cover" />
+                </div>
                 <h3 className="px-3 py-2 text-sm font-medium leading-snug group-hover:underline">{title}</h3>
               </Link>
               {title !== listing.title && <OriginalText text={listing.title} sourceLocale={listing.source_locale} />}
