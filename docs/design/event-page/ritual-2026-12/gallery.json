@@ -1,5 +1,6 @@
 {
  "order": [
+  "quiet",
   "poster-first",
   "four-doors",
   "guest-list",
@@ -8,7 +9,7 @@
   "the-invite"
  ],
  "meta": "Design ritual · Event page · 2 Dec 2026",
- "lead": "Six ways to rebuild the event page, each on tonight's real bonfire with its real poster and photos. Open one, scroll it, tap things, switch between a stranger and a guest. Then tell me a letter.",
+ "lead": "Seven ways to rebuild the event page, each on tonight's real bonfire. G first: the quietest version, built after you asked to cut the load further.",
  "before": {
   "title": "Today the first screen is all chrome and no fire",
   "lead": "What a signed-out visitor gets after tapping the Zalo link, measured on the live page.",
@@ -125,7 +126,7 @@
    ]
   }
  },
- "directionsTitle": "Six directions, one event",
+ "directionsTitle": "Seven directions, one event",
  "directionsNote": "Each mock is the whole page, top to bottom, in two states: a signed-out stranger and a guest who is going. Every one of them maps every existing feature of the page to a place; the map is in the repo.",
  "people": {
   "title": "Who's going: warm, not creepy",
@@ -240,7 +241,7 @@
  "scores": {
   "title": "How the critics scored the first drafts",
   "lead": "Each direction was reviewed by three independent critics: a cold-read stranger, a feature auditor and a design director. Scores are their averages, out of 5.",
-  "note": "These are first drafts. The revision round did not run (the usage limit hit first), so each direction still carries its critics' open issues. All six pass the first-screen contract at 360, 390 and 440 wide.",
+  "note": "These are first drafts. The revision round did not run (the usage limit hit first), so each direction still carries its critics' open issues. All six pass the first-screen contract at 360, 390 and 440 wide. Quiet was added afterwards by hand and has not been through the critics, so it has no score.",
   "criteria": [
    {
     "key": "clarity",

@@ -84,7 +84,9 @@ The 1200×630 card crops the 4:5 poster and prints the title and date over the p
 
 The specimen's poster says "DM to reserve and get the address" while the page prints the address to everyone. The secret-address feature exists. Make the choice explicit in the event form, and never let the page contradict the poster silently.
 
-### D-14 · Which direction — **open**
+### D-14 · Which direction — **decided 2026-12-05 (Yan): Quiet**
+
+After the six directions, the owner asked to cut cognitive load further. `ritual-2026-12/directions/quiet.html` was built from Poster First with everything said once: poster, one fact line, one people line, one action, four answer rows that open on tap. Owner: "I love this. Ship fast." Prototype it behind a switch. Original entry follows.
 
 Six directions were designed in the December 2026 ritual (gallery and scores: `ritual-2026-12/README.md`). Recommendation: A (Poster First) with grafts from F, C, E and B. The owner picks one (and any grafts). Record the choice here with the date, then run the Prototype Ritual.
 
