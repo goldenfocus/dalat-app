@@ -53,6 +53,54 @@ export interface EventTranslationCandidate {
   id: string;
   startsAt: string | null;
   translationNeededAt: string | null;
+  retryCount?: number;
+  lastAttemptAt?: string | null;
+}
+
+/** After this many failed sweep attempts, wait before retrying the same event. */
+export const EVENT_TRANSLATION_RETRY_LIMIT = 8;
+/** Backoff after the retry cap, so a stuck locale cannot monopolize the 10-minute batch. */
+export const EVENT_TRANSLATION_RETRY_BACKOFF_MS = 2 * 60 * 60 * 1000;
+export const EVENT_TRANSLATION_RETRY_KEY = "translation_retry";
+
+export interface EventTranslationRetryState {
+  count: number;
+  lastAttemptAt: string | null;
+  failedLocales: string[];
+}
+
+export function eventTranslationRetryFromMetadata(
+  metadata: Record<string, unknown> | null | undefined,
+): EventTranslationRetryState {
+  const raw = metadata?.[EVENT_TRANSLATION_RETRY_KEY];
+  if (!raw || typeof raw !== "object") {
+    return { count: 0, lastAttemptAt: null, failedLocales: [] };
+  }
+  const record = raw as Record<string, unknown>;
+  const count =
+    typeof record.count === "number" && Number.isFinite(record.count)
+      ? Math.max(0, Math.floor(record.count))
+      : 0;
+  const lastAttemptAt =
+    typeof record.last_attempt_at === "string" && record.last_attempt_at.trim()
+      ? record.last_attempt_at
+      : null;
+  const failedLocales = Array.isArray(record.failed_locales)
+    ? record.failed_locales.filter((locale): locale is string => typeof locale === "string")
+    : [];
+  return { count, lastAttemptAt, failedLocales };
+}
+
+/** A failed locale is retried on every sweep until the cap; then only after backoff. */
+export function eventTranslationRetryEligible(
+  retry: EventTranslationRetryState,
+  now: Date,
+): boolean {
+  if (retry.count < EVENT_TRANSLATION_RETRY_LIMIT) return true;
+  if (!retry.lastAttemptAt) return true;
+  const last = Date.parse(retry.lastAttemptAt);
+  if (!Number.isFinite(last)) return true;
+  return now.getTime() - last >= EVENT_TRANSLATION_RETRY_BACKOFF_MS;
 }
 
 export function isSupportedContentLocale(
@@ -146,11 +194,34 @@ export function selectEventTranslationBatch<T extends EventTranslationCandidate>
   limit: number,
 ): T[] {
   const windowStart = eventTranslationWindowStart(now).getTime();
-  const eligible = candidates.filter((candidate) => {
+  const inWindow = candidates.filter((candidate) => {
     if (candidate.translationNeededAt) return true;
     const start = startInstant(candidate.startsAt);
     return start !== null && start >= windowStart;
   });
+
+  const ready = inWindow.filter((candidate) =>
+    eventTranslationRetryEligible(
+      {
+        count: candidate.retryCount ?? 0,
+        lastAttemptAt: candidate.lastAttemptAt ?? null,
+        failedLocales: [],
+      },
+      now,
+    ),
+  );
+  // If every in-window event is in backoff, still pick the oldest attempts so
+  // work never stalls completely.
+  const eligible = ready.length > 0 ? ready : [...inWindow].sort((a, b) => {
+    const lastA = a.lastAttemptAt ?? "";
+    const lastB = b.lastAttemptAt ?? "";
+    if (lastA !== lastB) return lastA < lastB ? -1 : 1;
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
+
+  if (ready.length === 0) {
+    return eligible.slice(0, Math.max(0, limit));
+  }
 
   const ranked = [...eligible].sort((a, b) => {
     const rankA = translationRank(a, windowStart);
@@ -311,8 +382,12 @@ async function clearTranslationNeededAt(
     data?.source_metadata && typeof data.source_metadata === "object"
       ? { ...(data.source_metadata as Record<string, unknown>) }
       : null;
-  if (!metadata || metadata[TRANSLATION_NEEDED_AT_KEY] == null) return false;
+  if (!metadata) return false;
+  const hadStamp = metadata[TRANSLATION_NEEDED_AT_KEY] != null;
+  const hadRetry = metadata[EVENT_TRANSLATION_RETRY_KEY] != null;
+  if (!hadStamp && !hadRetry) return false;
   delete metadata[TRANSLATION_NEEDED_AT_KEY];
+  delete metadata[EVENT_TRANSLATION_RETRY_KEY];
   const { error: updateError } = await supabase
     .from("events")
     .update({ source_metadata: metadata })
@@ -321,7 +396,45 @@ async function clearTranslationNeededAt(
   if (updateError) {
     throw new Error(`[event-translation] clear translation_needed_at failed: ${updateError.message}`);
   }
-  return true;
+  return hadStamp;
+}
+
+async function recordTranslationRetry(
+  supabase: SupabaseClient,
+  eventId: string,
+  failures: EventTranslationFailure[],
+  now: Date = new Date(),
+): Promise<void> {
+  const { data, error } = await supabase
+    .from("events")
+    .select("source_metadata")
+    .eq("id", eventId)
+    .maybeSingle();
+  if (error) throw new Error(`[event-translation] retry metadata read failed: ${error.message}`);
+  const metadata =
+    data?.source_metadata && typeof data.source_metadata === "object"
+      ? { ...(data.source_metadata as Record<string, unknown>) }
+      : {};
+  const previous = eventTranslationRetryFromMetadata(metadata);
+  const failedLocales = [
+    ...new Set([
+      ...previous.failedLocales,
+      ...failures.flatMap((failure) => (failure.locale ? [failure.locale] : [])),
+    ]),
+  ];
+  metadata[EVENT_TRANSLATION_RETRY_KEY] = {
+    count: previous.count + 1,
+    last_attempt_at: now.toISOString(),
+    failed_locales: failedLocales,
+  };
+  const { error: updateError } = await supabase
+    .from("events")
+    .update({ source_metadata: metadata })
+    .eq("id", eventId)
+    .eq("status", "published");
+  if (updateError) {
+    throw new Error(`[event-translation] record translation retry failed: ${updateError.message}`);
+  }
 }
 
 async function upsertMissingFields(
@@ -463,6 +576,8 @@ export async function translatePublishedEvent(
         );
       }
     }
+  } else if (localesFailed > 0) {
+    await recordTranslationRetry(supabase, eventId, failures);
   }
 
   return {
@@ -562,10 +677,13 @@ export async function sweepPublishedEventTranslations(
       return "done";
     }
     if (plan.planned.length === 0 && plan.sourceLocale) return "done";
+    const retry = eventTranslationRetryFromMetadata(row.source_metadata);
     incomplete.push({
       id: row.id,
       startsAt: row.starts_at,
       translationNeededAt: plan.neededAt,
+      retryCount: retry.count,
+      lastAttemptAt: retry.lastAttemptAt,
       missing: plan.planned.length,
     });
     const start = startInstant(row.starts_at);
@@ -601,10 +719,10 @@ export async function sweepPublishedEventTranslations(
     if (page.length < EVENT_TRANSLATION_PAGE_SIZE) break;
   }
 
-  // Soonest start first. Stop once this run's batch of incomplete upcoming
-  // events is full so a complete near-term page cannot hide a later night.
-  let upcomingIncomplete = 0;
-  for (let offset = 0; upcomingIncomplete < limit; offset += EVENT_TRANSLATION_PAGE_SIZE) {
+  // Scan every upcoming published night. Stopping once `limit` incomplete
+  // events are found hid later nights that were missing only one locale
+  // behind sooner events that kept failing.
+  for (let offset = 0; ; offset += EVENT_TRANSLATION_PAGE_SIZE) {
     const page = await loadEventPage(supabase, "upcoming", now, offset);
     const fresh = page.filter((row) => !seen.has(row.id));
     const coverage = await loadTranslationRows(
@@ -612,7 +730,7 @@ export async function sweepPublishedEventTranslations(
       fresh.map((row) => row.id),
     );
     for (const row of page) {
-      if ((await consider(row, coverage)) === "upcoming") upcomingIncomplete += 1;
+      await consider(row, coverage);
     }
     if (page.length < EVENT_TRANSLATION_PAGE_SIZE) break;
   }
