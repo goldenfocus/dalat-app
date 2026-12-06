@@ -4,6 +4,9 @@ import { translationNeededAtColumn } from "@/lib/translation-sweep";
 import {
   eventTranslationFields,
   eventTranslationQueueClears,
+  EVENT_TRANSLATION_RETRY_LIMIT,
+  eventTranslationRetryEligible,
+  eventTranslationRetryFromMetadata,
   eventTranslationWindowStart,
   nonSourceEventLocales,
   planEventLocaleWrites,
@@ -287,6 +290,153 @@ describe("event translation sweep selection", () => {
     expect(result.selected).toEqual(["live-acoustic-duoi-tan-anh-ao-20261126"]);
     expect(result.translated).toBe(0);
     expect(result.failed[0]?.eventId).toBe("live-acoustic-duoi-tan-anh-ao-20261126");
+  });
+
+  it("retries a later event missing one locale when sooner failures are in backoff", async () => {
+    const stuck = Array.from({ length: 5 }, (_, index) => ({
+      id: `stuck-${index}`,
+      title: "Đêm nhạc",
+      description: "Còn thiếu bản dịch.",
+      source_locale: "vi",
+      starts_at: new Date(Date.parse("2026-09-25T12:00:00.000Z") + index * 3_600_000).toISOString(),
+      status: "published",
+      source_metadata: {
+        translation_needed_at: "2026-09-25T09:00:00.000Z",
+        translation_retry: {
+          count: EVENT_TRANSLATION_RETRY_LIMIT,
+          last_attempt_at: "2026-09-25T09:50:00.000Z",
+          failed_locales: ["es"],
+        },
+      },
+    }));
+    const later = {
+      id: "21502707-dddb-4793-a81c-f394302f20e9",
+      title: "Liveshow Hiền Hồ & Vương Anh Tú tại Đà Lạt | 26/12/2026",
+      description: "Canonical facts from the organizer page.",
+      source_locale: "vi",
+      starts_at: "2026-09-26T10:00:00.000Z",
+      status: "published",
+      source_metadata: { translation_needed_at: "2026-09-25T11:09:36.000Z" },
+    };
+    const filled = filledLocales(CONTENT_LOCALES.filter((locale) => locale !== "vi"));
+    const translations = [
+      ...stuck.flatMap((event) =>
+        filled
+          .filter((row) => row.target_locale !== "es")
+          .map((row) => ({ ...row, content_id: event.id })),
+      ),
+      ...filled
+        .filter((row) => row.target_locale !== "es")
+        .map((row) => ({ ...row, content_id: later.id })),
+    ];
+
+    const supabase = {
+      from: (table: string) => {
+        let flagged = false;
+        let limited: number | null = null;
+        let range: [number, number] | null = null;
+        let ids: string[] = [];
+        const builder: Record<string, unknown> = {};
+        const chain = () => builder;
+        builder.select = vi.fn(chain);
+        builder.eq = vi.fn(chain);
+        builder.order = vi.fn(chain);
+        builder.gte = vi.fn(chain);
+        builder.in = vi.fn((column: string, values: string[]) => {
+          if (column === "content_id") ids = values;
+          return builder;
+        });
+        builder.not = vi.fn(() => {
+          flagged = true;
+          return builder;
+        });
+        builder.limit = vi.fn((count: number) => {
+          limited = count;
+          return builder;
+        });
+        builder.range = vi.fn((from: number, to: number) => {
+          range = [from, to];
+          return builder;
+        });
+        builder.then = (
+          resolve: (value: { data: unknown[]; error: null }) => unknown,
+        ) => {
+          if (table === "content_translations") {
+            return Promise.resolve({
+              data: translations.filter((row) => ids.includes(row.content_id)),
+              error: null,
+            }).then(resolve);
+          }
+          const rows = flagged ? [...stuck, later] : [...stuck, later];
+          const start = range?.[0] ?? 0;
+          const end = range ? range[1] : (limited ?? rows.length) - 1;
+          return Promise.resolve({
+            data: rows.slice(start, end + 1),
+            error: null,
+          }).then(resolve);
+        };
+        return builder;
+      },
+    };
+
+    const result = await sweepPublishedEventTranslations(supabase as never, {
+      now,
+      limit: 1,
+    });
+
+    expect(result.scanned).toBe(6);
+    expect(result.selected).toEqual(["21502707-dddb-4793-a81c-f394302f20e9"]);
+  });
+});
+
+describe("event translation retry cap", () => {
+  it("reads retry state and holds a capped event until backoff elapses", () => {
+    const retry = eventTranslationRetryFromMetadata({
+      translation_retry: {
+        count: EVENT_TRANSLATION_RETRY_LIMIT,
+        last_attempt_at: "2026-09-25T09:00:00.000Z",
+        failed_locales: ["es"],
+      },
+    });
+    expect(retry).toEqual({
+      count: EVENT_TRANSLATION_RETRY_LIMIT,
+      lastAttemptAt: "2026-09-25T09:00:00.000Z",
+      failedLocales: ["es"],
+    });
+    expect(eventTranslationRetryEligible(retry, now)).toBe(false);
+    expect(
+      eventTranslationRetryEligible(
+        retry,
+        new Date("2026-09-25T11:00:00.000Z"),
+      ),
+    ).toBe(true);
+    expect(
+      eventTranslationRetryEligible({ count: 2, lastAttemptAt: now.toISOString(), failedLocales: ["es"] }, now),
+    ).toBe(true);
+  });
+
+  it("selects a later one-locale gap instead of sooner events still in backoff", () => {
+    const selected = selectEventTranslationBatch(
+      [
+        {
+          id: "sooner-stuck",
+          startsAt: "2026-09-25T12:00:00.000Z",
+          translationNeededAt: "2026-09-25T09:00:00.000Z",
+          retryCount: EVENT_TRANSLATION_RETRY_LIMIT,
+          lastAttemptAt: "2026-09-25T09:50:00.000Z",
+        },
+        {
+          id: "later-es-gap",
+          startsAt: "2026-09-26T10:00:00.000Z",
+          translationNeededAt: "2026-09-25T11:09:36.000Z",
+          retryCount: 1,
+          lastAttemptAt: "2026-09-25T11:09:40.000Z",
+        },
+      ],
+      now,
+      1,
+    );
+    expect(selected.map((row) => row.id)).toEqual(["later-es-gap"]);
   });
 });
 
