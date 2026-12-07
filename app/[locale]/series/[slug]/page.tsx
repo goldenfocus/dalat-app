@@ -68,6 +68,7 @@ type SeriesSponsor = Pick<EventSponsor, "sponsor_id" | "sort_order"> & {
 interface SeriesData {
   series: SeriesWithRelations;
   upcomingEvents: EventInstance[];
+  pastEvents: Pick<EventInstance, "id" | "slug" | "starts_at">[];
   subscriberCount: number;
   isSubscribed: boolean;
   isOwner: boolean;
@@ -141,17 +142,17 @@ async function getSeriesData(slug: string): Promise<SeriesData | null> {
 
   if (error || !series) return null;
 
-  // Get upcoming events (include image_url and ends_at for calendar/display)
-  const { data: upcomingEvents } = await supabase
-    .from("events")
-    .select(
-      "id, slug, starts_at, ends_at, series_instance_date, status, image_url",
-    )
-    .eq("series_id", series.id)
-    .eq("status", "published")
-    .gt("starts_at", new Date().toISOString())
-    .order("starts_at", { ascending: true })
-    .limit(10);
+  const now = new Date().toISOString();
+  const [{ data: upcomingEvents }, { data: pastEvents }] = await Promise.all([
+    supabase.from("events")
+      .select("id, slug, starts_at, ends_at, series_instance_date, status, image_url")
+      .eq("series_id", series.id).eq("status", "published")
+      .gt("starts_at", now).order("starts_at", { ascending: true }).limit(10),
+    supabase.from("events").select("id, slug, starts_at")
+      .eq("series_id", series.id).eq("status", "published")
+      .eq("has_private_details", false).or("tribe_id.is.null,tribe_visibility.eq.public")
+      .lt("starts_at", now).order("starts_at", { ascending: false }).limit(10),
+  ]);
 
   // Get subscriber count
   const { count: subscriberCount } = await supabase
@@ -190,6 +191,7 @@ async function getSeriesData(slug: string): Promise<SeriesData | null> {
   return {
     series: resolveEventLocation(series as SeriesWithRelations, series.venues as LocationVenue | null),
     upcomingEvents: (upcomingEvents || []) as EventInstance[],
+    pastEvents: pastEvents ?? [],
     subscriberCount: subscriberCount || 0,
     isSubscribed,
     isOwner: user?.id === series.created_by,
@@ -216,6 +218,7 @@ export default async function SeriesPage({ params }: PageProps) {
   const {
     series,
     upcomingEvents,
+    pastEvents,
     subscriberCount,
     isSubscribed: _isSubscribed,
     isOwner,
@@ -485,6 +488,21 @@ export default async function SeriesPage({ params }: PageProps) {
             </p>
           )}
         </section>
+
+        {pastEvents.length > 0 && (
+          <section className="space-y-2">
+            <h2 className="text-lg font-semibold">{t("venues.pastEvents")}</h2>
+            <ul>
+              {pastEvents.map((pastEvent) => (
+                <li key={pastEvent.id}>
+                  <Link href={`/events/${pastEvent.slug}`} className="inline-flex min-h-11 items-center underline underline-offset-4">
+                    {formatInDaLat(pastEvent.starts_at, "PPPP", locale as Locale)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {/* Organizer Info */}
         {series.organizers && (

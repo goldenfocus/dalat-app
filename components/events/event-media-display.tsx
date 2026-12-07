@@ -16,6 +16,7 @@ interface EventMediaDisplayProps {
   /** Attribution for official Activity Graph promotional media. */
   credit?: string;
   creditUrl?: string;
+  disclosure?: string;
 }
 
 export function EventMediaDisplay({
@@ -24,6 +25,7 @@ export function EventMediaDisplay({
   priority = false,
   credit,
   creditUrl,
+  disclosure,
 }: EventMediaDisplayProps) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const isVideo = isVideoUrl(src);
@@ -87,6 +89,7 @@ export function EventMediaDisplay({
         </div>
       </button>
 
+      {disclosure && <p className="mt-2 text-xs text-muted-foreground">{disclosure}</p>}
       {credit && (
         <p className="mt-2 text-xs text-muted-foreground text-right">
           {safeCreditUrl ? (

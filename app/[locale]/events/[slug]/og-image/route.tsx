@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- ImageResponse requires raw image elements. */
+import { resolveEventCover, type EventCoverFields } from "@/lib/events/event-cover";
 import { ImageResponse } from "next/og";
 import { createStaticClient } from "@/lib/supabase/server";
 import { formatInDaLat } from "@/lib/timezone";
@@ -26,7 +27,8 @@ export async function GET(_request: Request, { params }: RouteParams) {
   const { slug } = await params;
   const supabase = createStaticClient();
 
-  let event: {
+  type ShareEvent = EventCoverFields & {
+    event_series: { image_url: string | null } | null;
     id: string;
     title: string;
     image_url: string | null;
@@ -34,7 +36,8 @@ export async function GET(_request: Request, { params }: RouteParams) {
     location_name: string | null;
     starts_at: string;
     source_metadata: Record<string, unknown> | null;
-  } | null = null;
+  };
+  let event: ShareEvent | null = null;
 
   if (supabase) {
     const canonicalSlug = await resolveCanonicalEventSlug(supabase, slug);
@@ -42,10 +45,10 @@ export async function GET(_request: Request, { params }: RouteParams) {
 
     const { data } = await supabase
       .from("events")
-      .select("id, title, image_url, cover_moment_id, location_name, starts_at, source_metadata")
+      .select("id, title, image_url, cover_moment_id, fallback_moment_id, fallback_image_url, event_series(image_url), location_name, starts_at, source_metadata")
       .eq("slug", effectiveSlug)
       .single();
-    event = data;
+    event = data as unknown as ShareEvent | null;
   }
 
   const title = event?.title || "ĐàLạt.app";
@@ -57,7 +60,9 @@ export async function GET(_request: Request, { params }: RouteParams) {
         formatInDaLat(event.starts_at, "h:mm a"),
       )
     : "";
-  let heroImageUrl = event?.image_url ?? null;
+  let heroImageUrl = event && supabase
+    ? (await resolveEventCover(supabase, event, event.event_series?.image_url))?.url ?? null
+    : null;
 
   if (event && !heroImageUrl && supabase) {
     const { data: galleryMoments } = await supabase.rpc("get_event_moments", {
@@ -67,15 +72,11 @@ export async function GET(_request: Request, { params }: RouteParams) {
     });
 
     let moments = (galleryMoments ?? []) as SocialPreviewMoment[];
-
     if (event.cover_moment_id && !moments.some(({ id }) => id === event.cover_moment_id)) {
-      const { data: coverMoment } = await supabase
-        .from("moments")
+      const { data: coverMoment } = await supabase.from("moments")
         .select("id, content_type, media_url, thumbnail_url, cf_video_uid, cf_playback_url")
-        .eq("id", event.cover_moment_id)
-        .eq("status", "published")
-        .single();
-
+        .eq("event_id", event.id).eq("id", event.cover_moment_id)
+        .eq("status", "published").maybeSingle();
       if (coverMoment) moments = [coverMoment, ...moments] as SocialPreviewMoment[];
     }
 

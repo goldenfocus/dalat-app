@@ -9,6 +9,7 @@ import { CommunityRsvpProvider, CommunityActionNotice } from "@/components/event
 import { ActivitySourceFooter } from "@/components/events/activity-source-footer";
 import { WhatsAppSourceCredit } from "@/components/events/whatsapp-source-credit";
 import { isWhatsAppSourced } from "@/lib/events/whatsapp-source";
+import { resolveEventCover, isGeneratedEventFallback, type EventCoverFields } from "@/lib/events/event-cover";
 import { eventImageAlt } from "@/lib/events/image-alt";
 import { resolveCanonicalEventSlug } from "@/lib/events/slug-resolution";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -310,10 +311,10 @@ type OrganizerWithOwner = Organizer & {
 
 type VenueInfo = LocationVenue;
 
-type EventWithJoins = Omit<Event, "venues"> & {
+type EventWithJoins = Omit<Event, "venues"> & EventCoverFields & {
   profiles: Profile;
   organizers: OrganizerWithOwner | null;
-  event_series: (Pick<EventSeries, "slug" | "title" | "rrule" | "venue_id"> & { venues: LocationVenue | null }) | null;
+  event_series: (Pick<EventSeries, "slug" | "title" | "rrule" | "venue_id" | "image_url"> & { venues: LocationVenue | null }) | null;
   venues: VenueInfo | null;
   tribes: (ChipTribe & { id: string }) | null;
 };
@@ -346,7 +347,7 @@ async function getEvent(slug: string): Promise<GetEventResult> {
   const { data: rows, error } = await supabase
     .from("events")
     .select(
-      `*, profiles!events_created_by_fkey(*), organizers(*, owner:profiles!owner_id(avatar_url, display_name, username)), event_series(slug, title, rrule, venue_id, venues(${LOCATION_VENUE_FIELDS})), venues(${LOCATION_VENUE_FIELDS}), tribes(id, slug, name, cover_image_url, access_type, settings)`,
+      `*, profiles!events_created_by_fkey(*), organizers(*, owner:profiles!owner_id(avatar_url, display_name, username)), event_series(slug, title, rrule, venue_id, image_url, venues(${LOCATION_VENUE_FIELDS})), venues(${LOCATION_VENUE_FIELDS}), tribes(id, slug, name, cover_image_url, access_type, settings)`,
     )
     .eq("slug", slug)
     .limit(1);
@@ -778,20 +779,27 @@ type PastMoment = {
 async function getPastMoments(
   seriesId: string | null | undefined,
   currentEventId: string,
+  startsAt: string,
   pinnedIds?: string[] | null,
   linkedPastEventId?: string | null,
 ): Promise<PastMoment[]> {
   try {
     const supabase = await createClient();
 
+    const before = new Date(Math.min(Date.now(), Date.parse(startsAt))).toISOString();
     // If org has pinned specific moments, fetch exactly those
     if (pinnedIds?.length) {
       const { data: moments } = await supabase
         .from("moments")
         .select(
-          "id, media_url, thumbnail_url, event_id, events(slug, title, starts_at)",
+          "id, media_url, thumbnail_url, event_id, events!moments_event_id_fkey!inner(slug, title, starts_at)",
         )
         .in("id", pinnedIds)
+        .eq("events.status", "published")
+        .or("content_type.in.(photo,image),and(content_type.in.(video,youtube),thumbnail_url.not.is.null)")
+        .eq("events.has_private_details", false)
+        .or("tribe_id.is.null,tribe_visibility.eq.public", { referencedTable: "events" })
+        .lt("events.starts_at", before)
         .eq("status", "published")
         .not("media_url", "is", null);
 
@@ -825,6 +833,9 @@ async function getPastMoments(
         .from("events")
         .select("id, slug, title, starts_at")
         .eq("id", linkedPastEventId)
+        .eq("has_private_details", false)
+        .or("tribe_id.is.null,tribe_visibility.eq.public")
+        .lt("starts_at", before)
         .eq("status", "published")
         .single();
       if (linkedEvent) {
@@ -836,10 +847,17 @@ async function getPastMoments(
     if (pastEventIds.length === 0 && seriesId) {
       const { data: pastEvents } = await supabase
         .from("events")
-        .select("id, slug, title, starts_at")
+        .select("id, slug, title, starts_at, moments!moments_event_id_fkey!inner(id)")
+        .eq("status", "published")
+        .eq("has_private_details", false)
+        .or("tribe_id.is.null,tribe_visibility.eq.public")
+        .eq("moments.status", "published")
+        .or("content_type.in.(photo,image),and(content_type.in.(video,youtube),thumbnail_url.not.is.null)", { referencedTable: "moments" })
+        .not("moments.media_url", "is", null)
+        .limit(1, { referencedTable: "moments" })
         .eq("series_id", seriesId)
         .neq("id", currentEventId)
-        .lt("starts_at", new Date().toISOString())
+        .lt("starts_at", before)
         .order("starts_at", { ascending: false })
         .limit(3);
       if (pastEvents?.length) {
@@ -859,6 +877,7 @@ async function getPastMoments(
       .select("id, media_url, thumbnail_url, event_id")
       .in("event_id", pastEventIds)
       .eq("status", "published")
+      .or("content_type.in.(photo,image),and(content_type.in.(video,youtube),thumbnail_url.not.is.null)")
       .not("media_url", "is", null)
       .order("created_at", { ascending: false })
       .limit(9);
@@ -1118,6 +1137,7 @@ export default async function EventPage({ params, searchParams }: PageProps) {
     privateDetails,
     recap,
     drinkSelection,
+    cover,
   ] = await Promise.all([
     getEventCounts(event.id),
     getCurrentUserRsvp(event.id),
@@ -1150,24 +1170,17 @@ export default async function EventPage({ params, searchParams }: PageProps) {
     getPrivateDetails(event.id, event.has_private_details),
     getEventRecap(event.id, locale),
     event.arrival_enabled ? getDrinkSelection(event.id, currentUserId) : Promise.resolve(null),
+    createClient().then((db) => resolveEventCover(db, event, event.event_series?.image_url)),
   ]);
 
-  // Fetch past moments for auto-display when no promo exists (pinned, then admin-linked, then series)
+  // Show previous-edition moments alongside promotional material.
   // If org has pinned specific moments via vibe_moment_ids, those take priority
   const vibeMomentIds =
     (event as { vibe_moment_ids?: string[] | null }).vibe_moment_ids ?? null;
   // Admin-linked past event only feeds the strip until this event has its own moments
   const linkedPastEventId =
     momentsPreview.length === 0 ? event.linked_past_event_id : null;
-  const pastMoments =
-    promoResult.promo.length === 0
-      ? await getPastMoments(
-          event.series_id,
-          event.id,
-          vibeMomentIds,
-          linkedPastEventId,
-        )
-      : [];
+  const pastMoments = await getPastMoments(event.series_id, event.id, event.starts_at, vibeMomentIds, linkedPastEventId);
 
   const viewerInTribe = await isInTribe(event.tribe_id ?? null, currentUserId);
   const requestedCommunityNotice = (await searchParams).communityStatus;
@@ -1325,7 +1338,12 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 
   const showPublicGoingCount = quietLayout && !isPast && shouldShowGoingCount(counts?.going_spots);
 
-  const eventHeroMedia = event.image_url ? (
+  const illustrativeCover = isGeneratedEventFallback(cover?.url);
+  const coverAlt = illustrativeCover ? tTribes("illustrativeCover")
+    : cover?.url === event.image_url ? eventImageAlt(event, eventTranslations.imageAlt || eventTranslations.title)
+    : eventTranslations.title;
+  const coverCredit = cover?.photoCredit || activityMediaCredit;
+  const eventHeroMedia = cover ? (
     <div
       className={
         isSponsored
@@ -1334,13 +1352,12 @@ export default async function EventPage({ params, searchParams }: PageProps) {
       }
     >
       <EventMediaDisplay
-        src={event.image_url}
-        alt={
-          eventImageAlt(event, eventTranslations.imageAlt || eventTranslations.title)
-        }
+        src={cover.url}
+        alt={coverAlt}
         priority
-        credit={activityMediaCredit}
+        credit={coverCredit}
         creditUrl={activityMediaCreditUrl}
+        disclosure={illustrativeCover ? tTribes("illustrativeCover") : undefined}
       />
     </div>
   ) : event.source_platform !== "activity-graph" ? (
@@ -1478,7 +1495,7 @@ export default async function EventPage({ params, searchParams }: PageProps) {
             eventSlug={event.slug}
             eventTitle={event.title}
             eventDescription={event.description}
-            eventImageUrl={event.image_url}
+            eventImageUrl={cover?.url ?? null}
             locationName={event.location_name}
             address={event.address ?? privateDetails?.address ?? null}
             googleMapsUrl={
@@ -1720,7 +1737,7 @@ export default async function EventPage({ params, searchParams }: PageProps) {
                   )}
 
                   {/* Event flyer - shown after moments for past events */}
-                  {event.image_url && (
+                  {cover && (
                     <div
                       className={
                         isSponsored
@@ -1729,12 +1746,11 @@ export default async function EventPage({ params, searchParams }: PageProps) {
                       }
                     >
                       <EventMediaDisplay
-                        src={event.image_url}
-                        alt={
-                          eventImageAlt(event, eventTranslations.imageAlt || eventTranslations.title)
-                        }
-                        credit={activityMediaCredit}
+                        src={cover.url}
+                        alt={coverAlt}
+                        credit={coverCredit}
                         creditUrl={activityMediaCreditUrl}
+                        disclosure={illustrativeCover ? tTribes("illustrativeCover") : undefined}
                       />
                     </div>
                   )}

@@ -387,8 +387,9 @@ export function PromoMediaSection({
       {pastMoments.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <Link href={`/events/${sourceEvent.event_slug}/moments`} aria-label={t("pastMomentsTitle")} title={t("pastMomentsTitle")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border text-muted-foreground hover:text-foreground hover:bg-muted">
+            <Link href={`/events/${sourceEvent.event_slug}/moments`} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium hover:underline">
               <Images className="w-5 h-5" aria-hidden />
+              {t("pastMomentsTitle")}
             </Link>
             <div className="flex items-center gap-1 flex-shrink-0">
               {promo.length === 0 && isOwner && canManageInline && (
