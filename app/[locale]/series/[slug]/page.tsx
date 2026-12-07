@@ -1,5 +1,6 @@
 import { isWhatsAppSourced } from "@/lib/events/whatsapp-source";
 import { EventContactLinks } from "@/components/events/event-contact-links";
+import { isGeneratedEventFallback, resolveSeriesCover } from "@/lib/events/event-cover";
 import { eventImageAlt } from "@/lib/events/image-alt";
 import { notFound } from "next/navigation";
 import { Link } from "@/lib/i18n/routing";
@@ -97,7 +98,10 @@ export async function generateMetadata({
   }
 
   const series = resolveEventLocation(row, row.venues as unknown as LocationVenue | null);
-  const translation = await getSeriesTranslation(supabase, series, locale);
+  const [translation, cover] = await Promise.all([
+    getSeriesTranslation(supabase, series, locale),
+    resolveSeriesCover(supabase, series),
+  ]);
   const recurrenceLabel = getShortRRuleLabel(series.rrule);
   const organizerRelation = series.organizers as
     | { name: string }
@@ -118,7 +122,7 @@ export async function generateMetadata({
     ? `${localizedDescription.slice(0, 150)}${localizedDescription.length > 150 ? "..." : ""}`
     : `${recurrenceLabel}${series.location_name ? ` · ${series.location_name}` : ""} · ĐàLạt.app`;
   const metadata = buildEventSeriesMetadata({
-    series: { ...series, title: translation?.title || series.title },
+    series: { ...series, image_url: cover?.url ?? null, title: translation?.title || series.title },
     locale: locale as Locale,
     description,
   });
@@ -226,7 +230,11 @@ export default async function SeriesPage({ params }: PageProps) {
     sponsors,
   } = data;
 
-  const translation = await getSeriesTranslation(await createClient(), series, locale);
+  const db = await createClient();
+  const [translation, cover] = await Promise.all([
+    getSeriesTranslation(db, series, locale),
+    resolveSeriesCover(db, series),
+  ]);
   const localizedTitle = translation?.title || series.title;
 
   const recurrenceDescription =
@@ -249,20 +257,19 @@ export default async function SeriesPage({ params }: PageProps) {
         )
       : series.description);
   const seriesSchema = generateEventSeriesSchema(
-    { ...series, title: localizedTitle, description: localizedDescription },
+    { ...series, image_url: cover?.url ?? null, title: localizedTitle, description: localizedDescription },
     locale,
     upcomingEvents,
   );
 
-  // Use series image, or fall back to first event's image
-  const coverImage = series.image_url || upcomingEvents[0]?.image_url;
+  const coverImage = cover?.url;
   const nextEvent = upcomingEvents[0];
   const seriesSourceMetadata = series.source_metadata as Record<
     string,
     unknown
   > | null;
   const officialMediaCredit =
-    seriesSourceMetadata?.activity_media_url === coverImage &&
+    seriesSourceMetadata && seriesSourceMetadata.activity_media_url === coverImage &&
     typeof seriesSourceMetadata.activity_media_attribution === "string"
       ? seriesSourceMetadata.activity_media_attribution
       : null;
@@ -297,9 +304,14 @@ export default async function SeriesPage({ params }: PageProps) {
                   alt={eventImageAlt(series, series.title)}
                   className="w-full h-full rounded-t-lg object-cover"
                 />
-                {series.source_metadata?.activity_media_provenance === "ai_generated" && (
+                {(isGeneratedEventFallback(coverImage) || series.source_metadata?.activity_media_provenance === "ai_generated") && (
                   <span className="absolute bottom-2 left-2 rounded bg-black/70 px-2 py-1 text-xs text-white">
                     {t("tribes.illustrativeCover")}
+                  </span>
+                )}
+                {cover?.photoCredit && (
+                  <span className="absolute bottom-2 right-2 rounded bg-black/70 px-2 py-1 text-xs text-white">
+                    © {cover.photoCredit}
                   </span>
                 )}
                 {officialMediaCredit && officialMediaSourceUrl && (

@@ -45,7 +45,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
 
     const { data } = await supabase
       .from("events")
-      .select("id, title, image_url, cover_moment_id, fallback_moment_id, fallback_image_url, event_series(image_url), location_name, starts_at, source_metadata")
+      .select("id, title, image_url, series_id, linked_past_event_id, cover_moment_id, fallback_moment_id, fallback_image_url, event_series(image_url), location_name, starts_at, source_metadata")
       .eq("slug", effectiveSlug)
       .single();
     event = data as unknown as ShareEvent | null;
