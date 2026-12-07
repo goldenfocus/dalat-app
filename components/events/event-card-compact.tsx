@@ -1,5 +1,7 @@
 "use client";
 
+import { AutomaticCoverCaption } from "@/components/events/automatic-cover-caption";
+import { isGeneratedEventFallback } from "@/lib/events/event-cover";
 import { eventImageAlt } from "@/lib/events/image-alt";
 
 import { memo } from "react";
@@ -180,6 +182,7 @@ export const EventCardCompact = memo(function EventCardCompact({
             <h3 className="font-semibold text-sm leading-tight line-clamp-1 drop-shadow-lg">
               {displayTitle}
             </h3>
+            {isGeneratedEventFallback(coverUrl) && <AutomaticCoverCaption />}
           </div>
 
           {/* Hover/active state overlay */}

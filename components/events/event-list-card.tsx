@@ -1,5 +1,7 @@
 "use client";
 
+import { AutomaticCoverCaption } from "@/components/events/automatic-cover-caption";
+import { isGeneratedEventFallback } from "@/lib/events/event-cover";
 import { memo } from "react";
 import Image from "next/image";
 import { Link } from "@/lib/i18n/routing";
@@ -133,6 +135,7 @@ export const EventListCard = memo(function EventListCard({
       {/* Details */}
       <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
         <h3 className="font-semibold text-base line-clamp-1">{displayTitle}</h3>
+        {isGeneratedEventFallback(coverUrl) && <AutomaticCoverCaption />}
 
         <div className="flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground">
           <Calendar className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />

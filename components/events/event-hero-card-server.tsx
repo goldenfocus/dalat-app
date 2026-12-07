@@ -1,3 +1,5 @@
+import { AutomaticCoverCaption } from "@/components/events/automatic-cover-caption";
+import { isGeneratedEventFallback } from "@/lib/events/event-cover";
 import Image from "next/image";
 import { Link } from "@/lib/i18n/routing";
 import { MapPin, Users, Clock, Radio } from "lucide-react";
@@ -139,6 +141,7 @@ export function EventHeroCardServer({
             <h3 className="text-xl sm:text-2xl font-bold leading-tight line-clamp-2 pr-20 sm:pr-24 mb-3">
               {displayTitle}
             </h3>
+            {isGeneratedEventFallback(coverUrl) && <AutomaticCoverCaption />}
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
               <div className="flex items-center gap-1.5">

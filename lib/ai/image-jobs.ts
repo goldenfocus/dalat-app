@@ -162,6 +162,7 @@ export async function enqueueImageJob(params: {
     .from("image_jobs")
     .select("id", { count: "exact", head: true })
     .eq("user_id", userId)
+    .not("r2_key", "like", "ai-fallback/%")
     .in("status", ["pending", "processing"])
     .gte("created_at", new Date(Date.now() - 30 * 60 * 1000).toISOString());
   if (countError) {

@@ -1,3 +1,5 @@
+import { AutomaticCoverCaption } from "@/components/events/automatic-cover-caption";
+import { isGeneratedEventFallback } from "@/lib/events/event-cover";
 import { eventImageAlt } from "@/lib/events/image-alt";
 import Image from "next/image";
 import { Link } from "@/lib/i18n/routing";
@@ -229,6 +231,7 @@ export function EventCardFramedServer({
           <h3 className="font-semibold text-sm sm:text-base leading-snug line-clamp-2 min-h-[2.5rem] mb-2">
             {displayTitle}
           </h3>
+          {isGeneratedEventFallback(coverUrl) && <AutomaticCoverCaption />}
 
           <div className="flex flex-col gap-1 text-xs sm:text-sm text-muted-foreground">
             <div className="flex items-center gap-2">

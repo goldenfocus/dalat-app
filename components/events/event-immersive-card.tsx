@@ -1,5 +1,7 @@
 "use client";
 
+import { AutomaticCoverCaption } from "@/components/events/automatic-cover-caption";
+import { isGeneratedEventFallback } from "@/lib/events/event-cover";
 import { memo } from "react";
 import Image from "next/image";
 import { Link } from "@/lib/i18n/routing";
@@ -191,6 +193,7 @@ export const EventImmersiveCard = memo(function EventImmersiveCard({
         <h3 className="font-bold text-xl sm:text-2xl mb-3 line-clamp-2 drop-shadow-lg">
           {displayTitle}
         </h3>
+        {isGeneratedEventFallback(coverUrl) && <AutomaticCoverCaption />}
 
         <div className="flex flex-col gap-2 text-sm sm:text-base text-white/90">
           <div className="flex items-center gap-2">

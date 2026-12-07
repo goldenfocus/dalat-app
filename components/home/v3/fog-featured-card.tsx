@@ -1,3 +1,5 @@
+import { AutomaticCoverCaption } from "@/components/events/automatic-cover-caption";
+import { isGeneratedEventFallback } from "@/lib/events/event-cover";
 import Image from "next/image";
 import { Link } from "@/lib/i18n/routing";
 import { ArrowUpRight, Clock, Users } from "lucide-react";
@@ -147,6 +149,7 @@ export function FogFeaturedCard({
         <h2 className="max-w-3xl text-[clamp(1.9rem,7.4vw,3.2rem)] font-bold leading-[1.02] line-clamp-3 [text-shadow:0_2px_24px_rgb(6_16_14/0.6)]">
           {displayTitle}
         </h2>
+        {isGeneratedEventFallback(coverUrl) && <AutomaticCoverCaption />}
         <div className="mt-1.5 flex items-center justify-between gap-3">
           {shouldShowGoingCount(goingSpots) ? (
             <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">

@@ -41,6 +41,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  // Let interactive jobs claim the GPU first. Reserve at most one background
+  // cover on an idle poll; the mini picks it up on its next normal poll.
+  if (!jobs?.length) {
+    const { error: coverError } = await admin.rpc("prepare_automatic_event_cover");
+    if (coverError) console.error("[image-jobs] automatic cover sweep failed:", coverError);
+  }
+
   await touchWorkerHeartbeat();
 
   return NextResponse.json({
