@@ -1097,12 +1097,13 @@ export default async function EventPage({ params, searchParams }: PageProps) {
     typeof activityMediaMetadata?.activity_media_source_url === "string"
       ? activityMediaMetadata.activity_media_source_url
       : undefined;
-  const [t, tPlaylist, tTribes, tNavigation, tVenues] = await Promise.all([
+  const [t, tPlaylist, tTribes, tNavigation, tVenues, tPromo] = await Promise.all([
     getTranslations("events"),
     getTranslations("playlist"),
     getTranslations("tribes"),
     getTranslations("nav"),
     getTranslations("venues"),
+    getTranslations("promo"),
   ]);
 
   const tRecap = await getTranslations("recap");
@@ -1887,6 +1888,7 @@ export default async function EventPage({ params, searchParams }: PageProps) {
                 seriesId={event.series_id}
                 isSeriesEvent={!!event.series_id}
                 pastMoments={pastMoments}
+                pastMomentsLabel={tPromo("pastMomentsTitle")}
                 vibeMomentIds={vibeMomentIds}
               />
 

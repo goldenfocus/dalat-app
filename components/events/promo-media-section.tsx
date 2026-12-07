@@ -39,6 +39,7 @@ interface PromoMediaSectionProps {
   seriesId?: string | null;
   isSeriesEvent?: boolean;
   pastMoments?: PastMoment[];
+  pastMomentsLabel?: string;
   vibeMomentIds?: string[] | null;
 }
 
@@ -52,6 +53,7 @@ export function PromoMediaSection({
   seriesId,
   isSeriesEvent = false,
   pastMoments = [],
+  pastMomentsLabel,
   vibeMomentIds,
 }: PromoMediaSectionProps) {
   const t = useTranslations("promo");
@@ -245,6 +247,7 @@ export function PromoMediaSection({
   const goPrev = () => setLightboxIndex((i) => (i !== null && i > 0 ? i - 1 : i));
 
   const sourceEvent = pastMoments[0];
+  const pastLabel = sourceEvent ? pastMomentsLabel ?? t("pastMomentsTitle") : undefined;
 
   return (
     <section className="space-y-4">
@@ -389,7 +392,7 @@ export function PromoMediaSection({
           <div className="flex items-center justify-between">
             <Link href={`/events/${sourceEvent.event_slug}/moments`} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium hover:underline">
               <Images className="w-5 h-5" aria-hidden />
-              {t("pastMomentsTitle")}
+              {pastLabel}
             </Link>
             <div className="flex items-center gap-1 flex-shrink-0">
               {promo.length === 0 && isOwner && canManageInline && (
@@ -425,7 +428,7 @@ export function PromoMediaSection({
             {pastMoments.slice(0, 6).map((moment) => {
               const thumb = moment.thumbnail_url || moment.media_url;
               return (
-                <Link key={moment.id} href={`/events/${moment.event_slug}/moments`} aria-label={`${t("pastMomentsTitle")} · ${moment.event_title}`}>
+                <Link key={moment.id} href={`/events/${moment.event_slug}/moments`} aria-label={`${pastLabel} · ${moment.event_title}`}>
                   <div className="aspect-square rounded-lg overflow-hidden bg-muted group">
                     {thumb && (
                       <img src={thumb} alt="" className="w-full h-full object-cover transition-transform group-hover:scale-105" />
