@@ -6,6 +6,12 @@ export type IntakeDraft = {
   locationName: string;
   address: string;
   sourceUrl?: string;
+  venue?: {
+    id: string; name: string; address: string;
+    latitude: number | null; longitude: number | null; googleMapsUrl: string;
+  };
+  existingEvent?: { id: string; slug: string; title: string; sameDate: boolean };
+  previousEventId?: string;
 };
 
 export const emptyIntakeDraft: IntakeDraft = {

@@ -627,8 +627,8 @@
       "textHelp": "Wenn der Link nicht lesbar ist, fügen Sie den Ankündigungstext ein.",
       "posterLabel": "Plakat hinzufügen (optional)",
       "posterHelp": "Verwenden Sie ein JPEG, PNG oder WebP bis 4 MB, das Sie teilen dürfen.",
-      "posterInvalid": "Wählen Sie ein JPEG, PNG oder WebP unter 4 MB.",
-      "reviewDraft": "Entwurf prüfen",
+      "posterInvalid": "Diese Datei konnte nicht verwendet werden. Du kannst ohne Plakat fortfahren.",
+      "reviewDraft": "Weiter",
       "preparing": "Entwurf wird vorbereitet…",
       "linkUnavailable": "Der Link konnte nicht gelesen werden. Fügen Sie die Veranstaltungsdaten ein.",
       "voiceUnavailable": "Die Aufnahme konnte nicht transkribiert werden. Versuchen Sie es erneut oder schreiben Sie die Angaben.",
@@ -636,7 +636,10 @@
       "intakeUnavailable": "Entwurf konnte nicht erstellt werden. Versuchen Sie es erneut oder nutzen Sie das Formular.",
       "microphoneUnavailable": "Das Mikrofon ist nicht verfügbar. Fügen Sie Text ein oder schreiben Sie die Angaben.",
       "coverAttached": "Titelbild hinzugefügt",
-      "removePoster": "Titelbild entfernen"
+      "removePoster": "Titelbild entfernen",
+      "publish": "Veranstaltung veröffentlichen",
+      "openExisting": "Bereits veröffentlicht: {title}",
+      "openPrevious": "Frühere Veranstaltung: {title}"
     },
     "linkedPastEvent": "Momente eines früheren Events",
     "linkedPastEventHelp": "Zeigt die Momente eines früheren Events auf dieser Seite, bis dieses Event eigene hat. Nur Admins können dies festlegen.",

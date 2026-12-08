@@ -627,8 +627,8 @@
       "textHelp": "リンクを読み込めない場合は告知文を貼り付けてください。",
       "posterLabel": "ポスターを追加（任意）",
       "posterHelp": "共有許可のある最大4 MBのJPEG、PNG、WebPを使用してください。",
-      "posterInvalid": "4 MB未満のJPEG、PNG、WebPを選んでください。",
-      "reviewDraft": "下書きを確認",
+      "posterInvalid": "このファイルは使用できません。ポスターなしで続けられます。",
+      "reviewDraft": "次へ",
       "preparing": "下書きを準備中…",
       "linkUnavailable": "リンクを読み込めません。イベントの詳細を貼り付けてください。",
       "voiceUnavailable": "録音を文字起こしできませんでした。再試行するか、内容を入力してください。",
@@ -636,7 +636,10 @@
       "intakeUnavailable": "下書きを準備できませんでした。再試行するか、フォームに入力してください。",
       "microphoneUnavailable": "マイクを使用できません。内容を貼り付けるか入力してください。",
       "coverAttached": "カバー画像を添付済み",
-      "removePoster": "カバー画像を削除"
+      "removePoster": "カバー画像を削除",
+      "publish": "イベントを公開",
+      "openExisting": "掲載済み：{title}",
+      "openPrevious": "過去のイベント：{title}"
     },
     "linkedPastEvent": "過去のイベントのモーメント",
     "linkedPastEventHelp": "このイベントに独自のモーメントができるまで、過去のイベントのモーメントをこのページに表示します。管理者のみ設定できます。",

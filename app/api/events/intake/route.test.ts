@@ -9,12 +9,14 @@ const mock = vi.hoisted(() => ({
   link: vi.fn(),
   transcribe: vi.fn(),
   profile: vi.fn(),
+  matches: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({
   auth: { getUser: mock.getUser }, from: mock.from, rpc: mock.rpc,
 }) }));
-vi.mock("@/lib/ai/provider", () => ({ aiChatJson: mock.ai }));
+vi.mock("@/lib/events/intake-model", () => ({ extractEventIntake: mock.ai }));
+vi.mock("@/lib/events/intake-matches", () => ({ matchIntakeDraft: mock.matches }));
 vi.mock("@/lib/events/event-suggestion", () => ({ fetchEventSourcePreview: mock.link }));
 vi.mock("@/lib/experiences/provider", () => ({ transcribe: mock.transcribe }));
 
@@ -29,6 +31,7 @@ beforeEach(() => {
   mock.from.mockReturnValue({ select: () => ({ eq: () => ({ single: mock.profile }) }) });
   mock.profile.mockResolvedValue({ data: { display_name: "Organizer", username: "organizer" } });
   mock.rpc.mockResolvedValue({ data: { allowed: true } });
+  mock.matches.mockImplementation(async (_db, _userId, draft) => draft);
 });
 
 describe("draft-only event intake", () => {

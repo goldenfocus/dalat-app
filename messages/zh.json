@@ -627,8 +627,8 @@
       "textHelp": "如果无法读取链接，请粘贴公告内容。",
       "posterLabel": "添加海报（选填）",
       "posterHelp": "请使用有权分享、大小不超过 4 MB 的 JPEG、PNG 或 WebP 图片。",
-      "posterInvalid": "请选择小于 4 MB 的 JPEG、PNG 或 WebP 图片。",
-      "reviewDraft": "检查草稿",
+      "posterInvalid": "无法使用此文件。你可以不上传海报，直接继续。",
+      "reviewDraft": "继续",
       "preparing": "正在准备草稿…",
       "linkUnavailable": "无法读取此链接。请粘贴活动详情。",
       "voiceUnavailable": "无法转写录音。请重试或输入详情。",
@@ -636,7 +636,10 @@
       "intakeUnavailable": "无法准备草稿。请重试或填写表单。",
       "microphoneUnavailable": "无法使用麦克风。请粘贴或输入详情。",
       "coverAttached": "已附上封面",
-      "removePoster": "移除封面"
+      "removePoster": "移除封面",
+      "publish": "发布活动",
+      "openExisting": "已发布：{title}",
+      "openPrevious": "以往活动：{title}"
     },
     "linkedPastEvent": "往期活动的精彩瞬间",
     "linkedPastEventHelp": "在本活动拥有自己的精彩瞬间之前，在此页面展示往期活动的精彩瞬间。仅管理员可设置。",

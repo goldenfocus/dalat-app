@@ -97,11 +97,10 @@ export default async function NewEventPage({ params, searchParams }: PageProps) 
             </span>
           </div>
         )}
-        <div className="mb-8">
+        <div className="mb-4">
           <h1 className="text-2xl font-bold">
-            {isCopying ? t("pageTitleCopy") : t("pageTitle")}
+            {isCopying ? t("pageTitleCopy") : t("createEvent")}
           </h1>
-          <p className="text-muted-foreground mt-2">{t("pageSubtitle")}</p>
         </div>
         {copyFromData ? (
           <EventForm

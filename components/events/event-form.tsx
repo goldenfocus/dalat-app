@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { normalizeVenueSearchText } from "@/lib/venues/search";
 import { hasEventMeetingPin } from "@/lib/events/location";
 import { LocationPicker } from "@/components/events/location-picker";
 import { VenueLinker } from "@/components/events/venue-linker";
@@ -517,10 +518,10 @@ export function EventForm({
     handleVenueLink,
     clearVenue,
   } = useLocationState({
-    initialVenueId: event?.venue_id ?? null,
-    initialVenueName: event?.venues?.name ?? null,
-    initialLatitude: event?.latitude ?? null,
-    initialLongitude: event?.longitude ?? null,
+    initialVenueId: event?.venue_id ?? initialIntake?.venue?.id ?? null,
+    initialVenueName: event?.venues?.name ?? initialIntake?.venue?.name ?? null,
+    initialLatitude: event?.latitude ?? initialIntake?.venue?.latitude ?? null,
+    initialLongitude: event?.longitude ?? initialIntake?.venue?.longitude ?? null,
   });
 
   // Fetch organizers on mount
@@ -685,6 +686,10 @@ export function EventForm({
     const capacityStr = formData.get("capacity") as string;
     // Use state-managed venueId (set by LocationPicker or VenueLinker)
     const venueIdToSave = venueId;
+    const previousEventId = initialIntake?.previousEventId &&
+      !isOnline && (!tribeId || tribeVisibility === "public") && venueIdToSave === initialIntake.venue?.id &&
+      normalizeVenueSearchText(title) === normalizeVenueSearchText(initialIntake.title)
+      ? initialIntake.previousEventId : null;
     const normalizedDescription = description.trim()
       || t("descriptionAutoFill", { title: title.trim() });
     const normalizedOnlineLink = normalizeUrl(onlineLink.trim());
@@ -1186,6 +1191,7 @@ export function EventForm({
                 ticket_tiers: ticketTiers.length > 0 ? ticketTiers : null,
                 created_by: userId,
                 status: "published",
+                ...(previousEventId && { linked_past_event_id: previousEventId }),
                 source_locale: null,
                 organizer_id: organizerId,
                 venue_id: venueIdToSave || null,
@@ -1305,7 +1311,7 @@ export function EventForm({
   );
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit} className={isEditing ? undefined : "relative"}>
       <Card>
         <CardContent className="p-6 space-y-6">
           <div className="space-y-2">
@@ -1408,7 +1414,9 @@ export function EventForm({
                         latitude: copyDefaults.latitude,
                         longitude: copyDefaults.longitude,
                       }
-                    : initialIntake && (initialIntake.locationName || initialIntake.address)
+                    : initialIntake?.venue
+                      ? { ...initialIntake.venue, type: "venue", venueId: initialIntake.venue.id }
+                      : initialIntake && (initialIntake.locationName || initialIntake.address)
                       ? {
                           type: "place",
                           name: initialIntake.locationName || initialIntake.address,
@@ -1419,7 +1427,7 @@ export function EventForm({
                         }
                       : null
               }
-              defaultVenueId={event?.venue_id}
+              defaultVenueId={event?.venue_id ?? initialIntake?.venue?.id}
               onLocationSelect={handleLocationSelect}
               onVenueIdChange={(id) => {
                 if (!id) {
@@ -2035,34 +2043,23 @@ export function EventForm({
 
             </CollapsibleContent>
           </Collapsible>
-
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-
-          <Button
-            type="submit"
-            // Preselected tribe still loading — don't let a personal event slip out before it lands
-            disabled={
-              isPending ||
-              (!isEditing &&
-                !!initialTribeSlug &&
-                tribesLoadState === "loading")
-            }
-            className="w-full"
-          >
-            {isPending
-              ? isEditing
-                ? t("saving")
-                : recurrence.isRecurring
-                  ? t("creatingSeries")
-                  : t("creating")
-              : isEditing
-                ? t("saveChanges")
-                : recurrence.isRecurring
-                  ? t("createRecurringEvent")
-                  : t("createEvent")}
-          </Button>
         </CardContent>
       </Card>
+
+      <div className={isEditing
+        ? "p-4"
+        : "sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t bg-background py-2 lg:bottom-0"}>
+        {error && <p role="alert" className="mb-2 text-sm text-destructive">{error}</p>}
+        <Button
+          type="submit"
+          disabled={isPending || !!createdEvent || (!isEditing && !!initialTribeSlug && tribesLoadState === "loading")}
+          className="w-full min-h-11"
+        >
+          {isPending
+            ? isEditing ? t("saving") : recurrence.isRecurring ? t("creatingSeries") : t("creating")
+            : isEditing ? t("saveChanges") : recurrence.isRecurring ? t("createRecurringEvent") : t("intake.publish")}
+        </Button>
+      </div>
 
       {/* Post-creation celebration modal */}
       {createdEvent && (

@@ -627,8 +627,8 @@
       "textHelp": "링크를 읽을 수 없으면 안내문을 붙여넣으세요.",
       "posterLabel": "포스터 추가(선택)",
       "posterHelp": "공유 권한이 있는 4 MB 이하의 JPEG, PNG 또는 WebP를 사용하세요.",
-      "posterInvalid": "4 MB 미만의 JPEG, PNG 또는 WebP를 선택하세요.",
-      "reviewDraft": "초안 검토",
+      "posterInvalid": "이 파일을 사용할 수 없습니다. 포스터 없이 계속할 수 있습니다.",
+      "reviewDraft": "계속",
       "preparing": "초안 준비 중…",
       "linkUnavailable": "이 링크를 읽을 수 없습니다. 이벤트 내용을 붙여넣어 주세요.",
       "voiceUnavailable": "녹음을 텍스트로 변환할 수 없습니다. 다시 시도하거나 입력해 주세요.",
@@ -636,7 +636,10 @@
       "intakeUnavailable": "초안을 만들 수 없습니다. 다시 시도하거나 양식을 작성하세요.",
       "microphoneUnavailable": "마이크를 사용할 수 없습니다. 내용을 붙여넣거나 직접 입력하세요.",
       "coverAttached": "표지 첨부됨",
-      "removePoster": "표지 삭제"
+      "removePoster": "표지 삭제",
+      "publish": "이벤트 게시",
+      "openExisting": "이미 게시된 이벤트: {title}",
+      "openPrevious": "이전 이벤트: {title}"
     },
     "linkedPastEvent": "지난 이벤트의 모먼트",
     "linkedPastEventHelp": "이 이벤트에 자체 모먼트가 생길 때까지 지난 이벤트의 모먼트를 이 페이지에 표시합니다. 관리자만 설정할 수 있습니다.",

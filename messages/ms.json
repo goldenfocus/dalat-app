@@ -627,8 +627,8 @@
       "textHelp": "Jika pautan tidak dapat dibaca, tampalkan teks pengumuman.",
       "posterLabel": "Tambah poster (pilihan)",
       "posterHelp": "Gunakan JPEG, PNG atau WebP sehingga 4 MB yang anda dibenarkan kongsi.",
-      "posterInvalid": "Pilih JPEG, PNG atau WebP di bawah 4 MB.",
-      "reviewDraft": "Semak draf",
+      "posterInvalid": "Fail ini tidak dapat digunakan. Anda boleh teruskan tanpa poster.",
+      "reviewDraft": "Teruskan",
       "preparing": "Menyediakan draf…",
       "linkUnavailable": "Pautan tidak dapat dibaca. Tampalkan butiran acara.",
       "voiceUnavailable": "Rakaman tidak dapat ditranskripsikan. Cuba lagi atau taip butirannya.",
@@ -636,7 +636,10 @@
       "intakeUnavailable": "Draf tidak dapat disediakan. Cuba lagi atau isi borang.",
       "microphoneUnavailable": "Mikrofon tidak tersedia. Tampal atau taip butirannya.",
       "coverAttached": "Imej muka depan dilampirkan",
-      "removePoster": "Buang imej muka depan"
+      "removePoster": "Buang imej muka depan",
+      "publish": "Terbitkan acara",
+      "openExisting": "Sudah diterbitkan: {title}",
+      "openPrevious": "Acara terdahulu: {title}"
     },
     "linkedPastEvent": "Detik daripada acara lepas",
     "linkedPastEventHelp": "Paparkan detik acara lepas di halaman ini sehingga acara ini mempunyai detiknya sendiri. Hanya pentadbir boleh menetapkannya.",

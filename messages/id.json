@@ -627,8 +627,8 @@
       "textHelp": "Jika tautan tidak bisa dibaca, tempel teks pengumumannya.",
       "posterLabel": "Tambah poster (opsional)",
       "posterHelp": "Gunakan JPEG, PNG, atau WebP hingga 4 MB yang boleh Anda bagikan.",
-      "posterInvalid": "Pilih JPEG, PNG, atau WebP di bawah 4 MB.",
-      "reviewDraft": "Tinjau draf",
+      "posterInvalid": "File ini tidak dapat digunakan. Anda bisa melanjutkan tanpa poster.",
+      "reviewDraft": "Lanjutkan",
       "preparing": "Menyiapkan draf…",
       "linkUnavailable": "Tautan tidak dapat dibaca. Tempel detail acaranya.",
       "voiceUnavailable": "Rekaman tidak bisa ditranskripsikan. Coba lagi atau ketik detailnya.",
@@ -636,7 +636,10 @@
       "intakeUnavailable": "Draf tidak dapat dibuat. Coba lagi atau isi formulir.",
       "microphoneUnavailable": "Mikrofon tidak tersedia. Tempel atau ketik detailnya.",
       "coverAttached": "Sampul terlampir",
-      "removePoster": "Hapus sampul"
+      "removePoster": "Hapus sampul",
+      "publish": "Publikasikan acara",
+      "openExisting": "Sudah dipublikasikan: {title}",
+      "openPrevious": "Acara sebelumnya: {title}"
     },
     "linkedPastEvent": "Momen dari acara sebelumnya",
     "linkedPastEventHelp": "Tampilkan momen acara sebelumnya di halaman ini sampai acara ini punya momennya sendiri. Hanya admin yang bisa mengaturnya.",

@@ -641,8 +641,8 @@
       "textHelp": "If a link can’t be read, paste the announcement text.",
       "posterLabel": "Add a poster (optional)",
       "posterHelp": "Use a JPEG, PNG, or WebP you have permission to share, up to 4 MB.",
-      "posterInvalid": "Choose a JPEG, PNG, or WebP under 4 MB.",
-      "reviewDraft": "Review draft",
+      "posterInvalid": "This file couldn’t be used. You can continue without a poster.",
+      "reviewDraft": "Continue",
       "preparing": "Preparing your draft…",
       "linkUnavailable": "We couldn’t read this link. Paste the event details instead.",
       "voiceUnavailable": "We couldn’t transcribe the recording. Try again or type the details.",
@@ -650,7 +650,10 @@
       "intakeUnavailable": "We couldn’t prepare the draft. Try again or fill in the form.",
       "microphoneUnavailable": "The microphone isn’t available. Paste or type the details instead.",
       "coverAttached": "Cover attached",
-      "removePoster": "Remove cover"
+      "removePoster": "Remove cover",
+      "publish": "Publish event",
+      "openExisting": "Already listed: {title}",
+      "openPrevious": "Previous event: {title}"
     },
     "linkedPastEvent": "Moments from a past event",
     "linkedPastEventHelp": "Show a past event's moments on this page until this event has its own. Only admins can set this.",

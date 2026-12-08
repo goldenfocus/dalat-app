@@ -627,8 +627,8 @@
       "textHelp": "Si no se puede leer el enlace, pega el texto del anuncio.",
       "posterLabel": "Añadir un cartel (opcional)",
       "posterHelp": "Usa un JPEG, PNG o WebP de hasta 4 MB que puedas compartir.",
-      "posterInvalid": "Elige un JPEG, PNG o WebP de menos de 4 MB.",
-      "reviewDraft": "Revisar el borrador",
+      "posterInvalid": "No se pudo usar este archivo. Puedes continuar sin cartel.",
+      "reviewDraft": "Continuar",
       "preparing": "Preparando el borrador…",
       "linkUnavailable": "No se pudo leer el enlace. Pega los datos del evento.",
       "voiceUnavailable": "No se pudo transcribir el audio. Inténtalo otra vez o escribe los datos.",
@@ -636,7 +636,10 @@
       "intakeUnavailable": "No se pudo preparar el borrador. Inténtalo de nuevo o rellena el formulario.",
       "microphoneUnavailable": "El micrófono no está disponible. Pega o escribe los datos.",
       "coverAttached": "Portada adjunta",
-      "removePoster": "Quitar portada"
+      "removePoster": "Quitar portada",
+      "publish": "Publicar evento",
+      "openExisting": "Ya publicado: {title}",
+      "openPrevious": "Evento anterior: {title}"
     },
     "linkedPastEvent": "Momentos de un evento pasado",
     "linkedPastEventHelp": "Muestra los momentos de un evento pasado en esta página hasta que este evento tenga los suyos. Solo los administradores pueden configurarlo.",

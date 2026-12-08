@@ -641,8 +641,8 @@
       "textHelp": "Si le lien est illisible, collez le texte de l’annonce.",
       "posterLabel": "Ajouter une affiche (facultatif)",
       "posterHelp": "Utilisez un JPEG, PNG ou WebP de 4 Mo maximum que vous pouvez partager.",
-      "posterInvalid": "Choisissez un JPEG, PNG ou WebP de moins de 4 Mo.",
-      "reviewDraft": "Vérifier le brouillon",
+      "posterInvalid": "Ce fichier n’a pas pu être utilisé. Vous pouvez continuer sans affiche.",
+      "reviewDraft": "Continuer",
       "preparing": "Préparation du brouillon…",
       "linkUnavailable": "Impossible de lire ce lien. Collez plutôt le texte de l’annonce.",
       "voiceUnavailable": "Impossible de transcrire l’enregistrement. Réessayez ou écrivez les informations.",
@@ -650,7 +650,10 @@
       "intakeUnavailable": "Impossible de préparer le brouillon. Réessayez ou remplissez le formulaire.",
       "microphoneUnavailable": "Le micro est indisponible. Collez ou écrivez les informations.",
       "coverAttached": "Image de couverture jointe",
-      "removePoster": "Retirer l’image"
+      "removePoster": "Retirer l’image",
+      "publish": "Publier l’événement",
+      "openExisting": "Déjà publié : {title}",
+      "openPrevious": "Événement précédent : {title}"
     },
     "linkedPastEvent": "Moments d'un événement passé",
     "linkedPastEventHelp": "Afficher les moments d'un événement passé sur cette page jusqu'à ce que cet événement ait les siens. Réservé aux administrateurs.",

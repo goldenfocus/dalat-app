@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Clipboard, Mic, PencilLine } from "lucide-react";
+import { Mic, PencilLine } from "lucide-react";
+import { Link } from "@/lib/i18n/routing";
 import { Button } from "@/components/ui/button";
 import { EventForm } from "./event-form";
 import {
@@ -13,7 +14,6 @@ import { recordingMime } from "@/lib/experiences/recording";
 import type { UserRole } from "@/lib/types";
 
 type InputMode = "talk" | "paste" | "form";
-const modeIcons = { talk: Mic, paste: Clipboard, form: PencilLine };
 const errorLabels = {
   link_unavailable: "linkUnavailable",
   voice_unavailable: "voiceUnavailable",
@@ -37,7 +37,7 @@ export function EventIntake({ userId, userRole, initialTribeSlug }: {
 }) {
   const t = useTranslations("eventForm.intake");
   const locale = useLocale();
-  const [mode, setMode] = useState<InputMode | null>(null);
+  const [mode, setMode] = useState<InputMode>("paste");
   const [draft, setDraft] = useState<IntakeDraft | null>(null);
   const [source, setSource] = useState("");
   const [spoken, setSpoken] = useState("");
@@ -74,10 +74,10 @@ export function EventIntake({ userId, userRole, initialTribeSlug }: {
   }, []);
 
   useEffect(() => {
-    if (mode) nextHeading.current?.focus();
+    if (mode !== "paste" || draft) nextHeading.current?.focus();
   }, [mode, draft]);
 
-  function choose(next: InputMode | null) {
+  function choose(next: InputMode) {
     setIssue("");
     setMode(next);
   }
@@ -176,15 +176,17 @@ export function EventIntake({ userId, userRole, initialTribeSlug }: {
       !draft.title && t("fieldName"),
       !draft.date && t("fieldDate"),
       !draft.time && t("fieldTime"),
-      (!draft.locationName || !draft.address) && t("fieldPlace"),
+      (!draft.venue && (!draft.locationName || !draft.address)) && t("fieldPlace"),
     ].filter(Boolean) : [];
     return <div className="space-y-4">
       <h2 ref={nextHeading} tabIndex={-1} className="text-xl font-semibold">{t(draft ? "reviewTitle" : "form")}</h2>
-      {draft && <div className="space-y-2 rounded-lg border bg-muted/40 p-3 text-sm">
-        <p>{t("reviewHelp")}</p>
+      {draft && (missing.length > 0 || draft.existingEvent || draft.sourceUrl || spoken) && <div className="space-y-2 text-sm">
         {missing.length > 0 && <p className="font-medium">
           {t("missingDetails", { details: new Intl.ListFormat(locale).format(missing as string[]) })}
         </p>}
+        {draft.existingEvent && <Link className="block font-medium text-primary underline" href={`/events/${draft.existingEvent.slug}`}>
+          {t(draft.existingEvent.sameDate ? "openExisting" : "openPrevious", { title: draft.existingEvent.title })}
+        </Link>}
         {draft.sourceUrl && <p className="break-all"><span className="font-medium">{t("sourceReference")}: </span>{draft.sourceUrl}</p>}
         {spoken && <details><summary className="cursor-pointer">{t("yourRecording")}</summary><p className="whitespace-pre-wrap pt-2">{spoken}</p></details>}
       </div>}
@@ -194,26 +196,8 @@ export function EventIntake({ userId, userRole, initialTribeSlug }: {
     </div>;
   }
 
-  if (!mode) {
-    return <section aria-label={t("chooseTitle")} className="space-y-4">
-      <h2 className="text-lg font-semibold">{t("chooseTitle")}</h2>
-      <div className="grid gap-3">
-        {(["talk", "paste", "form"] as const).map((value) => {
-          const Icon = modeIcons[value];
-          return <button key={value} type="button" onClick={() => choose(value)}
-            className="flex min-h-16 items-center gap-3 rounded-xl border bg-card p-3 text-start hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
-            <Icon aria-hidden="true" className="size-5 shrink-0 text-primary" />
-            <span><span className="block font-semibold">{t(value)}</span>
-              <span className="block text-sm text-muted-foreground">{t(`${value}Detail`)}</span></span>
-          </button>;
-        })}
-      </div>
-    </section>;
-  }
-
   return <section className="space-y-4" aria-busy={busy}>
-    <Button type="button" variant="ghost" disabled={busy || recording || starting} onClick={() => choose(null)}>{t("changeMethod")}</Button>
-    <h2 ref={nextHeading} tabIndex={-1} className="text-xl font-semibold">{t(mode)}</h2>
+    {mode === "talk" && <h2 ref={nextHeading} tabIndex={-1} className="text-xl font-semibold">{t("talk")}</h2>}
     {mode === "talk" ? <>
       <p className="text-sm text-muted-foreground">{t("recordHelp")}</p>
       <Button type="button" variant="outline" disabled={busy || starting}
@@ -230,10 +214,34 @@ export function EventIntake({ userId, userRole, initialTribeSlug }: {
         onChange={(event) => setSource(event.target.value)}
         placeholder={t("textPlaceholder")}
         className="w-full rounded-lg border bg-background p-3 text-base" />
-      <p className="text-sm text-muted-foreground">{t("textHelp")}</p>
     </>}
+    {issue && <p role="alert" className="text-sm text-destructive">{issue}</p>}
     <div className="space-y-2">
-      <label htmlFor="event-intake-poster" className="block text-sm font-medium">{t("posterLabel")}</label>
+      <Button type="button" disabled={busy || recording || starting || (mode === "talk" ? !voiceBlob : !(source.trim() || poster))}
+        className="w-full min-h-11" onClick={() => void prepare()}>{t(busy ? "preparing" : "reviewDraft")}</Button>
+      <div className="flex flex-wrap gap-2">
+        {mode === "paste" && <Button type="button" variant="ghost" disabled={busy} onClick={() => choose("talk")}>
+          <Mic aria-hidden="true" />{t("talk")}
+        </Button>}
+        <Button type="button" variant="ghost" disabled={busy || recording || starting} onClick={() => {
+          if (!source.trim() && !poster) {
+            choose("form");
+            return;
+          }
+          const linkOnly = /^https?:\/\/\S+$/i.test(source.trim());
+          setDraft({
+            ...emptyIntakeDraft,
+            description: linkOnly ? "" : source,
+            ...(linkOnly ? { sourceUrl: source.trim() } : {}),
+          });
+        }}><PencilLine aria-hidden="true" />{t("form")}</Button>
+      </div>
+    </div>
+    {mode === "paste" && <details className="space-y-2">
+      <summary className="min-h-11 w-fit cursor-pointer py-3 text-sm text-muted-foreground">
+        {poster?.name ?? t("posterLabel")}
+      </summary>
+      <label htmlFor="event-intake-poster" className="sr-only">{t("posterLabel")}</label>
       <input id="event-intake-poster" type="file" accept={FLYER_MIME_TYPES.join(",")} disabled={busy}
         onChange={(event) => {
           const file = event.target.files?.[0] ?? null;
@@ -246,20 +254,7 @@ export function EventIntake({ userId, userRole, initialTribeSlug }: {
           setPosterUrl(posterPreview.current);
         }} className="max-w-full text-sm" />
       <p className="text-sm text-muted-foreground">{t("posterHelp")}</p>
-      {posterIssue && <p role="alert" className="text-sm text-destructive">{t("posterInvalid")}</p>}
-    </div>
-    {issue && <p role="alert" className="text-sm text-destructive">{issue}</p>}
-    <div className="flex flex-wrap gap-2">
-      <Button type="button" disabled={busy || recording || starting || (mode === "talk" ? !voiceBlob : !(source.trim() || poster))}
-        onClick={() => void prepare()}>{t(busy ? "preparing" : "reviewDraft")}</Button>
-      <Button type="button" variant="ghost" disabled={busy || recording || starting} onClick={() => {
-        const linkOnly = /^https?:\/\/\S+$/i.test(source.trim());
-        setDraft({
-          ...emptyIntakeDraft,
-          description: linkOnly ? "" : source,
-          ...(linkOnly ? { sourceUrl: source.trim() } : {}),
-        });
-      }}>{t("form")}</Button>
-    </div>
+      {posterIssue && <p role="alert" className="text-sm text-muted-foreground">{t("posterInvalid")}</p>}
+    </details>}
   </section>;
 }

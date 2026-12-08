@@ -627,8 +627,8 @@
       "textHelp": "Nếu không đọc được đường dẫn, hãy dán nội dung thông báo.",
       "posterLabel": "Thêm áp phích (không bắt buộc)",
       "posterHelp": "Dùng ảnh JPEG, PNG hoặc WebP bạn được phép chia sẻ, tối đa 4 MB.",
-      "posterInvalid": "Chọn ảnh JPEG, PNG hoặc WebP dưới 4 MB.",
-      "reviewDraft": "Xem bản nháp",
+      "posterInvalid": "Không dùng được tệp này. Bạn vẫn có thể tiếp tục mà không cần ảnh.",
+      "reviewDraft": "Tiếp tục",
       "preparing": "Đang chuẩn bị bản nháp…",
       "linkUnavailable": "Không đọc được đường dẫn này. Hãy dán nội dung sự kiện.",
       "voiceUnavailable": "Không chuyển được bản ghi âm thành văn bản. Hãy thử lại hoặc nhập nội dung.",
@@ -636,7 +636,10 @@
       "intakeUnavailable": "Không tạo được bản nháp. Hãy thử lại hoặc điền biểu mẫu.",
       "microphoneUnavailable": "Không dùng được micrô. Hãy dán hoặc nhập nội dung.",
       "coverAttached": "Đã đính kèm ảnh bìa",
-      "removePoster": "Xóa ảnh bìa"
+      "removePoster": "Xóa ảnh bìa",
+      "publish": "Đăng sự kiện",
+      "openExisting": "Sự kiện đã đăng: {title}",
+      "openPrevious": "Sự kiện trước: {title}"
     },
     "linkedPastEvent": "Khoảnh khắc từ sự kiện trước",
     "linkedPastEventHelp": "Hiển thị khoảnh khắc của một sự kiện trước trên trang này cho đến khi sự kiện này có khoảnh khắc riêng. Chỉ quản trị viên mới có thể thiết lập.",
