@@ -134,8 +134,10 @@ describe("POST /api/import/scout", () => {
     expect(mocks.createClient).not.toHaveBeenCalled();
   });
 
-  it("returns 400 before a DB write when only one source image is sent", async () => {
+  it("accepts one source image and keeps the event in review as a draft", async () => {
     vi.stubEnv("SCOUT_INGEST_KEY", "scout-secret");
+    const supabase = mockSupabase();
+    mocks.createClient.mockReturnValue(supabase);
     const response = await POST(
       request(
         {
@@ -145,11 +147,12 @@ describe("POST /api/import/scout", () => {
         "Bearer scout-secret",
       ),
     );
-    expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toMatchObject({
-      error: "Invalid payload",
-    });
-    expect(mocks.createClient).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ status: "draft" });
+    expect(supabase.inserts).toContainEqual(expect.objectContaining({
+      table: "events",
+      row: expect.objectContaining({ status: "draft", image_url: "https://cdn.dalat.app/event-media/x.jpg" }),
+    }));
   });
 
   it("returns 400 before a DB write when images and visual_gap_reason are missing", async () => {
