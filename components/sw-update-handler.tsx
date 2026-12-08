@@ -28,7 +28,7 @@ export function SwUpdateHandler() {
     const canReload = () => {
       const path = window.location.pathname;
       return !isExperienceEditorPath(path) && !isArrivalWorkspacePath(path)
-        && !/^\/(?:[a-z]{2}\/)?rentals\/new\/?$/.test(path) && !isMomentUploadActive();
+        && !/^\/(?:[a-z]{2}\/)?(?:events|rentals)\/new\/?$/.test(path) && !isMomentUploadActive();
     };
 
     // Listen for messages from the service worker

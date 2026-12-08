@@ -329,10 +329,13 @@ async function getEvent(slug: string): Promise<GetEventResult> {
   // send a 308. Touching cookies first starts a streamed document, and
   // permanentRedirect then becomes a 200 + meta refresh.
   const staticClient = createStaticClient();
-  const canonicalSlug = await resolveCanonicalEventSlug(
-    staticClient ?? (await createClient()),
-    slug,
-  );
+  let canonicalSlug = staticClient ? await resolveCanonicalEventSlug(staticClient, slug) : null;
+  let supabase: Awaited<ReturnType<typeof createClient>> | undefined;
+  if (!canonicalSlug) {
+    // Members-only events are resolved with the viewer's session and normal RLS.
+    supabase = await createClient();
+    canonicalSlug = await resolveCanonicalEventSlug(supabase, slug);
+  }
   if (!canonicalSlug) {
     return { type: "not_found" };
   }
@@ -340,7 +343,7 @@ async function getEvent(slug: string): Promise<GetEventResult> {
     return { type: "redirect", newSlug: canonicalSlug };
   }
 
-  const supabase = await createClient();
+  supabase ??= await createClient();
 
   // Include organizer's owner profile for avatar fallback when organizer has no logo.
   // Use limit(1), not .single(): a 406 miss would skip the redirect path above.

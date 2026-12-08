@@ -3,7 +3,7 @@
 //
 // IMPORTANT: Update SW_VERSION when deploying new features
 // This triggers the update flow for all users
-const SW_VERSION = '1.0.138';
+const SW_VERSION = '1.0.139';
 
 const APP_URL = self.location.origin;
 
