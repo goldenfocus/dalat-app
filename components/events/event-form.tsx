@@ -1140,6 +1140,7 @@ export function EventForm({
                 normalizedDescription,
               );
               triggerAIProcessing(seriesData.first_event_id);
+              void fetch("/api/events/published", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id:seriesData.first_event_id})}).catch(() => {});
             }
 
             const seriesHref = `/series/${seriesData.slug}`;
@@ -1263,6 +1264,7 @@ export function EventForm({
               normalizedDescription,
             );
             triggerAIProcessing(data.id);
+            void fetch("/api/events/published", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id:data.id})}).catch(() => {});
             pingSearchEngines(["/events/upcoming", "/"]);
 
             await importMusic([data.id]);

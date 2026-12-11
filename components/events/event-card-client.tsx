@@ -1,5 +1,6 @@
 "use client";
 
+import { flyerSource } from "@/lib/events/automatic-flyer";
 import { OriginalText } from "@/components/ui/original-text";
 import { eventImageAlt } from "@/lib/events/image-alt";
 
@@ -7,7 +8,7 @@ import { memo } from "react";
 import Image from "next/image";
 import { useRouter } from "@/lib/i18n/routing";
 import { Calendar, MapPin, Users, Clock } from "lucide-react";
-import { useTranslations, useFormatter } from "next-intl";
+import { useLocale, useTranslations, useFormatter } from "next-intl";
 import { EventDefaultImage } from "@/components/events/event-default-image";
 import { SeriesBadge } from "@/components/events/series-badge";
 import { formatEventClockLabel } from "@/lib/events/schedule-time-display";
@@ -61,6 +62,8 @@ export const EventCardClient = memo(function EventCardClient({
 }: EventCardProps) {
   const t = useTranslations("events");
   const format = useFormatter();
+  const locale = useLocale();
+  const mediaSrc = flyerSource(event.image_url, event.slug, locale);
   const router = useRouter();
   const { prefetchEvent, prefetchEventCounts } = usePrefetch();
 
@@ -166,7 +169,7 @@ export const EventCardClient = memo(function EventCardClient({
             {hasCustomImage ? (
               imageIsVideo ? (
                 <video
-                  src={event.image_url!}
+                  src={mediaSrc!}
                   className={`w-full h-full ${event.image_fit === "cover" ? "object-cover" : "object-contain bg-black"}`}
                   style={
                     event.image_fit === "cover" && event.focal_point
@@ -186,7 +189,7 @@ export const EventCardClient = memo(function EventCardClient({
                   {event.image_fit !== "cover" && (
                     <Image
                       loader={cloudflareLoader}
-                      src={event.image_url!}
+                      src={mediaSrc!}
                       alt=""
                       fill
                       sizes="(max-width: 640px) 45vw, (max-width: 1024px) 33vw, 25vw"
@@ -197,7 +200,7 @@ export const EventCardClient = memo(function EventCardClient({
                   {/* Main image */}
                   <Image
                     loader={cloudflareLoader}
-                    src={event.image_url!}
+                    src={mediaSrc!}
                     alt={eventImageAlt(event, displayTitle)}
                     fill
                     sizes="(max-width: 640px) 45vw, (max-width: 1024px) 33vw, 25vw"
@@ -270,7 +273,7 @@ export const EventCardClient = memo(function EventCardClient({
             {hasCustomImage && !imageIsVideo && (
               <Image
                 loader={cloudflareLoader}
-                src={event.image_url!}
+                src={mediaSrc!}
                 alt=""
                 fill
                 sizes="(max-width: 640px) 45vw, (max-width: 1024px) 33vw, 25vw"

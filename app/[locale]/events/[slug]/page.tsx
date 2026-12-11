@@ -1,3 +1,4 @@
+import { flyerSource } from "@/lib/events/automatic-flyer";
 import { EventContactLinks } from "@/components/events/event-contact-links";
 import { hasEventProfile, publicEventName } from "@/lib/auth/event-profile";
 import { Breadcrumbs } from "@/components/navigation/breadcrumbs";
@@ -1356,7 +1357,7 @@ export default async function EventPage({ params, searchParams }: PageProps) {
       }
     >
       <EventMediaDisplay
-        src={cover.url}
+        src={flyerSource(cover.url, event.slug, locale)!}
         alt={coverAlt}
         priority
         credit={coverCredit}
@@ -1750,7 +1751,7 @@ export default async function EventPage({ params, searchParams }: PageProps) {
                       }
                     >
                       <EventMediaDisplay
-                        src={cover.url}
+                        src={flyerSource(cover.url, event.slug, locale)!}
                         alt={coverAlt}
                         credit={coverCredit}
                         creditUrl={activityMediaCreditUrl}

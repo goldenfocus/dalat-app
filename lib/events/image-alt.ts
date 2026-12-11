@@ -1,3 +1,4 @@
+import { automaticCover } from "./automatic-flyer";
 /** Keep illustrative covers disclosed even in small cards and future occurrences. */
 export function eventImageAlt(
   event: {
@@ -6,6 +7,7 @@ export function eventImageAlt(
   },
   title: string,
 ): string {
+  if (automaticCover(event.image_url)) return `AI-generated illustration; not an actual event photo. ${title}`;
   const metadata = event.source_metadata;
   if (metadata?.activity_media_url !== event.image_url) return title;
   const alt = metadata?.activity_media_alt;

@@ -51,12 +51,12 @@ export async function POST(request: Request) {
   await touchWorkerHeartbeat();
 
   return NextResponse.json({
-    jobs: (jobs ?? []).map((job: { id: string; context: string; prompt: string; width: number; height: number }) => ({
+    jobs: (jobs ?? []).map((job: { id: string; context: string; prompt: string; width: number; height: number; r2_key?: string }) => ({
       id: job.id,
       context: job.context,
       prompt: job.prompt,
-      width: job.width,
-      height: job.height,
+      width: job.r2_key?.startsWith("ai-fallback/") ? 832 : job.width,
+      height: job.r2_key?.startsWith("ai-fallback/") ? 1040 : job.height,
     })),
   });
 }

@@ -1,3 +1,4 @@
+import { flyerSource } from "@/lib/events/automatic-flyer";
 import { AutomaticCoverCaption } from "@/components/events/automatic-cover-caption";
 import { isGeneratedEventFallback } from "@/lib/events/event-cover";
 import { eventImageAlt } from "@/lib/events/image-alt";
@@ -72,7 +73,7 @@ export function EventCardFramedServer({
   locale,
   labels,
 }: EventCardFramedServerProps) {
-  const coverUrl = getCardCoverUrl(event.image_url, social);
+  const coverUrl = flyerSource(getCardCoverUrl(event.image_url, social), event.slug, locale);
   const hasCustomImage = !!coverUrl;
   const isFallbackCover = hasCustomImage && coverUrl !== event.image_url;
   const imageIsVideo = isVideoUrl(coverUrl);
@@ -231,7 +232,7 @@ export function EventCardFramedServer({
           <h3 className="font-semibold text-sm sm:text-base leading-snug line-clamp-2 min-h-[2.5rem] mb-2">
             {displayTitle}
           </h3>
-          {isGeneratedEventFallback(coverUrl) && <AutomaticCoverCaption />}
+          {isGeneratedEventFallback(getCardCoverUrl(event.image_url, social)) && <AutomaticCoverCaption />}
 
           <div className="flex flex-col gap-1 text-xs sm:text-sm text-muted-foreground">
             <div className="flex items-center gap-2">

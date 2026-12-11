@@ -1,5 +1,6 @@
 "use client";
 
+import { flyerSource } from "@/lib/events/automatic-flyer";
 import { AutomaticCoverCaption } from "@/components/events/automatic-cover-caption";
 import { isGeneratedEventFallback } from "@/lib/events/event-cover";
 import { memo } from "react";
@@ -76,7 +77,7 @@ export const EventImmersiveCard = memo(function EventImmersiveCard({
   const isFull = event.capacity ? goingSpots >= event.capacity : false;
 
   const isPast = isEventPast(event.starts_at, event.ends_at);
-  const coverUrl = getCardCoverUrl(event.image_url, social);
+  const coverUrl = flyerSource(getCardCoverUrl(event.image_url, social), event.slug, locale);
   const hasCustomImage = !!coverUrl;
   const isFallbackCover = hasCustomImage && coverUrl !== event.image_url;
   const imageIsVideo = isVideoUrl(coverUrl);
@@ -193,7 +194,7 @@ export const EventImmersiveCard = memo(function EventImmersiveCard({
         <h3 className="font-bold text-xl sm:text-2xl mb-3 line-clamp-2 drop-shadow-lg">
           {displayTitle}
         </h3>
-        {isGeneratedEventFallback(coverUrl) && <AutomaticCoverCaption />}
+        {isGeneratedEventFallback(getCardCoverUrl(event.image_url, social)) && <AutomaticCoverCaption />}
 
         <div className="flex flex-col gap-2 text-sm sm:text-base text-white/90">
           <div className="flex items-center gap-2">

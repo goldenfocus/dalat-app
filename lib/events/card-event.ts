@@ -1,3 +1,5 @@
+import { automaticCover } from "./automatic-flyer";
+import { isDefaultImageUrl } from "@/lib/media-utils";
 import type { CardEvent } from "@/lib/types";
 
 /**
@@ -31,12 +33,13 @@ export function cardSourceMetadata(
  * Strip a full row down to the fields cards actually render. Call it on the
  * server, wherever an event is handed to a client component.
  */
-export function toCardEvent(event: CardEvent): CardEvent {
+export function toCardEvent(event: CardEvent & { fallback_image_url?: string | null }): CardEvent {
   return {
     id: event.id,
     slug: event.slug,
     title: event.title,
-    image_url: event.image_url,
+    image_url: (!event.image_url || isDefaultImageUrl(event.image_url)) && automaticCover(event.fallback_image_url)
+      ? event.fallback_image_url! : event.image_url,
     image_fit: event.image_fit,
     focal_point: event.focal_point,
     location_name: event.location_name,

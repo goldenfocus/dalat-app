@@ -1,3 +1,4 @@
+import { EventCoversLive } from "@/components/events/event-covers-live";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Script from "next/script";
@@ -156,6 +157,7 @@ export default async function LocaleLayout({ children, params }: Props) {
               <DeferredNotificationPrompt />
               <DeferredSwUpdateHandler />
               <DeferredAppFreshnessHandler />
+              <EventCoversLive />
               <DeferredLocaleMismatchBanner />
               <DeferredInstallAppBanner />
               <DeferredIosViewportAnchor />

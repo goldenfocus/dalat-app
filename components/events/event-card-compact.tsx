@@ -1,5 +1,6 @@
 "use client";
 
+import { flyerSource } from "@/lib/events/automatic-flyer";
 import { AutomaticCoverCaption } from "@/components/events/automatic-cover-caption";
 import { isGeneratedEventFallback } from "@/lib/events/event-cover";
 import { eventImageAlt } from "@/lib/events/image-alt";
@@ -75,7 +76,7 @@ export const EventCardCompact = memo(function EventCardCompact({
     }
   };
 
-  const coverUrl = getCardCoverUrl(event.image_url, social);
+  const coverUrl = flyerSource(getCardCoverUrl(event.image_url, social), event.slug, locale);
   const hasCustomImage = !!coverUrl;
   const imageIsVideo = isVideoUrl(coverUrl);
   const { videoRef, videoFailed } = useLazyVideo(
@@ -182,7 +183,7 @@ export const EventCardCompact = memo(function EventCardCompact({
             <h3 className="font-semibold text-sm leading-tight line-clamp-1 drop-shadow-lg">
               {displayTitle}
             </h3>
-            {isGeneratedEventFallback(coverUrl) && <AutomaticCoverCaption />}
+            {isGeneratedEventFallback(getCardCoverUrl(event.image_url, social)) && <AutomaticCoverCaption />}
           </div>
 
           {/* Hover/active state overlay */}

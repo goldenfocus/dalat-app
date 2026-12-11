@@ -1,3 +1,4 @@
+import { notifyEventFeed } from "@/lib/events/notify-feed.server";
 import { NextResponse } from "next/server";
 import { getImageJobsAdmin } from "@/lib/ai/image-jobs";
 import { saveImageVersion } from "@/lib/image-versions";
@@ -51,12 +52,14 @@ export async function POST(request: Request) {
   if (fetchError || !job) {
     return NextResponse.json({ error: "Job not found" }, { status: 404 });
   }
-  if (job.status === "done") {
+  const automatic = job.bucket === "event-media" && job.r2_key.startsWith("ai-fallback/");
+  if (job.status === "done" && !automatic) {
     return NextResponse.json({ ok: true }); // idempotent
   }
 
   const resultUrl = `https://cdn.dalat.app/${job.bucket}/${job.r2_key}`;
 
+  if (job.status !== "done") {
   const { error: updateError } = await admin
     .from("image_jobs")
     .update({
@@ -69,6 +72,14 @@ export async function POST(request: Request) {
 
   if (updateError) {
     return NextResponse.json({ error: updateError.message }, { status: 500 });
+  }
+
+  }
+
+  if (automatic) {
+    const { error } = await admin.rpc("prepare_automatic_event_cover");
+    if (error) return NextResponse.json({error: error.message},{status:503});
+    await notifyEventFeed();
   }
 
   // Version history (append-only record, not a live surface)
