@@ -90,6 +90,7 @@ const nextConfig: NextConfig = {
   // Redirects for legacy or simplified URLs
   async redirects() {
     return [
+      { source: "/buon-ko-lang/qr", destination: "/experience-media/buon-ko-lang/index.html", permanent: false },
       {
         source: "/social-house-dalat/:path*",
         destination: "/socialhouse-dalat/:path*",
