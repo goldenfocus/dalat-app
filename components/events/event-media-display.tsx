@@ -68,7 +68,7 @@ export function EventMediaDisplay({
       <button
         type="button"
         onClick={() => setLightboxOpen(true)}
-        className="w-full rounded-lg overflow-hidden relative group cursor-pointer aspect-[3/4] max-h-[60vh] md:aspect-video md:max-h-none"
+        className={src.endsWith("/flyer.png") ? "block mx-auto w-full max-w-md aspect-[4/5] rounded-lg overflow-hidden relative group cursor-pointer" : "w-full rounded-lg overflow-hidden relative group cursor-pointer aspect-[3/4] max-h-[60vh] md:aspect-video md:max-h-none"}
         aria-label="View full flyer"
       >
         <Image
