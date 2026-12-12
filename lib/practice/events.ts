@@ -1,8 +1,12 @@
 import { isGaneyaLaunchOffer } from "@/lib/arrival/ganeya-offer";
 import type { PracticeState } from "./model";
 
+export function hasPracticeTables(slug: string) {
+  return /^language-exchange-social-house-z8oc-\d{8}$/.test(slug);
+}
+
 export function isPracticeEvent(slug: string) {
-  return isGaneyaLaunchOffer(slug) || /^language-exchange-social-house-z8oc-\d{8}$/.test(slug);
+  return isGaneyaLaunchOffer(slug) || hasPracticeTables(slug);
 }
 
 export function initialPracticeState(slug: string): PracticeState {

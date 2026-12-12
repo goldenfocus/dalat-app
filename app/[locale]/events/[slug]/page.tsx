@@ -90,7 +90,7 @@ import { EventArrivalCard } from "@/components/arrival/event-arrival-card";
 import { getDrinkSelection } from "@/lib/arrival/drink-selection";
 import { StaffDeskEntry } from "@/components/arrival/staff-desk-entry";
 import { EventPractice } from "@/components/practice/event-practice";
-import { isPracticeEvent } from "@/lib/practice/events";
+import { hasPracticeTables } from "@/lib/practice/events";
 import { Linkify } from "@/lib/linkify";
 import { ExpandableText } from "@/components/ui/expandable-text";
 import { MomentsPreview, PastEventMomentsShowcase } from "@/components/moments";
@@ -1673,7 +1673,7 @@ export default async function EventPage({ params, searchParams }: PageProps) {
             </div>
           </div>
           {event.arrival_enabled && <StaffDeskEntry slug={event.slug} />}
-          {event.arrival_enabled && isPracticeEvent(event.slug) && <EventPractice slug={event.slug} />}
+          {event.arrival_enabled && hasPracticeTables(event.slug) && <EventPractice slug={event.slug} />}
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
             {/* Main content */}
             <div className="min-w-0 lg:col-span-2 space-y-6">
