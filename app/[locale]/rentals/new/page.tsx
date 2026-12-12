@@ -43,6 +43,10 @@ export default async function NewRental({ params, searchParams }: Props) {
       <h1 data-rentals-title className="text-4xl">{listing ? common("edit") : t("addListing")}</h1>
       {error && <p role="alert" className="rounded-lg border border-destructive p-3">{t("failed")}</p>}
       <form action={saveRental} className="space-y-4">
+        <label className="flex min-h-11 items-start gap-3 text-sm">
+          <input type="checkbox" required name="property" value="yes" className="mt-1 size-5 shrink-0 accent-primary" />
+          {t("propertyOnly")}
+        </label>
         {listing && <input type="hidden" name="id" value={listing.id} />}
         <input type="hidden" name="source_locale" value={listing?.source_locale || locale} />
         <label className="block">{common("title")}<input name="title" required maxLength={120} className={input} defaultValue={listing?.title} /></label>
@@ -56,7 +60,7 @@ export default async function NewRental({ params, searchParams }: Props) {
           failed: t("failed"), viewPhoto: t("viewPhoto", { number: "{number}" }),
         }} />
         <div className="flex flex-wrap gap-2">
-          <button name="status" value="draft" className="rounded-lg border px-4 py-2">{t("draft")}</button>
+          <button name="status" value="draft" formNoValidate className="rounded-lg border px-4 py-2">{t("draft")}</button>
           <button name="status" value="published" className="rounded-lg bg-primary px-4 py-2 text-primary-foreground">{t("publish")}</button>
         </div>
       </form>

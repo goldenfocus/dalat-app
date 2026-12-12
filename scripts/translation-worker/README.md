@@ -34,7 +34,7 @@ Optional environment controls:
 - `TRANSLATION_MAX_ITEMS=4`: bounded smoke test.
 - `TRANSLATION_STATE_DIR`: separate output directory for a parallel audit or targeted repair.
 
-`install.sh` also starts an independent `--recent-events --loop` worker. It checks events updated within the past 15 minutes every five seconds, with two batch lanes and separate retry state. New posts and edits therefore start without waiting for image metadata, lyrics, or historical backfills. The full sweep remains responsible for older/missed work. The Vercel publication hook returns its translation promise to `after()` and reserves 300 seconds, keeping its work alive after the immediate publish response.
+`install.sh` also starts an independent `--recent-events --loop` worker. It checks events and published property listings updated within the past 15 minutes every five seconds, with two batch lanes and separate retry state. New posts and edits therefore start without waiting for image metadata, lyrics, or historical backfills. The full sweep remains responsible for older/missed work. The Vercel publication hook returns its translation promise to `after()` and reserves 300 seconds, keeping its work alive after the immediate publish response.
 
 Event fields can mix languages: an English title or AI image description does not make a Vietnamese description English. The worker translates each field for every requested locale, and the independent reviewer checks it; the dominant source label is detected from authored prose. Originals stay on the event for the original-text control.
 

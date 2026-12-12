@@ -4869,6 +4869,7 @@
     "avatarAlt": "Grünes Herz mit Kiefern aus Đà Lạt und vietnamesischer Flagge"
   },
   "rentalsPilot": {
+    "propertyOnly": "Ich biete eine Immobilie zur Miete oder zum Kauf an. Cafés, Veranstaltungen und Aufrufe an Aussteller gehören in andere Bereiche.",
     "openViewing": "Besichtigung öffnen",
     "viewingUpdateFailed": "Die Besichtigung konnte nicht aktualisiert werden. Prüfe die Uhrzeit und versuche es erneut.",
     "request_changed": "Gewünschte Uhrzeit geändert",

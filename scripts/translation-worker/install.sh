@@ -49,4 +49,4 @@ echo 'Installed worker. Verify heartbeat and a reviewed write before stopping an
 fast_label="gui/$(id -u)/com.goldenfocus.dalat-recent-event-translation"
 launchctl bootout "$fast_label" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.goldenfocus.dalat-recent-event-translation.plist"
-echo 'Installed recent-event lane: checks new and edited events every five seconds.'
+echo 'Installed recent-event lane: checks new and edited events and published rentals every five seconds.'

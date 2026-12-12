@@ -4869,6 +4869,7 @@
     "avatarAlt": "Corazón verde con pinos de Đà Lạt y la bandera vietnamita"
   },
   "rentalsPilot": {
+    "propertyOnly": "Ofrezco un inmueble en alquiler o en venta. Las cafeterías, los eventos y las convocatorias para vendedores van en otras secciones.",
     "openViewing": "Abrir visita",
     "viewingUpdateFailed": "No se pudo actualizar la visita. Comprueba la hora e inténtalo de nuevo.",
     "request_changed": "Hora solicitada cambiada",

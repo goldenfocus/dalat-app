@@ -4869,6 +4869,7 @@
     "avatarAlt": "Green heart with Đà Lạt pine trees and the Vietnamese flag"
   },
   "rentalsPilot": {
+    "propertyOnly": "I’m listing a property for rent or sale. Cafés, events and vendor calls belong elsewhere.",
     "openViewing": "Open viewing",
     "viewingUpdateFailed": "Couldn’t update the viewing. Check the time and try again.",
     "request_changed": "Requested time changed",

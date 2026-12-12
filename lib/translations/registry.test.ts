@@ -25,6 +25,22 @@ describe("public translation source contract", () => {
       true,
     );
   });
+  it("only queues published rentals and includes public tour captions", () => {
+    const def = TRANSLATION_SOURCES.find((x) => x.type === "rental")!;
+    expect(def.filters).toContainEqual(["status", "published"]);
+    expect(sourceFields(def, {
+      title: "Nhà cho thuê",
+      description: "Gần hồ",
+      tags: ["Sân vườn"],
+      tour_captions: ["Phòng khách"],
+      host_id: "private",
+    })).toEqual({
+      title: "Nhà cho thuê",
+      description: "Gần hồ",
+      tags: '["Sân vườn"]',
+      tour_captions: '["Phòng khách"]',
+    });
+  });
   it("does not queue photo URLs with no source captions", () => {
     const def = TRANSLATION_SOURCES.find((x) => x.type === "venue")!;
     expect(

@@ -1,5 +1,6 @@
 "use server";
 
+import { rentalSourceLocale } from "@/lib/rentals/source-locale";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { hasLocale } from "next-intl";
@@ -54,8 +55,11 @@ export async function saveRental(form: FormData) {
   });
   const details = readRentalDetails(form);
   const leaseTerms = readRentalLeaseTerms(form, offer);
-  if (!fields.success || !details.success || !leaseTerms || form.has("uploading") || fields.data.photos.some(photo => !photo.startsWith("/api/rentals/photos/" + user.id + "/") && id.data !== "c7725f24-49f5-469f-b95f-417b7e5ec3d3")) return redirect({ href: path + (id.success ? "&" : "?") + "error=1", locale });
-  const values = { ...fields.data, ...leaseTerms, details: details.data };
+  if (!fields.success || (fields.data.status === "published" && form.get("property") !== "yes") || !details.success || !leaseTerms || form.has("uploading") || fields.data.photos.some(photo => !photo.startsWith("/api/rentals/photos/" + user.id + "/") && id.data !== "c7725f24-49f5-469f-b95f-417b7e5ec3d3")) return redirect({ href: path + (id.success ? "&" : "?") + "error=1", locale });
+  const values = {
+    ...fields.data, ...leaseTerms, details: details.data,
+    source_locale: rentalSourceLocale(fields.data.title, fields.data.description, fields.data.source_locale),
+  };
   const result = id.success
     ? await db.from("rental_listings").update(values).eq("id", id.data).eq("host_id", user.id).select("id,slug,status").single()
     : await db.from("rental_listings").insert(values).select("id,slug,status").single();

@@ -52,6 +52,7 @@ const recentEvents = process.argv.includes("--recent-events");
 if (recentEvents) {
   selected.clear();
   selected.add("event");
+  selected.add("rental"); // Registry filters keep drafts out of this worker too.
 }
 const maxItems = Number(process.env.TRANSLATION_MAX_ITEMS || "0");
 const PAGE = 500;

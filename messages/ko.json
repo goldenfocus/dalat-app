@@ -4869,6 +4869,7 @@
     "avatarAlt": "Đà Lạt 소나무와 베트남 국기가 있는 초록 하트"
   },
   "rentalsPilot": {
+    "propertyOnly": "임대 또는 매매할 부동산을 등록합니다. 카페 소개, 행사, 판매자 모집은 다른 카테고리에 게시해 주세요.",
     "openViewing": "방문 열기",
     "viewingUpdateFailed": "방문 예약을 업데이트할 수 없습니다. 시간을 확인하고 다시 시도하세요.",
     "request_changed": "요청 시간 변경됨",

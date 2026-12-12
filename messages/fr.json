@@ -4869,6 +4869,7 @@
     "avatarAlt": "Cœur vert avec les pins de Đà Lạt et le drapeau vietnamien"
   },
   "rentalsPilot": {
+    "propertyOnly": "Je propose un bien immobilier à louer ou à vendre. Les cafés, événements et appels à exposants ont leur place ailleurs.",
     "openViewing": "Ouvrir la visite",
     "viewingUpdateFailed": "Impossible de mettre à jour la visite. Vérifiez l’heure, puis réessayez.",
     "request_changed": "Heure demandée modifiée",

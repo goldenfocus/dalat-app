@@ -4869,6 +4869,7 @@
     "avatarAlt": "Trái tim xanh với rừng thông Đà Lạt và cờ Việt Nam"
   },
   "rentalsPilot": {
+    "propertyOnly": "Tôi đăng bất động sản cho thuê hoặc bán. Vui lòng đăng thông tin về quán cà phê, sự kiện và lời mời mở gian hàng ở mục khác.",
     "openViewing": "Mở lịch xem nhà",
     "viewingUpdateFailed": "Không thể cập nhật lịch xem. Hãy kiểm tra thời gian rồi thử lại.",
     "request_changed": "Đã đổi giờ yêu cầu",

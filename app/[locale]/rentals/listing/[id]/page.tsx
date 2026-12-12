@@ -44,7 +44,7 @@ import {
   type RentalHostProfile,
 } from "@/components/rentals/host-card";
 import { DeleteRentalListing } from "@/components/rentals/delete-listing";
-import { deleteSavedRental, publishSavedRental } from "./actions";
+import { withdrawRental, deleteSavedRental, publishSavedRental } from "./actions";
 
 type Props = {
   params: Promise<{ locale: Locale; id: string }>;
@@ -199,6 +199,7 @@ export default async function RentalListingPage({
       localeUrl(locale, path) + (feedback.error ? "?error=1" : ""),
     );
   }
+  const canWithdraw = user && !owner && published && (await db.rpc("is_admin")).data === true;
   const active =
     user && !owner && published
       ? await db
@@ -390,7 +391,11 @@ export default async function RentalListingPage({
             )}
             {owner && (
               <div className="flex flex-wrap gap-2">
-                <form action={publishSavedRental}>
+                <form action={publishSavedRental} className="space-y-2">
+                  {!published && (<label className="flex min-h-11 items-start gap-3 text-sm">
+                    <input type="checkbox" required name="property" value="yes" className="mt-1 size-5 shrink-0 accent-primary" />
+                    {t("propertyOnly")}
+                  </label>)}
                   <input type="hidden" name="listing" value={id} />
                   <input
                     type="hidden"
@@ -401,12 +406,13 @@ export default async function RentalListingPage({
                     {t(published ? "unpublish" : "publish")}
                   </button>
                 </form>
-                {!published && (
-                  <DeleteRentalListing
-                    remove={deleteSavedRental.bind(null, id)}
-                  />
-                )}
+                <DeleteRentalListing remove={deleteSavedRental.bind(null, id)} />
               </div>
+            )}
+            {canWithdraw && (
+              <form action={withdrawRental.bind(null, id)}>
+                <button className={secondary}>{t("unpublish")}</button>
+              </form>
             )}
             {published && host && (
               <RentalHostCard

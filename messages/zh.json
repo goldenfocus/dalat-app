@@ -4869,6 +4869,7 @@
     "avatarAlt": "印有Đà Lạt松树和越南国旗的绿色爱心"
   },
   "rentalsPilot": {
+    "propertyOnly": "我发布的是房产出租或出售信息。咖啡馆介绍、活动和摊主招募请发布到其他栏目。",
     "openViewing": "打开看房预约",
     "viewingUpdateFailed": "无法更新看房预约。请检查时间后重试。",
     "request_changed": "已更改申请时间",
