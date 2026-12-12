@@ -962,6 +962,11 @@
     }
   },
   "recurrence": {
+    "savedWithHistory": "Jadwal berulang tersimpan. Acara awal, konfirmasi kehadiran, dan foto tetap tersedia.",
+    "weeklyPreset": "Setiap {weekday}",
+    "biweeklyPreset": "Dua minggu sekali · {weekday}",
+    "monthlyWeekdayPreset": "Setiap bulan · minggu ke-{week} · {weekday}",
+    "monthlyDayPreset": "Setiap tanggal {day}",
     "repeat": "Ulangi",
     "doesNotRepeat": "Tidak berulang",
     "custom": "Kustom...",

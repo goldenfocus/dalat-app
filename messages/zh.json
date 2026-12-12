@@ -962,6 +962,11 @@
     }
   },
   "recurrence": {
+    "savedWithHistory": "已保存重复日程。原活动、报名记录和照片均已保留。",
+    "weeklyPreset": "每{weekday}",
+    "biweeklyPreset": "每两周 · {weekday}",
+    "monthlyWeekdayPreset": "每月第 {week} 个{weekday}",
+    "monthlyDayPreset": "每月 {day} 日",
     "repeat": "重复",
     "doesNotRepeat": "不重复",
     "custom": "自定义...",

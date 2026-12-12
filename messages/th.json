@@ -962,6 +962,11 @@
     }
   },
   "recurrence": {
+    "savedWithHistory": "บันทึกกำหนดการซ้ำแล้ว กิจกรรมเดิม รายชื่อผู้ตอบรับ และรูปภาพยังอยู่ครบ",
+    "weeklyPreset": "ทุกสัปดาห์ · {weekday}",
+    "biweeklyPreset": "ทุกสองสัปดาห์ · {weekday}",
+    "monthlyWeekdayPreset": "ทุกเดือน · สัปดาห์ที่ {week} · {weekday}",
+    "monthlyDayPreset": "วันที่ {day} ของทุกเดือน",
     "repeat": "เกิดซ้ำ",
     "doesNotRepeat": "ไม่เกิดซ้ำ",
     "custom": "กำหนดเอง...",

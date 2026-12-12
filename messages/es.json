@@ -962,6 +962,11 @@
     }
   },
   "recurrence": {
+    "savedWithHistory": "Se ha guardado el calendario recurrente. Se conservan el evento original, las confirmaciones y las fotos.",
+    "weeklyPreset": "Cada {weekday}",
+    "biweeklyPreset": "Cada dos semanas · {weekday}",
+    "monthlyWeekdayPreset": "Cada mes · semana {week} · {weekday}",
+    "monthlyDayPreset": "El día {day} de cada mes",
     "repeat": "Repetir",
     "doesNotRepeat": "No se repite",
     "custom": "Personalizado...",

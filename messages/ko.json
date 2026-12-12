@@ -962,6 +962,11 @@
     }
   },
   "recurrence": {
+    "savedWithHistory": "반복 일정을 저장했습니다. 원래 행사와 참석 신청, 사진은 그대로 유지됩니다.",
+    "weeklyPreset": "매주 {weekday}",
+    "biweeklyPreset": "격주 {weekday}",
+    "monthlyWeekdayPreset": "매월 {week}번째 {weekday}",
+    "monthlyDayPreset": "매월 {day}일",
     "repeat": "반복",
     "doesNotRepeat": "반복 안 함",
     "custom": "사용자 지정...",

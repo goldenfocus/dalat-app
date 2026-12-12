@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { format } from "date-fns";
+import { additionalOccurrenceDates } from "@/lib/recurrence/additional-dates";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -17,7 +19,6 @@ import {
   getRecurrencePresets,
   buildRRule,
   parseRRule,
-  describeRRule,
   getDefaultRecurrenceData,
 } from "@/lib/recurrence";
 import type { RecurrenceFormData, RecurrencePreset } from "@/lib/types";
@@ -35,7 +36,9 @@ export function RecurrencePicker({
   onChange,
   className,
 }: RecurrencePickerProps) {
+  const locale = useLocale();
   const t = useTranslations("recurrence");
+  const tSeries = useTranslations("series");
   const [showCustom, setShowCustom] = useState(false);
   const [presets, setPresets] = useState<RecurrencePreset[]>([]);
 
@@ -55,6 +58,7 @@ export function RecurrencePicker({
   // Handle preset selection
   const handlePresetSelect = (presetId: string) => {
     if (presetId === "custom") {
+      if (!value.isRecurring) onChange({ ...value, isRecurring: true });
       setShowCustom(true);
       return;
     }
@@ -77,14 +81,13 @@ export function RecurrencePicker({
   const getCurrentPresetId = (): string => {
     if (!value.isRecurring) return "none";
 
-    const _currentRRule = buildRRule(value);
     const matchingPreset = presets.find((p) => {
       const presetData = parseRRule(p.rrule);
       return (
         presetData.frequency === value.frequency &&
         presetData.interval === value.interval &&
-        JSON.stringify(presetData.weekDays.sort()) ===
-          JSON.stringify(value.weekDays.sort()) &&
+        JSON.stringify([...presetData.weekDays].sort()) ===
+          JSON.stringify([...value.weekDays].sort()) &&
         presetData.monthDay === value.monthDay &&
         JSON.stringify(presetData.monthWeekDay) ===
           JSON.stringify(value.monthWeekDay)
@@ -110,6 +113,23 @@ export function RecurrencePicker({
     return null;
   }
 
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: "long" }).format(selectedDate);
+  const day = selectedDate.getDate();
+  const presetLabels: Record<string, string> = {
+    weekly: t("weeklyPreset", { weekday }),
+    biweekly: t("biweeklyPreset", { weekday }),
+    "monthly-weekday": t("monthlyWeekdayPreset", { weekday, week: Math.ceil(day / 7) }),
+    "monthly-day": t("monthlyDayPreset", { day }),
+  };
+
+  const upcoming = value.isRecurring ? additionalOccurrenceDates(
+    format(selectedDate, "yyyy-MM-dd"),
+    buildRRule(value),
+    value.endType === "date" ? value.endDate ?? null : null,
+    value.endType === "count" ? value.endCount ?? null : null,
+  ).slice(0, 3) : [];
+  const dateFormatter = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" });
+
   return (
     <div className={`space-y-4 ${className}`}>
       {/* Toggle / Preset Selection */}
@@ -120,14 +140,14 @@ export function RecurrencePicker({
         </Label>
 
         <Select value={getCurrentPresetId()} onValueChange={handlePresetSelect}>
-          <SelectTrigger>
+          <SelectTrigger aria-label={t("repeat")}>
             <SelectValue placeholder={t("doesNotRepeat")} />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="none">{t("doesNotRepeat")}</SelectItem>
             {presets.map((preset) => (
               <SelectItem key={preset.id} value={preset.id}>
-                {preset.label}
+                {presetLabels[preset.id]}
               </SelectItem>
             ))}
             <SelectItem value="custom">{t("custom")}</SelectItem>
@@ -181,18 +201,13 @@ export function RecurrencePicker({
               <div className="flex flex-wrap gap-1">
                 {["SU", "MO", "TU", "WE", "TH", "FR", "SA"].map((day) => {
                   const isSelected = value.weekDays.includes(day);
-                  const dayLabels: Record<string, string> = {
-                    SU: "S",
-                    MO: "M",
-                    TU: "T",
-                    WE: "W",
-                    TH: "T",
-                    FR: "F",
-                    SA: "S",
-                  };
+                  const weekdayDate = new Date(2026, 0, 4 + ["SU", "MO", "TU", "WE", "TH", "FR", "SA"].indexOf(day));
+                  const dayName = new Intl.DateTimeFormat(locale, { weekday: "long" }).format(weekdayDate);
                   return (
                     <Button
                       key={day}
+                      aria-label={dayName}
+                      aria-pressed={isSelected}
                       type="button"
                       variant={isSelected ? "default" : "outline"}
                       size="sm"
@@ -204,7 +219,7 @@ export function RecurrencePicker({
                         updateField("weekDays", newDays);
                       }}
                     >
-                      {dayLabels[day]}
+                      {new Intl.DateTimeFormat(locale, { weekday: "narrow" }).format(weekdayDate)}
                     </Button>
                   );
                 })}
@@ -240,6 +255,7 @@ export function RecurrencePicker({
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
+                    required
                     value={value.endCount || ""}
                     onChange={(e) =>
                       updateField("endCount", Math.min(999, parseInt(e.target.value.replace(/\D/g, ""), 10)) || undefined)
@@ -254,21 +270,14 @@ export function RecurrencePicker({
               {value.endType === "date" && (
                 <Input
                   type="date"
+                  required
+                  min={format(selectedDate, "yyyy-MM-dd")}
                   value={value.endDate || ""}
                   onChange={(e) => updateField("endDate", e.target.value)}
                   className="w-40"
                 />
               )}
             </div>
-          </div>
-
-          {/* Summary */}
-          <div className="pt-2 border-t">
-            <p className="text-sm text-muted-foreground">
-              {describeRRule(buildRRule(value))}
-              {value.endType === "count" && value.endCount && `, ${value.endCount} times`}
-              {value.endType === "date" && value.endDate && `, until ${value.endDate}`}
-            </p>
           </div>
 
           {/* Collapse custom */}
@@ -282,6 +291,17 @@ export function RecurrencePicker({
             <ChevronUp className="w-4 h-4 mr-2" />
             {t("hideOptions")}
           </Button>
+        </div>
+      )}
+
+      {upcoming.length > 0 && (
+        <div aria-live="polite" className="text-sm text-muted-foreground">
+          <span className="font-medium">{tSeries("upcomingDates")}</span>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1">
+            {upcoming.map(date => (
+              <li key={date}><time dateTime={date}>{dateFormatter.format(new Date(date + "T12:00:00"))}</time></li>
+            ))}
+          </ul>
         </div>
       )}
 

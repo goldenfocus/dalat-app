@@ -962,6 +962,11 @@
     }
   },
   "recurrence": {
+    "savedWithHistory": "Đã lưu lịch lặp lại. Sự kiện ban đầu, danh sách đăng ký và ảnh vẫn được giữ nguyên.",
+    "weeklyPreset": "Hằng tuần vào {weekday}",
+    "biweeklyPreset": "Cách tuần vào {weekday}",
+    "monthlyWeekdayPreset": "Hằng tháng · tuần thứ {week} · {weekday}",
+    "monthlyDayPreset": "Ngày {day} hằng tháng",
     "repeat": "Lặp lại",
     "doesNotRepeat": "Không lặp lại",
     "custom": "Tùy chỉnh...",

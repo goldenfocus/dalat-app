@@ -1056,6 +1056,11 @@
     }
   },
   "recurrence": {
+    "savedWithHistory": "Recurring schedule saved. Your original event, RSVPs, and photos are still there.",
+    "weeklyPreset": "Every {weekday}",
+    "biweeklyPreset": "Every other week · {weekday}",
+    "monthlyWeekdayPreset": "Monthly · week {week} · {weekday}",
+    "monthlyDayPreset": "Monthly on day {day}",
     "repeat": "Repeat",
     "doesNotRepeat": "Does not repeat",
     "custom": "Custom...",

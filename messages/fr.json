@@ -976,6 +976,11 @@
     }
   },
   "recurrence": {
+    "savedWithHistory": "La récurrence est enregistrée. Votre événement initial, les réponses et les photos sont conservés.",
+    "weeklyPreset": "Chaque {weekday}",
+    "biweeklyPreset": "Une semaine sur deux · {weekday}",
+    "monthlyWeekdayPreset": "Chaque mois · semaine {week} · {weekday}",
+    "monthlyDayPreset": "Le {day} de chaque mois",
     "repeat": "Répéter",
     "doesNotRepeat": "Ne se répète pas",
     "custom": "Personnalisé...",

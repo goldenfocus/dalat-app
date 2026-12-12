@@ -962,6 +962,11 @@
     }
   },
   "recurrence": {
+    "savedWithHistory": "Расписание сохранено. Исходное событие, ответы участников и фотографии сохранены.",
+    "weeklyPreset": "Еженедельно · {weekday}",
+    "biweeklyPreset": "Раз в две недели · {weekday}",
+    "monthlyWeekdayPreset": "Ежемесячно · неделя {week} · {weekday}",
+    "monthlyDayPreset": "{day}-го числа каждого месяца",
     "repeat": "Повтор",
     "doesNotRepeat": "Не повторяется",
     "custom": "Настроить...",

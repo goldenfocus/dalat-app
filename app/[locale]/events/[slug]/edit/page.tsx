@@ -4,13 +4,15 @@ import { resolveCanonicalEventSlug } from "@/lib/events/slug-resolution";
 
 // Increase serverless function timeout
 export const maxDuration = 60;
-import { canEditEvent } from "@/lib/events/editor-access";
+import { SeriesForm } from "@/components/series/series-form";
+import { Link } from "@/lib/i18n/routing";
+import { canEditEvent, canEditSeries } from "@/lib/events/editor-access";
 import { getTranslations } from "next-intl/server";
 import { EventForm } from "@/components/events/event-form";
 import { EventGamePlanner } from "@/components/events/event-game-planner";
 import { parsePlannedGameModes } from "@/lib/events/planned-games";
 import { gameModes } from "@/lib/games/catalog";
-import { hasRoleLevel, type Event, type EventPrivateDetails, type Sponsor, type EventSponsor, type EventSettings, type UserRole, type EventMaterial } from "@/lib/types";
+import { hasRoleLevel, type Event, type EventSeries, type EventPrivateDetails, type Sponsor, type EventSponsor, type EventSettings, type UserRole, type EventMaterial } from "@/lib/types";
 
 interface PlaylistData {
   playlistId: string | null;
@@ -28,10 +30,12 @@ interface PlaylistData {
 
 interface PageProps {
   params: Promise<{ slug: string; locale: string }>;
+  searchParams: Promise<{ scope?: string }>;
 }
 
-export default async function EditEventPage({ params }: PageProps) {
+export default async function EditEventPage({ params, searchParams }: PageProps) {
   const { slug, locale } = await params;
+  const seriesMode = (await searchParams).scope === "series";
   const supabase = await createClient();
 
   const {
@@ -47,7 +51,7 @@ export default async function EditEventPage({ params }: PageProps) {
     notFound();
   }
   if (canonicalSlug !== slug) {
-    redirect(`/${locale}/events/${canonicalSlug}/edit`);
+    redirect(`/${locale}/events/${canonicalSlug}/edit${seriesMode ? "?scope=series" : ""}`);
   }
 
   // Fetch the event
@@ -71,10 +75,35 @@ export default async function EditEventPage({ params }: PageProps) {
   const isCreator = event.created_by === user.id;
   const isAdmin = profile?.role ? hasRoleLevel(profile.role as UserRole, "admin") : false;
 
-  if (!isCreator && !isAdmin && !(await canEditEvent(supabase, event.id))) {
+  const editableEvent = isCreator || isAdmin || await canEditEvent(supabase, event.id);
+  const [t, tGames, tSeries] = await Promise.all([
+    getTranslations("eventForm"), getTranslations("games"), getTranslations("series"),
+  ]);
+  const series = event.series_id
+    ? (await supabase.from("event_series").select("*").eq("id", event.series_id).maybeSingle()).data
+    : null;
+  const editableSeries = series && (isAdmin || series.created_by === user.id || await canEditSeries(supabase, series.id));
+  if (!editableEvent && !(seriesMode && editableSeries)) {
     redirect(`/${locale}/events/${canonicalSlug}`);
   }
-  const [t, tGames] = await Promise.all([getTranslations("eventForm"), getTranslations("games")]);
+  const editorNavigation = editableSeries ? (
+    <nav className="mb-6 flex gap-4 border-b pb-3">
+      {editableEvent && <Link href={`/events/${canonicalSlug}/edit`} aria-current={seriesMode ? undefined : "page"}
+        className={seriesMode ? "text-muted-foreground underline" : "font-semibold"}>{t("editEvent")}</Link>}
+      <Link href={`/events/${canonicalSlug}/edit?scope=series`} aria-current={seriesMode ? "page" : undefined}
+        className={seriesMode ? "font-semibold" : "text-muted-foreground underline"}>{tSeries("editSeries")}</Link>
+    </nav>
+  ) : null;
+  if (seriesMode && editableSeries) {
+    return (
+      <main className="min-h-screen">
+        <div className="container max-w-2xl mx-auto px-4 py-8">
+          {editorNavigation}
+          <SeriesForm series={series as EventSeries} userId={user.id} />
+        </div>
+      </main>
+    );
+  }
   const plannedModes = parsePlannedGameModes(event.planned_game_modes);
 
   // Fetch the real location for secret events (RLS: host/admin only)
@@ -141,6 +170,7 @@ export default async function EditEventPage({ params }: PageProps) {
   return (
     <main className="min-h-screen">
       <div className="container max-w-2xl mx-auto px-4 py-8">
+        {editorNavigation}
         <h1 className="text-2xl font-bold mb-8">{t("editEvent")}</h1>
         {plannedModes && (
           <EventGamePlanner

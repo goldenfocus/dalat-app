@@ -962,6 +962,11 @@
     }
   },
   "recurrence": {
+    "savedWithHistory": "繰り返し日程を保存しました。元のイベント、出欠の回答、写真はそのままです。",
+    "weeklyPreset": "毎週{weekday}",
+    "biweeklyPreset": "隔週の{weekday}",
+    "monthlyWeekdayPreset": "毎月第{week}{weekday}",
+    "monthlyDayPreset": "毎月{day}日",
     "repeat": "繰り返し",
     "doesNotRepeat": "繰り返さない",
     "custom": "カスタム...",

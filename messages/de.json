@@ -962,6 +962,11 @@
     }
   },
   "recurrence": {
+    "savedWithHistory": "Wiederholung gespeichert. Die ursprüngliche Veranstaltung, Zusagen und Fotos bleiben erhalten.",
+    "weeklyPreset": "Jeden {weekday}",
+    "biweeklyPreset": "Alle zwei Wochen · {weekday}",
+    "monthlyWeekdayPreset": "Monatlich · Woche {week} · {weekday}",
+    "monthlyDayPreset": "Monatlich am {day}.",
     "repeat": "Wiederholen",
     "doesNotRepeat": "Wiederholt nicht",
     "custom": "Benutzerdefiniert...",

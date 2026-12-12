@@ -313,6 +313,7 @@ export function EventForm({
   const tErrors = useTranslations("errors");
   const tPlaylist = useTranslations("playlist");
   const tSeries = useTranslations("series");
+  const tRecurrence = useTranslations("recurrence");
   const [musicImport, setMusicImport] = useState(emptyMusicImport);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -443,15 +444,15 @@ export function EventForm({
     isEditing,
   });
 
-  // Recurrence state (only for new events)
+  // Standalone events use the same schedule picker on create and edit.
   const [recurrence, setRecurrence] = useState<RecurrenceFormData>(
     getDefaultRecurrenceData(),
   );
   const [selectedDate, setSelectedDate] = useState<Date | null>(
     event?.starts_at
-      ? new Date(event.starts_at)
+      ? new Date(getDateTimeInDaLat(event.starts_at).date + "T12:00:00")
       : copyDefaults?.date
-        ? new Date(copyDefaults.date)
+        ? new Date(copyDefaults.date + "T12:00:00")
         : initialIntake?.date ? new Date(initialIntake.date + "T12:00:00") : null,
   );
 
@@ -986,14 +987,32 @@ export function EventForm({
               }
             }
 
-            const { error: updateError } = await supabase
-              .from("events")
-              .update(updateData)
-              .eq("id", event.id);
-
-            if (updateError) {
-              setError(updateError.message);
-              return;
+            if (recurrence.isRecurring && !isSeriesEvent) {
+              const response = await fetch(`/api/events/${event.id}/recurrence`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  changes: updateData,
+                  rrule: buildRRule(recurrence),
+                  until: recurrence.endType === "date" ? recurrence.endDate : null,
+                  count: recurrence.endType === "count" ? recurrence.endCount : null,
+                }),
+              });
+              if (!response.ok) {
+                const result = await response.json();
+                setError(result.error ?? tErrors("unexpectedError"));
+                return;
+              }
+              toast.success(tRecurrence("savedWithHistory"));
+            } else {
+              const { error: updateError } = await supabase
+                .from("events")
+                .update(updateData)
+                .eq("id", event.id);
+              if (updateError) {
+                setError(updateError.message);
+                return;
+              }
             }
 
             // Sync the private details table with the secret toggle
@@ -1354,6 +1373,18 @@ export function EventForm({
             </div>
           </div>
 
+          {!isSeriesEvent && !secretAddress && (!event || (
+            event.status === "published" && event.source_platform !== "activity-graph" &&
+            !event.has_private_details && !event.activity_admin_suppressed_at && event.public_access !== "restricted" &&
+            (!event.tribe_id || (event.tribe_visibility === "public" && (event.created_by === userId || hasRoleLevel(userRole, "admin"))))
+          )) && (
+            <RecurrencePicker
+              selectedDate={selectedDate}
+              value={recurrence}
+              onChange={setRecurrence}
+            />
+          )}
+
           {/* Online link (when online event) */}
           {isOnline && (
             <div className="space-y-2">
@@ -1551,15 +1582,6 @@ export function EventForm({
                   showTitle={false}
                 />
               ))}
-
-              {/* Recurrence (only for new events) */}
-              {!isEditing && (
-                <RecurrencePicker
-                  selectedDate={selectedDate}
-                  value={recurrence}
-                  onChange={setRecurrence}
-                />
-              )}
 
               {/* Online event toggle */}
               <div className="space-y-3">

@@ -1,14 +1,15 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { canEditSeries } from "@/lib/events/editor-access";
 import { SeriesForm } from "@/components/series/series-form";
 import { hasRoleLevel, type EventSeries, type UserRole } from "@/lib/types";
 
 interface PageProps {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ slug: string; locale: string }>;
 }
 
 export default async function EditSeriesPage({ params }: PageProps) {
-  const { slug } = await params;
+  const { slug, locale } = await params;
   const supabase = await createClient();
 
   const {
@@ -40,10 +41,21 @@ export default async function EditSeriesPage({ params }: PageProps) {
   const isCreator = series.created_by === user.id;
   const isAdmin = profile?.role ? hasRoleLevel(profile.role as UserRole, "admin") : false;
 
-  if (!isCreator && !isAdmin) {
-    redirect(`/series/${slug}`);
+  if (!isCreator && !isAdmin && !(await canEditSeries(supabase, series.id))) {
+    redirect(`/${locale}/series/${slug}`);
   }
 
+  // Older, paused, or cancelled series may have no upcoming occurrence.
+  const occurrences = () => supabase.from("events").select("slug").eq("series_id", series.id);
+  const upcoming = await occurrences().gte("starts_at", new Date().toISOString())
+    .order("starts_at").limit(1).maybeSingle();
+  if (upcoming.error) throw upcoming.error;
+  const anchor = upcoming.data ? upcoming : await occurrences()
+    .order("starts_at", { ascending: false }).limit(1).maybeSingle();
+  if (anchor.error) throw anchor.error;
+  if (anchor.data) {
+    redirect(`/${locale}/events/${anchor.data.slug}/edit?scope=series`);
+  }
   return (
     <main className="min-h-screen">
       <div className="container max-w-2xl mx-auto px-4 py-8">
