@@ -4211,7 +4211,11 @@
     "closed": "Closed",
     "save": "Save",
     "saving": "Saving…",
-    "saved": "Saved"
+    "saved": "Saved",
+    "address": "Address",
+    "setPin": "Set map pin",
+    "pinSet": "Map pin set",
+    "pinRequired": "New address — drop a pin so directions lead to your door."
   },
   "venueMenu": {
     "menuTitle": "Menu",

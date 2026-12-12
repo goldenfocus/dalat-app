@@ -4211,7 +4211,11 @@
     "closed": "Fermé",
     "save": "Enregistrer",
     "saving": "Enregistrement…",
-    "saved": "Enregistré"
+    "saved": "Enregistré",
+    "address": "Adresse",
+    "setPin": "Placer le repère sur la carte",
+    "pinSet": "Repère placé",
+    "pinRequired": "Nouvelle adresse — placez le repère pour que l'itinéraire mène jusqu'à votre porte."
   },
   "venueMenu": {
     "menuTitle": "Menu",

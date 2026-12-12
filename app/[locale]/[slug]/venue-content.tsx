@@ -316,7 +316,7 @@ export async function VenueContent({ venueId, locale }: VenueContentProps) {
   const instagram = safeVenueUrl(venue.instagram_url)?.href;
   const socialClass = "inline-flex min-h-11 items-center gap-2 rounded-full border bg-background px-3 text-sm font-medium transition-colors hover:bg-muted";
   const approximateLocation = venue.geocode_source === "osm_street";
-  const preciseDirections = venue.geocode_source === "google_maps_link"
+  const preciseDirections = venue.geocode_source === "google_maps_link" || venue.geocode_source === "owner_pin"
     ? getLocationMapLinks(venue).directions
     : null;
   const directionsUrl = (approximateLocation && venue.google_maps_url) || preciseDirections
