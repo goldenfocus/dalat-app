@@ -15,6 +15,7 @@ Run from a clean app checkout with dependencies and `.env.local` containing exis
 
 ```sh
 scripts/translation-worker/install.sh # macOS launchd, after both CLIs are signed in
+TRANSLATION_TRANSLATOR=kimi scripts/translation-worker/install.sh # same, drafting with Kimi; the choice is kept on reinstall
 npx tsx scripts/translation-worker/worker.ts --audit
 npx tsx scripts/translation-worker/worker.ts --loop
 npx tsx scripts/translation-worker/ui-catalogs.ts
@@ -25,6 +26,7 @@ The local `.translation-worker/` directory is ignored by git. `latest-report.jso
 
 Optional environment controls:
 
+- `TRANSLATION_TRANSLATOR=kimi`: draft with the signed-in Kimi Code CLI instead of Claude (default `claude`). An unknown value stops the worker; nothing falls back silently. `TRANSLATION_KIMI_MODEL` picks the model alias (default `kimi-code/k3.1-pro`), and the alias is stored as `translator_model`. The Codex reviewer is unchanged. Kimi runs with `tools: []` from a throwaway `KIMI_CODE_HOME` that links only the sign-in and `config.toml`, so its saved session is deleted after each call; thinking effort comes from that `config.toml`. Kimi's CLI has no stdin prompt, so the public source text is passed as an argument and is visible to local processes while a call runs.
 - `TRANSLATION_TYPES=venue,organizer,...`: restrict a repair/audit.
 - `TRANSLATION_CONTENT_ID=<uuid>`: one-content repair.
 - `TRANSLATION_REQUIRE_REVIEW=1` (default): review legacy automatic rows too when `ai_reviewed_at` is missing. Reviewed rows become ready and leave the queue; human rows are preserved. Set `0` only for a coverage-only diagnostic, never as proof of quality completion.

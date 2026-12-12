@@ -1,11 +1,45 @@
 import { spawn } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { access, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import type { JsonSchema } from "./work-plan";
 
+export type CliEngine = "claude" | "codex" | "kimi";
+type Env = Record<string, string | undefined>;
+
+const kimiModel = (env: Env) => env.TRANSLATION_KIMI_MODEL || "kimi-code/k3.1-pro";
+
+/** The translator is an explicit choice; an unknown value never falls back. */
+export function translatorEngine(env: Env = process.env): "claude" | "kimi" {
+  const choice = env.TRANSLATION_TRANSLATOR || "claude";
+  if (choice !== "claude" && choice !== "kimi")
+    throw new Error(`TRANSLATION_TRANSLATOR must be claude or kimi, not ${choice}`);
+  return choice;
+}
+
+/** Provenance label stored with every translation. */
+export function translatorModel(env: Env = process.env): string {
+  return translatorEngine(env) === "kimi"
+    ? kimiModel(env)
+    : env.TRANSLATION_CLAUDE_MODEL || "sonnet";
+}
+
+/** Final assistant text from `kimi --output-format stream-json`. */
+export function kimiReply(stdout: string): string {
+  let reply: string | undefined;
+  for (const line of stdout.split("\n")) {
+    try {
+      const event = JSON.parse(line);
+      if (event.role === "assistant" && typeof event.content === "string" && !event.tool_calls)
+        reply = event.content;
+    } catch { /* Not a JSON event line. */ }
+  }
+  if (reply === undefined) throw new Error("kimi returned no reply");
+  return reply;
+}
+
 /** Classify provider status without putting source prose or model output in logs. */
-export function cliFailure(engine: "claude" | "codex", code: number | null, stdout: string): Error {
+export function cliFailure(engine: CliEngine, code: number | null, stdout: string): Error {
   if (engine === "claude") {
     try {
       const response = JSON.parse(stdout);
@@ -65,15 +99,19 @@ export function parseCliOutput(raw: string, schema?: JsonSchema): any {
   return validateCliOutput(JSON.parse(repaired), schema);
 }
 
-/** No API keys, source text in argv, repository tools or persistent model sessions. */
+/**
+ * No API keys, repository tools or persistent model sessions. Claude and Codex
+ * take the prompt on stdin; Kimi's CLI only accepts it as an argument, so its
+ * public source text is visible to local processes while a call runs.
+ */
 export async function cliJson(
-  engine: "claude" | "codex",
+  engine: CliEngine,
   prompt: string,
   schema?: JsonSchema,
   attempt = 0,
   // Claude's structured wrapper can spend a minute retrying valid translation
   // shapes. Prompt for JSON directly and enforce the same schema locally.
-  plainJson = engine === "claude",
+  plainJson = engine !== "codex",
 ): Promise<Record<string, any>> {
   const dir = await mkdtemp(join(tmpdir(), "dalat-translation-"));
   const allowedEnvironment = new Set([
@@ -108,8 +146,34 @@ export async function cliJson(
   const schemaPath = join(dir, "schema.json");
   if (engine === "codex" && schema)
     await writeFile(schemaPath, JSON.stringify(schema), { mode: 0o600 });
+  const input = plainJson && schema
+    ? `${prompt}\nReturn strict JSON only, matching this schema exactly: ${JSON.stringify(schema)}`
+    : prompt;
+  const agentPath = join(dir, "translator.md");
+  if (engine === "kimi") {
+    // Kimi always saves a session. Run it from a throwaway home that borrows
+    // only the sign-in and config, so source text is deleted with `dir`.
+    const realHome = process.env.KIMI_CODE_HOME || join(homedir(), ".kimi-code");
+    const home = join(dir, "kimi-home");
+    await mkdir(home, { mode: 0o700 });
+    for (const name of ["config.toml", "credentials", "oauth", "device_id", "region"])
+      if (await access(join(realHome, name)).then(() => true, () => false))
+        await symlink(join(realHome, name), join(home, name));
+    await writeFile(
+      agentPath,
+      "---\nname: translator\ndescription: Returns translation JSON only.\ntools: []\n---\nReturn only the requested JSON.\n",
+      { mode: 0o600 },
+    );
+    Object.assign(env, {
+      KIMI_CODE_HOME: home,
+      KIMI_DISABLE_TELEMETRY: "1",
+      KIMI_CODE_NO_AUTO_UPDATE: "1",
+    });
+  }
   const args =
-    engine === "claude"
+    engine === "kimi"
+      ? ["-p", input, "--agent-file", agentPath, "--output-format", "stream-json", "-m", kimiModel(process.env)]
+      : engine === "claude"
       ? [
           "-p",
           "--model",
@@ -151,10 +215,17 @@ export async function cliJson(
         stdio: ["pipe", "pipe", "pipe"],
       });
       let stdout = "";
+      // Fail only once the CLI has exited, so nothing it writes while
+      // shutting down outlives the cleanup of `dir`.
+      let timedOut = false;
       const timeout = setTimeout(() => {
+        timedOut = true;
         child.kill("SIGTERM");
-        reject(new Error(`${engine} timed out`));
-      }, 8 * 60_000);
+        setTimeout(() => child.kill("SIGKILL"), 5_000).unref();
+      }, Number(process.env.TRANSLATION_CLI_TIMEOUT_MS) || 8 * 60_000);
+      child.on("exit", () => {
+        if (timedOut) reject(new Error(`${engine} timed out`));
+      });
       child.stdout.on("data", (data) => {
         stdout += data;
       });
@@ -169,11 +240,10 @@ export async function cliJson(
           ? resolve(stdout)
           : reject(cliFailure(engine, code, stdout));
       });
-      child.stdin.end(plainJson && schema
-        ? `${prompt}\nReturn strict JSON only, matching this schema exactly: ${JSON.stringify(schema)}`
-        : prompt);
+      child.stdin.end(engine === "kimi" ? undefined : input);
     });
     let raw = engine === "codex" ? await readFile(output, "utf8") : text;
+    if (engine === "kimi") raw = kimiReply(raw);
     if (engine === "claude") {
       const envelope = JSON.parse(raw);
       if (
