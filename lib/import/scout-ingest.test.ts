@@ -325,6 +325,21 @@ describe("ingestScoutEvent", () => {
     expect(supabase.updates.length).toBeGreaterThan(0);
   });
 
+  it.each(["draft", "published", "cancelled"])(
+    "leaves an existing %s row and its assets alone in insert-only mode",
+    async (status) => {
+      const supabase = createSupabaseMock({
+        existing: { id: "evt-1", slug: "prior", source_platform: "scout", status },
+      });
+      const result = await ingestScoutEvent(supabase as never, validPayload, { now, insertOnly: true });
+      expect(result).toMatchObject({ ok: true, duplicate: true, created: false, updated: false });
+      expect(supabase.inserts).toHaveLength(0);
+      expect(supabase.updates).toHaveLength(0);
+      expect(downloadAndUploadImage).not.toHaveBeenCalled();
+      expect(schedulePublishedEventTranslation).not.toHaveBeenCalled();
+    },
+  );
+
   it("does not create a second row for a published event with the same source_url", async () => {
     const supabase = createSupabaseMock({
       existing: {
@@ -513,6 +528,7 @@ describe("ingestScoutEvent", () => {
     expect(insert.row.image_url).toBeNull();
     expect(insert.row.source_metadata.needs_review).toBe(true);
     expect(insert.row.source_metadata.hero_present).toBe(false);
+    expect(insert.row.source_metadata).not.toHaveProperty("visual_provenance");
     expect(insert.row.source_metadata.visual_gap).toEqual({
       reason: "Organizer page has no reusable image",
       documented_at: expect.any(String),

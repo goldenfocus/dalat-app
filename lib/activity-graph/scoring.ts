@@ -54,7 +54,7 @@ function haversineKm(
 }
 
 export function evaluateDalatLocality(
-  activity: ExtractedActivity,
+  activity: Pick<ExtractedActivity, "latitude" | "longitude" | "locationName" | "address">,
 ): LocalityResult {
   if (activity.latitude !== null && activity.longitude !== null) {
     const distance = haversineKm(

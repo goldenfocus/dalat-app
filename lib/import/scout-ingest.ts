@@ -59,7 +59,7 @@ type ExistingEvent = {
 export async function ingestScoutEvent(
   supabase: SupabaseClient,
   input: ScoutIngestInput,
-  options: { now?: Date } = {},
+  options: { now?: Date; insertOnly?: boolean } = {},
 ): Promise<ScoutIngestResult> {
   const sourceUrl = canonicalizeSourceUrl(input.source_url);
   if (!sourceUrl) {
@@ -99,7 +99,7 @@ export async function ingestScoutEvent(
   const locationName = (input.location_name || input.venue || "").trim();
   const existing = await findExistingBySourceUrl(supabase, sourceUrl);
 
-  if (existing?.source_platform === "activity-graph") {
+  if (existing?.source_platform === "activity-graph" && !options.insertOnly) {
     return {
       ok: false,
       status: 409,
@@ -114,7 +114,7 @@ export async function ingestScoutEvent(
     return { ok: true, id: existing.id, slug: existing.slug, status: existing.status,
       created: false, updated: false, duplicate: true };
   }
-  if (existing && existing.status !== "draft" && existing.status !== "published") {
+  if (existing && (options.insertOnly || (existing.status !== "draft" && existing.status !== "published"))) {
     return {
       ok: true,
       id: existing.id,
@@ -154,6 +154,12 @@ export async function ingestScoutEvent(
     }
   }
 
+  // Keep human Scout submissions reviewable. Automatic discoveries should
+  // never create an extra draft for a translated title or private source match.
+  if (options.insertOnly && duplicate) {
+    return { ok: false, status: 409, code: duplicate.code, error: duplicate.message };
+  }
+
   const slug =
     existing?.slug ??
     (await generateUniqueSlug(supabase, slugify(input.title) || "event"));
@@ -179,7 +185,8 @@ export async function ingestScoutEvent(
   else delete metadata.duplicate_flag;
   // A new date of a show that already has a series joins it instead of
   // becoming another standalone row (e.g. a venue's nightly acoustic set).
-  const seriesLink = existing
+  // Insert-only discoveries must not reserve a date on a creator's series.
+  const seriesLink = existing || options.insertOnly
     ? null
     : await findSeriesForShow(supabase, input.title, locationName, startsAt);
 
@@ -223,7 +230,9 @@ export async function ingestScoutEvent(
     return { ok: false, status: 500, error: "Failed to write draft event" };
   }
 
-  await replacePromoMedia(supabase, saved.id, createdBy, visuals.promo);
+  if (!options.insertOnly || visuals.promo.length > 0) {
+    await replacePromoMedia(supabase, saved.id, createdBy, visuals.promo);
+  }
 
   return {
     ok: true,
@@ -458,7 +467,8 @@ function visualMetadata(
   visuals: { provenance: string; heroUrl: string | null; promo: PromoItem[] },
 ): Record<string, unknown> {
   return {
-    visual_provenance: visuals.provenance,
+    // A documented gap without an asset conveys no reuse authorization.
+    ...(visuals.heroUrl || visuals.promo.length ? { visual_provenance: visuals.provenance } : {}),
     visual_gap: resolveVisualGap(input, visuals),
     hero_present: Boolean(visuals.heroUrl),
     promo_count: visuals.promo.length,

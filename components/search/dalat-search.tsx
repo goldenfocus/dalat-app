@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
   ArrowUpRight, BookOpen, CalendarDays, FileText, House, LayoutGrid, LoaderCircle,
-  MapPin, Newspaper, Search, Sparkles, UsersRound,
+  MapPin, Mic, Newspaper, Search, Sparkles, UsersRound,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/lib/i18n/routing";
@@ -139,6 +139,11 @@ export function DalatSearch({
               }
             }}
           />
+          <Link href="/discover/voice" prefetch={false} onClick={onNavigate}
+            aria-label={t("voice.title")} title={t("voice.title")}
+            className="grid size-11 shrink-0 place-items-center text-primary hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+            <Mic aria-hidden="true" className="size-5" />
+          </Link>
           {endAction}
         </div>
         <fieldset className="mt-2 flex gap-1.5 overflow-x-auto px-0.5 py-1">

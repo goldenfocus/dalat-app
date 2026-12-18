@@ -213,7 +213,7 @@ async function readBounded(
 export async function fetchSourceText(
   source: ActivitySource,
   requestedUrl: string,
-  options: { maxBytes?: number; timeoutMs?: number } = {},
+  options: { maxBytes?: number; timeoutMs?: number; followRedirects?: boolean } = {},
 ): Promise<FetchedSourceDocument> {
   const maxBytes = options.maxBytes ?? DEFAULT_MAX_BYTES;
   const timeoutMs = options.timeoutMs ?? 15_000;
@@ -236,6 +236,9 @@ export async function fetchSourceText(
       });
 
       if ([301, 302, 303, 307, 308].includes(response.status)) {
+        if (options.followRedirects === false) {
+          throw new Error("Expected a canonical activity page without redirects");
+        }
         const location = response.headers.get("location");
         if (!location)
           throw new Error(
