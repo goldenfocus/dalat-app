@@ -37,7 +37,24 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await ingestScoutEvent(serviceClient(), parsed.data);
+    const db = serviceClient();
+    const url = new URL(parsed.data.source_url);
+    const allowed = (process.env.SCOUT_AUTHORIZED_ORIGINS ?? "").split(",").map(s => s.trim()).filter(Boolean);
+    const { data: sources, error } = await db.from("activity_sources")
+      .select("canonical_url,page_path_prefix,status,policy_status");
+    if (error) throw new Error("Cannot check source permissions");
+    const matching = (sources ?? []).filter(source => {
+      try { return new URL(source.canonical_url).origin === url.origin; }
+      catch { return false; }
+    });
+    const approved = matching.length ? matching.some(source =>
+      source.status === "active" && source.policy_status === "approved" &&
+      (!source.page_path_prefix || url.pathname.startsWith(source.page_path_prefix))
+    ) : allowed.includes(url.origin);
+    if (url.protocol !== "https:" || !approved) {
+      return NextResponse.json({ error: "Unapproved discovery source" }, { status: 403 });
+    }
+    const result = await ingestScoutEvent(db, parsed.data);
     if (!result.ok) {
       return NextResponse.json(
         {

@@ -103,7 +103,7 @@ async function fallbackResolveSlug(slug: string): Promise<SlugResolution> {
   // Try organizer
   const { data: organizer } = await supabase
     .from("organizers")
-    .select("id, slug")
+    .select("id, slug").is("archived_at", null)
     .eq("slug", slug)
     .single();
 
@@ -153,7 +153,7 @@ export async function generateMetadata({
     } else {
       const { data: org } = await supabase
         .from("organizers")
-        .select("id")
+        .select("id").is("archived_at", null)
         .eq("slug", slug)
         .single();
       if (org) {
@@ -239,7 +239,7 @@ export async function generateMetadata({
     case "organizer": {
       const { data: organizer } = await supabase
         .from("organizers")
-        .select("*")
+        .select("*").is("archived_at", null)
         .eq("id", resolution.entity_id)
         .single();
 

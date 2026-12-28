@@ -9,7 +9,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"strings"
 	"time"
 )
 
@@ -54,7 +53,7 @@ func (s *supabaseClient) saveDraft(ctx context.Context, row map[string]any) (*in
 	if err != nil {
 		return nil, err
 	}
-	if existing != nil && existing.Status != "draft" {
+	if existing != nil && (existing.Status != "draft" || existing.SourceMetadata["removal_approved"] == true) {
 		return &insertedEvent{ID: existing.ID, Slug: existing.Slug, Title: ""}, errNotMutable
 	}
 	if existing == nil {
@@ -129,11 +128,12 @@ func (s *supabaseClient) findExisting(ctx context.Context, slug, sourceURL strin
 	if sourceURL == "" {
 		return nil, nil
 	}
-	quoted := `"` + strings.ReplaceAll(sourceURL, `"`, `\"`) + `"`
+	// Source URLs live only in service-readable provenance. Join back to the
+	// event for status checks, never persist a private reference on a public row.
 	return s.lookupQuery(ctx, url.Values{
-		"or":     {`(external_chat_url.eq.` + quoted + `,source_metadata->>source_url.eq.` + quoted + `)`},
-		"select": {"id,slug,status,source_metadata"},
-		"limit":  {"1"},
+		"event_discovery.source_ref": {"eq." + sourceURL},
+		"select":                     {"id,slug,status,source_metadata,event_discovery!inner()"},
+		"limit":                      {"1"},
 	})
 }
 

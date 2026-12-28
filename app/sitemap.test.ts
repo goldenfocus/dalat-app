@@ -20,6 +20,7 @@ import sitemap, {
 
 type QueryBuilder = {
   select: ReturnType<typeof vi.fn>;
+  is: ReturnType<typeof vi.fn>;
   eq: ReturnType<typeof vi.fn>;
   in: ReturnType<typeof vi.fn>;
   order: ReturnType<typeof vi.fn>;
@@ -31,6 +32,7 @@ type QueryBuilder = {
 function queryResult(data: unknown[]): QueryBuilder {
   const builder = {} as QueryBuilder;
   builder.select = vi.fn(() => builder);
+  builder.is = vi.fn(() => builder);
   builder.eq = vi.fn(() => builder);
   builder.in = vi.fn(() => builder);
   builder.order = vi.fn(() => builder);

@@ -57,6 +57,7 @@ async function main() {
   const { data: events, error: eventsError } = await supabase
     .from("events")
     .select("id, title, location_name, google_maps_url, organizer_id, created_by, external_chat_url, profiles(display_name)")
+    .is("source_platform", null)
     .or("organizer_id.is.null,google_maps_url.is.null")
     .order("created_at", { ascending: false });
 

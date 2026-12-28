@@ -330,7 +330,7 @@ export function getBlogSeoKeywords(
 
   const categoryKeywords: Record<string, string[]> = {
     changelog: ["Dalat app updates", "ĐàLạt.app changelog"],
-    stories: ["Dalat stories", "life in Dalat", "câu chuyện Đà Lạt"],
+    stories: ["Dalat stories", "câu chuyện Đà Lạt"],
     guides: ["Dalat guide", "hướng dẫn Đà Lạt", "Dalat tips"],
   };
 

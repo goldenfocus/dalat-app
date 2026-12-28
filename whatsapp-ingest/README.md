@@ -72,8 +72,7 @@ Graph auto-publish.
    - Flyer images are uploaded to the public `event-media` bucket under
      `whatsapp/`. A single flyer sets `source_metadata.visual_gap` covering
      `promo` so Review can waive the gallery. It does not waive a missing
-     hero. The description records which group in the Life in Đà Lạt
-     community shared it.
+     hero. Group identifiers stay in the private discovery record.
 4. Skips events in the past or more than 45 days out (repo discovery-horizon
    rule), and messages older than 24 h (replayed backlog).
 5. Upserts a draft row into `events` (idempotent on `slug = wa-<messageID>`)
@@ -97,8 +96,7 @@ with `DOTENV_PATH`). See `env.example`.
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL (required) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Service role key (required, server-side only) |
 | `IMPORT_CREATED_BY` | Profile UUID owning the drafts (default: resolves username `yan`). Production uses the `lifeindalat` service profile so events never show a person as creator. |
-| `IMPORT_ORGANIZER_ID` | Optional `organizers.id` credited on every draft (production: the Life in Dalat organizer, slug `lifeindalat`) |
-| `WHATSAPP_GROUP_JIDS` | Comma-separated group JID allowlist. **Empty = discovery mode**: logs every group message with its JID, ingests nothing. |
+| `WHATSAPP_GROUP_JIDS` | Comma-separated group JID allowlist. **Empty disables all message processing.** |
 | `REVIEW_HOOK_URL` | Optional notify URL after a draft upsert. Do **not** point this at `/api/import/review`. |
 | `REVIEW_INGEST_KEY` | Optional Bearer for `REVIEW_HOOK_URL` |
 | `WHATSAPP_EVENT_CLIS` | Model CLI chain for vision/text extraction. Default `grok,kimi,codex,claude`. Each CLI uses its own signed-in session on the host; **no LLM API key is read**, and `OPENAI_*`/`ANTHROPIC_*`/`OPENROUTER_*`/`XAI_*`/`MOONSHOT_*` keys are stripped from the CLI environment. A failure (timeout, bad JSON, logged out, quota) falls to the next CLI; auth/quota failures sit out `WHATSAPP_EVENT_CLI_COOLDOWN` (default 20m). Kimi is text-only; grok, codex and claude also read flyer images. |
@@ -184,8 +182,8 @@ message id in `store.db`'s message-secret table.
 2. Run `./whatsapp-ingest` and scan the QR code from the bot phone
    (WhatsApp → Settings → Linked devices → Link a device).
 3. Add the bot number to the event groups (or join via invite links).
-4. Run in discovery mode (no `WHATSAPP_GROUP_JIDS`) and watch the logs to
-   collect the JIDs (`...@g.us`) of the groups you want.
+4. Use `./whatsapp-ingest groups` to identify only groups that authorized event intake.
+   Do not collect message bodies to discover groups.
 5. Set `WHATSAPP_GROUP_JIDS`, restart. New announcements now land as drafts
    with `needs_review: true`.
 6. Dalat Review polls drafts or receives `REVIEW_HOOK_URL`, then calls

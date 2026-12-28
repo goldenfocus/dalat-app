@@ -2,12 +2,13 @@ import { SupabaseClient } from "@supabase/supabase-js";
 import {
   slugify,
   generateUniqueSlug,
-  findOrCreateOrganizer,
+  findVerifiedOrganizer,
   checkDuplicateByUrl,
   createEmptyResult,
   downloadAndUploadImage,
   type ProcessResult,
 } from "../utils";
+import { IMPORT_STATUS } from "../import-config";
 import { triggerTranslationServer } from "@/lib/translations";
 
 // Flip.vn event structure (extracted from HTML meta tags)
@@ -355,7 +356,7 @@ export async function processFlipEvents(
         continue;
       }
 
-      const organizerId = await findOrCreateOrganizer(supabase, event.organizer);
+      const organizerId = await findVerifiedOrganizer(supabase, event.organizer);
       const slug = await generateUniqueSlug(supabase, slugify(event.title));
 
       // Download and re-upload image to our storage
@@ -371,12 +372,13 @@ export async function processFlipEvents(
         location_name: event.venue,
         external_chat_url: event.url, // Store original Flip URL for "Get Tickets" link
         image_url: imageUrl,
-        status: "published",
+        status: IMPORT_STATUS,
         timezone: "Asia/Ho_Chi_Minh",
         organizer_id: organizerId,
         created_by: createdBy,
         source_platform: "flip",
         source_metadata: {
+          organizer_name: event.organizer ?? null,
           flip_event_id: event.eventId,
           flip_organizer_id: event.organizerId,
           tickets: event.tickets,
@@ -391,7 +393,7 @@ export async function processFlipEvents(
         result.processed++;
 
         // Trigger translation to all 12 languages
-        if (newEvent?.id) {
+        if (newEvent?.id && IMPORT_STATUS === "published") {
           const fieldsToTranslate = [];
           if (event.title) {
             fieldsToTranslate.push({ field_name: "title" as const, text: event.title });

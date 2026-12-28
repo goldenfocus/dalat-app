@@ -11,6 +11,7 @@ import {
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EventSeries } from "@/lib/types";
 import {
+  findVerifiedOrganizer,
   generateMapsUrl,
   generateUniqueSlug,
   slugify,
@@ -96,46 +97,11 @@ async function resolveOrganizer(
   source: ActivitySource,
   activity: ExtractedActivity,
 ): Promise<string | null> {
-  if (source.organizer_id) return source.organizer_id;
-  if (!activity.organizerName) return null;
-  const slug = slugify(activity.organizerName);
-  if (!slug) return null;
-  const { data: existing } = await supabase
-    .from("organizers")
-    .select("id")
-    .eq("slug", slug)
-    .maybeSingle();
-  if (existing?.id) return existing.id;
-
-  const { data: created, error } = await supabase
-    .from("organizers")
-    .insert({
-      slug,
-      name: activity.organizerName,
-      description: null,
-      website_url: activity.organizerUrl,
-      is_verified: false,
-    })
-    .select("id")
-    .single();
-  if (error) {
-    // Concurrent first observation may have won the unique slug race.
-    const { data: raced } = await supabase
-      .from("organizers")
-      .select("id")
-      .eq("slug", slug)
-      .maybeSingle();
-    if (!raced?.id)
-      throw new Error(`Organizer resolution failed: ${error.message}`);
-    return raced.id;
-  }
-  if (created?.id) {
-    await supabase
-      .from("activity_sources")
-      .update({ organizer_id: created.id })
-      .eq("id", source.id);
-  }
-  return created?.id ?? null;
+  if (source.policy_status !== "approved" || !activity.organizerName) return null;
+  const explicit = activity.evidence.some(e =>
+    e.fieldPath === "organizer_name" && e.explicit !== false &&
+    (e.normalizedValue ?? e.rawValue) === activity.organizerName);
+  return explicit ? findVerifiedOrganizer(supabase, activity.organizerName) : null;
 }
 
 async function loadDuplicateMatches(
@@ -403,6 +369,7 @@ type LinkedOccurrence = {
   starts_at: string;
   title?: string | null;
   description?: string | null;
+  attribution_kind?: string;
   source_metadata?: Record<string, unknown> | null;
 };
 
@@ -485,7 +452,7 @@ async function reconcileActivityGraphSeries(
   const { data: existing, error: existingError } = await input.supabase
     .from("events")
     .select(
-      "id,series_instance_date,is_exception,starts_at,title,description,source_metadata",
+      "id,series_instance_date,is_exception,starts_at,title,description,source_metadata,attribution_kind",
     )
     .eq("series_id", currentSeries.id)
     .gte("series_instance_date", today);
@@ -495,7 +462,9 @@ async function reconcileActivityGraphSeries(
     );
   }
 
-  const occurrences = (existing ?? []) as LinkedOccurrence[];
+  const occurrences = ((existing ?? []) as LinkedOccurrence[]).filter(
+    row => row.attribution_kind !== "creator" && !row.source_metadata?.removal_approved,
+  );
   const desired = new Map(
     planSeriesOccurrences(refreshedSeries, 2, now).map((occurrence) => [
       occurrence.date,
@@ -610,9 +579,12 @@ async function reconcileActivityGraphSeries(
         `Linked series refreshed occurrence lookup failed: ${futureError.message}`,
       );
     }
+    const protectedIds = new Set(((existing ?? []) as LinkedOccurrence[])
+      .filter(row => row.attribution_kind === "creator" || row.source_metadata?.removal_approved)
+      .map(row => row.id));
     occurrenceIds = (future ?? [])
       .map((row) => row.id as string)
-      .filter(Boolean);
+      .filter(id => id && !protectedIds.has(id));
   }
   return {
     occurrenceIds,
@@ -639,7 +611,7 @@ async function refreshLinkedActivity(
     const { data: event, error: eventLookupError } = await input.supabase
       .from("events")
       .select(
-        "id,source_platform,source_metadata,slug,image_url,image_alt,image_description,title,description,starts_at,ends_at",
+        "id,source_platform,source_metadata,attribution_kind,slug,image_url,image_alt,image_description,title,description,starts_at,ends_at",
       )
       .eq("id", link.event_id)
       .maybeSingle();
@@ -648,7 +620,7 @@ async function refreshLinkedActivity(
         `Linked event lookup failed: ${eventLookupError?.message ?? "no row returned"}`,
       );
     }
-    if (event?.source_platform === "activity-graph") {
+    if (event?.source_platform === "activity-graph" && event.attribution_kind !== "creator" && !event.source_metadata?.removal_approved) {
       const currentMetadata = event.source_metadata as Record<
         string,
         unknown
@@ -801,7 +773,7 @@ async function refreshLinkedActivity(
         timezone: input.activity.timezone,
         price_type: input.activity.priceType,
         ticket_tiers: input.activity.ticketTiers,
-        organizer_id: input.source.organizer_id ?? series.organizer_id,
+        organizer_id: await resolveOrganizer(input.supabase, input.source, input.activity),
         venue_id: input.source.venue_id ?? series.venue_id ?? null,
         rrule: input.activity.rrule!,
         starts_at_time: input.activity.startsAtTime!,

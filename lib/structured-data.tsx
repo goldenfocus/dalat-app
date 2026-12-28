@@ -1,3 +1,4 @@
+import { attribution } from "@/lib/events/attribution";
 /**
  * JSON-LD Structured Data Utilities for dalat.app
  *
@@ -85,6 +86,7 @@ function getSchemaEventStatus(status: string): string {
  */
 export function generateEventSchema(
   event: Omit<Event, "event_series"> & {
+    hostVenue?: { name: string; slug: string } | null;
     profiles?: Profile;
     organizers?: Organizer | null;
     event_series?: Pick<EventSeries, "slug" | "title"> | null;
@@ -236,28 +238,26 @@ export function generateEventSchema(
           : [event.image_url],
     }),
 
-    // Organizer - use Organizer if available, otherwise fall back to creator profile
-    organizer: event.organizers
-      ? {
+    // No organization, publisher or importer fallback for an unknown host.
+    ...(attribution(event) !== "curator" && event.organizers
+      ? { organizer: {
           "@type": "Organization",
           name: event.organizers.name,
           url: localizedSiteUrl(locale, `/${event.organizers.slug}`),
           ...(event.organizers.logo_url && { logo: event.organizers.logo_url }),
-        }
-      : event.profiles
-        ? {
-            "@type": "Person",
-            name:
-              event.profiles.display_name ||
-              event.profiles.username ||
-              "Event Organizer",
-            // Use username if available, otherwise fall back to user ID for URL
-            url: localizedSiteUrl(
-              locale,
-              `/${event.profiles.username || event.profiles.id}`,
-            ),
-          }
-        : undefined,
+        } }
+      : attribution(event) === "venue" && event.hostVenue
+        ? { organizer: { "@type": "Organization", name: event.hostVenue.name,
+            url: localizedSiteUrl(locale, `/${event.hostVenue.slug}`) } }
+        : (attribution(event) === "creator" || !event.source_platform || event.source_platform === "manual")
+          && attribution(event) !== "curator" && event.profiles &&
+          (event.profiles.display_name || event.profiles.username)
+          ? { organizer: {
+              "@type": "Person",
+              name: event.profiles.display_name || event.profiles.username,
+              url: localizedSiteUrl(locale, `/${event.profiles.username || event.profiles.id}`),
+            } }
+          : {}),
 
     ...(offers && { offers }),
 
@@ -819,7 +819,7 @@ export function generateEventSeriesSchema(
     ...(series.image_url && { image: [series.image_url] }),
 
     // Organizer
-    ...(series.organizers && {
+    ...(attribution(series) !== "curator" && series.organizers && {
       organizer: {
         "@type": "Organization",
         name: series.organizers.name,

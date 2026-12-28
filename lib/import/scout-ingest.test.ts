@@ -5,7 +5,7 @@ vi.mock("./utils", async () => {
   return {
     ...actual,
     downloadAndUploadImage: vi.fn(async () => "https://cdn.dalat.app/event-media/x.jpg"),
-    findOrCreateOrganizer: vi.fn(async () => null),
+    findVerifiedOrganizer: vi.fn(async () => null),
   };
 });
 
@@ -110,6 +110,13 @@ describe("scoutIngestSchema", () => {
       source_platform: "activity-graph",
     });
     expect(parsed.success).toBe(false);
+  });
+
+  it("rejects private invite URLs and unauthorized lane overrides", () => {
+    for (const source_platform of ["manual", "whatsapp", "user-submitted", "manual-editorial"]) {
+      expect(scoutIngestSchema.safeParse({ ...validPayload, source_platform }).success).toBe(false);
+    }
+    expect(scoutIngestSchema.safeParse({ ...validPayload, source_url: "https://chat.whatsapp.com/private" }).success).toBe(false);
   });
 
   it("requires a start or a date", () => {

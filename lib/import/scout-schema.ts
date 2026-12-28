@@ -84,7 +84,14 @@ export const scoutIngestSchema = z
         message: "Provide venue or location_name from the source",
       });
     }
-    if (value.source_platform?.toLowerCase() === "activity-graph") {
+    const platform = value.source_platform?.toLowerCase();
+    if (platform && ["manual", "manual-editorial", "whatsapp", "user-submitted"].includes(platform)) {
+      context.addIssue({ code: "custom", path: ["source_platform"], message: "Reserved source platform" });
+    }
+    if (/^(?:.*\.)?(?:whatsapp\.com|wa\.me|t\.me|discord\.gg)$/i.test(parsePublicHttpUrl(value.source_url)?.hostname ?? "")) {
+      context.addIssue({ code: "custom", path: ["source_url"], message: "Private messaging sources are not public event URLs" });
+    }
+    if (platform === "activity-graph") {
       context.addIssue({
         code: "custom",
         path: ["source_platform"],

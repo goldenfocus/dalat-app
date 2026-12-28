@@ -2,13 +2,14 @@ import { SupabaseClient } from "@supabase/supabase-js";
 import {
   slugify,
   generateUniqueSlug,
-  findOrCreateOrganizer,
+  findVerifiedOrganizer,
   checkDuplicateByUrl,
   generateMapsUrl,
   createEmptyResult,
   downloadAndUploadImage,
   type ProcessResult,
 } from "../utils";
+import { IMPORT_STATUS } from "../import-config";
 import { triggerTranslationServer } from "@/lib/translations";
 
 const WELLHOODS_API = "https://wellhoods.com/api/events";
@@ -143,7 +144,7 @@ export async function processWellhoodsEvents(
         continue;
       }
 
-      const organizerId = await findOrCreateOrganizer(
+      const organizerId = await findVerifiedOrganizer(
         supabase,
         normalized.organizerName
       );
@@ -168,12 +169,13 @@ export async function processWellhoodsEvents(
           google_maps_url: normalized.mapsUrl,
           external_chat_url: eventUrl,
           image_url: imageUrl,
-          status: "published",
+          status: IMPORT_STATUS,
           timezone: "Asia/Ho_Chi_Minh",
           organizer_id: organizerId,
           created_by: createdBy,
           source_platform: "wellhoods",
           source_metadata: {
+            organizer_name: normalized.organizerName ?? null,
             wellhoods_id: event.id,
             category: event.category,
             attendee_count: event.attendeeCount,
@@ -194,7 +196,7 @@ export async function processWellhoodsEvents(
         result.details.push(`Imported: ${normalized.title}`);
 
         // Trigger translation
-        if (newEvent?.id) {
+        if (newEvent?.id && IMPORT_STATUS === "published") {
           const fieldsToTranslate = [];
           if (normalized.title) {
             fieldsToTranslate.push({ field_name: "title" as const, text: normalized.title });

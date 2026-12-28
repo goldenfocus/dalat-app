@@ -18,7 +18,7 @@ Aspect ratio: 2:1 landscape orientation.`,
 
   "blog-cover": (title: string, content?: string) => `Atmospheric editorial photograph evoking: ${title}
 
-Context: ${content?.slice(0, 200) || "Life in Đà Lạt, Vietnam"}
+Context: ${content?.slice(0, 200) || "Đà Lạt, Vietnam"}
 
 Style guidelines:
 - Setting inspired by Đà Lạt, Vietnam highlands: misty pine forests, lakes, flower gardens, French colonial streets — pick whatever fits the subject

@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import {
   downloadAndUploadImage,
-  findOrCreateOrganizer,
+  findVerifiedOrganizer,
   generateMapsUrl,
   generateUniqueSlug,
   slugify,
@@ -41,6 +41,7 @@ export type ScoutIngestResult =
     };
 
 type ExistingEvent = {
+  attribution_kind?: string;
   id: string;
   slug: string;
   status: "draft" | "published" | "cancelled";
@@ -103,6 +104,12 @@ export async function ingestScoutEvent(
     };
   }
 
+  if (existing && (existing.source_metadata?.removal_approved === true ||
+      existing.attribution_kind === "creator" || !existing.source_platform ||
+      ["manual", "manual-editorial", "user-submitted"].includes(existing.source_platform))) {
+    return { ok: true, id: existing.id, slug: existing.slug, status: existing.status,
+      created: false, updated: false, duplicate: true };
+  }
   if (existing && existing.status !== "draft" && existing.status !== "published") {
     return {
       ok: true,
@@ -119,7 +126,7 @@ export async function ingestScoutEvent(
     existing?.slug ??
     (await generateUniqueSlug(supabase, slugify(input.title) || "event"));
   const organizerId = input.organizer_name
-    ? await findOrCreateOrganizer(supabase, input.organizer_name)
+    ? await findVerifiedOrganizer(supabase, input.organizer_name)
     : null;
 
   const visuals = await attachVisuals(slug, input);
@@ -299,7 +306,7 @@ async function findExistingBySourceUrl(
 ): Promise<ExistingEvent | null> {
   const { data, error } = await supabase
     .from("events")
-    .select("id, slug, status, source_platform, source_metadata, created_by, image_url, image_alt")
+    .select("id, slug, status, attribution_kind, source_platform, source_metadata, created_by, image_url, image_alt")
     .eq("external_chat_url", sourceUrl)
     .limit(1)
     .maybeSingle();
@@ -433,6 +440,7 @@ function buildMetadata(
   return {
     ...prior,
     ingest_lane: "scout-review",
+    organizer_name: input.organizer_name ?? null,
     needs_review: true,
     review_result: null,
     rejected_at: null,

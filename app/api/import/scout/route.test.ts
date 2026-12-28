@@ -94,6 +94,7 @@ describe("POST /api/import/scout", () => {
     mocks.downloadAndUploadImage.mockResolvedValue(
       "https://cdn.dalat.app/event-media/x.jpg",
     );
+    vi.stubEnv("SCOUT_AUTHORIZED_ORIGINS", "https://ticketbox.vn");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role");
     vi.stubEnv("IMPORT_CREATED_BY", "00000000-0000-4000-8000-000000000001");
@@ -132,6 +133,16 @@ describe("POST /api/import/scout", () => {
     );
     expect(response.status).toBe(401);
     expect(mocks.createClient).not.toHaveBeenCalled();
+  });
+
+  it("rejects unknown origins before downloading or creating a draft", async () => {
+    vi.stubEnv("SCOUT_INGEST_KEY", "scout-secret");
+    const db = mockSupabase();
+    mocks.createClient.mockReturnValue(db);
+    const response = await POST(request({ ...payload, source_url: "https://private.example/post" }, "Bearer scout-secret"));
+    expect(response.status).toBe(403);
+    expect(db.inserts).toHaveLength(0);
+    expect(mocks.downloadAndUploadImage).not.toHaveBeenCalled();
   });
 
   it("accepts one source image and keeps the event in review as a draft", async () => {

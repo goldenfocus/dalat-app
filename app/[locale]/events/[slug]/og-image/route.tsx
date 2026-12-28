@@ -1,3 +1,4 @@
+import { translatedFields } from "@/lib/translations/public-content";
 /* eslint-disable @next/next/no-img-element -- ImageResponse requires raw image elements. */
 import { resolveEventCover, type EventCoverFields } from "@/lib/events/event-cover";
 import { ImageResponse } from "next/og";
@@ -24,7 +25,7 @@ interface RouteParams {
 const size = { width: 1200, height: 630 };
 
 export async function GET(_request: Request, { params }: RouteParams) {
-  const { slug } = await params;
+  const { slug, locale } = await params;
   const supabase = createStaticClient();
 
   type ShareEvent = EventCoverFields & {
@@ -51,7 +52,8 @@ export async function GET(_request: Request, { params }: RouteParams) {
     event = data as unknown as ShareEvent | null;
   }
 
-  const title = event?.title || "ĐàLạt.app";
+  const localized = event ? await translatedFields("event", event.id, locale) : null;
+  const title = localized?.get("title") || event?.title || "ĐàLạt.app";
   const eventDate = event
     ? formatEventDateTimeLabel(
         event.source_metadata,

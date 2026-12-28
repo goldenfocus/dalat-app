@@ -1,8 +1,9 @@
+import { IMPORT_STATUS } from "../import-config";
 import { SupabaseClient } from "@supabase/supabase-js";
 import {
   slugify,
   generateUniqueSlug,
-  findOrCreateOrganizer,
+  findVerifiedOrganizer,
   checkDuplicateByUrl,
   generateMapsUrl,
   createEmptyResult,
@@ -76,7 +77,7 @@ export async function processLumaEvents(
         continue;
       }
 
-      const organizerId = await findOrCreateOrganizer(
+      const organizerId = await findVerifiedOrganizer(
         supabase,
         normalized.organizerName
       );
@@ -99,12 +100,13 @@ export async function processLumaEvents(
         google_maps_url: normalized.mapsUrl,
         external_chat_url: event.url,
         image_url: imageUrl,
-        status: needsManualDate ? "draft" : "published",
+        status: needsManualDate ? "draft" : IMPORT_STATUS,
         timezone: "Asia/Ho_Chi_Minh",
         organizer_id: organizerId,
         created_by: createdBy,
         source_platform: platform,
         source_metadata: {
+          organizer_name: normalized.organizerName ?? null,
           attendee_count: event.attendeeCount,
           category: event.category,
           is_free: event.isFree,
@@ -121,7 +123,7 @@ export async function processLumaEvents(
 
         // Trigger translation to all 12 languages (server-side, no HTTP)
         // Must await to ensure translation completes before serverless function terminates
-        if (newEvent?.id) {
+        if (newEvent?.id && IMPORT_STATUS === "published" && !needsManualDate) {
           const fieldsToTranslate = [];
           if (normalized.title) {
             fieldsToTranslate.push({ field_name: "title" as const, text: normalized.title });

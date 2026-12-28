@@ -47,19 +47,6 @@ func baseDraft(in inbound) *eventDraft {
 	}
 }
 
-func withCommunityLine(desc, group string) string {
-	name := strings.TrimSpace(group)
-	if name == "" {
-		name = "unknown"
-	}
-	line := fmt.Sprintf("Shared in the %q WhatsApp group of the Life in Đà Lạt community.", name)
-	desc = stripCommunity(desc)
-	if desc == "" {
-		return line
-	}
-	return desc + "\n\n" + line
-}
-
 func stripCommunity(desc string) string {
 	const marker = "\n\nShared in the "
 	if i := strings.Index(desc, marker); i >= 0 && strings.Contains(desc[i:], "Life in Đà Lạt community.") {
@@ -261,7 +248,7 @@ func decide(in inbound, history []memMsg, ex extractor, now time.Time) (*eventDr
 	} else {
 		draft.Description = cleanFacts(stripCommunity(draft.Description))
 	}
-	draft.Description = withCommunityLine(draft.Description, in.GroupName)
+	draft.Description = stripCommunity(draft.Description)
 	if textSaysCancelled(in.Text) || (llmOK && llm.Cancelled && (in.HasImage && llm.FromImage && llm.IsEventFlyer || textSaysCancelled(corpus))) {
 		draft.Cancelled = true
 	}
@@ -361,7 +348,7 @@ func applyNative(in inbound, history []memMsg) (*eventDraft, bool, error) {
 		if payload.Cancelled {
 			merged.Cancelled = true
 		}
-		merged.Description = withCommunityLine(mergeText(stripCommunity(merged.Description), payload.Text), in.GroupName)
+		merged.Description = stripCommunity(mergeText(stripCommunity(merged.Description), payload.Text))
 		merged.Native = true
 		merged.Extraction = "native"
 		merged.Meta["native_event"] = true

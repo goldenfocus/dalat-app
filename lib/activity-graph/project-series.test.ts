@@ -255,7 +255,7 @@ function linkedSeriesClient(
       if (table === "events" && !write) {
         if (
           selected ===
-          "id,series_instance_date,is_exception,starts_at,title,description,source_metadata"
+          "id,series_instance_date,is_exception,starts_at,title,description,source_metadata,attribution_kind"
         ) {
           return Promise.resolve({
             data: [

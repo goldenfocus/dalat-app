@@ -321,7 +321,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .eq("status", "active")
       .order("updated_at", { ascending: false }),
     supabase.from("festivals").select("slug, updated_at"),
-    supabase.from("organizers").select("slug, updated_at"),
+    supabase.from("organizers").select("slug, updated_at").is("archived_at", null),
     fetchVenueSearchSources(supabase).then(data => ({data,error:null})),
     // Same discoverability gate as the tribes browse filter + tribe page noindex
     supabase

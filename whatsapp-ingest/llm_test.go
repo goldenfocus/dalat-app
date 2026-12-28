@@ -92,7 +92,7 @@ func TestSaveDraftReopensRejectedDraft(t *testing.T) {
 				_ = json.NewEncoder(w).Encode([]storedEvent{})
 				return
 			}
-			if strings.Contains(r.URL.RawQuery, "source_url") {
+			if strings.Contains(r.URL.RawQuery, "event_discovery.source_ref") {
 				_ = json.NewEncoder(w).Encode([]storedEvent{{
 					ID: "evt-9", Slug: "wa-old", Status: "draft",
 					SourceMetadata: map[string]any{"review_result": "rejected", "needs_review": false},

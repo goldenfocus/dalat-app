@@ -316,3 +316,20 @@ Dalat Review calls `POST /api/import/review`.
 - Draft default for legacy admin import: `lib/import/import-config.ts`
 - Shared writer (gov/articles): `lib/import/import-events.ts`
 - Horizon / visual truth: `AGENTS.md`
+
+### Independent attribution
+
+Only submit authorized announcements. Scout requires HTTPS on an active approved
+source origin and path, or an explicitly approved additional origin listed in
+`SCOUT_AUTHORIZED_ORIGINS` (comma-separated HTTPS origins). Private invites and
+reserved import lanes are rejected. Never pass a sender, venue location, ticket
+reseller or discovery source as `organizer_name`. Provide it only for an explicit
+organizer field. Unverified names remain internal. Review reads source evidence
+from service-only `event_discovery`. Never copy those records to public prose,
+images, browser props or translation jobs. Continue to use the separate group
+allowlist for WhatsApp. Empty disables intake.
+
+Review listing requests at `/admin/venue-claims`. Independently verify control
+using a public organizer channel, never a forwarded message. Approval assigns
+only that listing. For corrections edit and verify the published page before
+marking the request corrected. Removal unlists the event and blocks republication.

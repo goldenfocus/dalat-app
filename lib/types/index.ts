@@ -552,6 +552,8 @@ export interface InviteResult {
 }
 
 export interface Event {
+  curator_id?: string | null;
+  event_creator_id?: string | null;
   /** Opt-in guest arrival and venue ordering workspace. */
   arrival_enabled?: boolean;
   planned_game_modes?: string[];
@@ -599,6 +601,7 @@ export interface Event {
   // Translation tracking
   source_locale: string | null;
   // Activity Graph provenance/freshness (null for legacy events)
+  attribution_kind?: import("@/lib/events/attribution").Attribution;
   source_platform?: string | null;
   source_metadata?: Record<string, unknown> | null;
   activity_kind?: string | null;
@@ -1446,6 +1449,7 @@ export interface EventSeries {
   created_at: string;
   updated_at: string;
   // Activity Graph provenance/freshness (null for legacy series)
+  attribution_kind?: import("@/lib/events/attribution").Attribution;
   source_platform?: string | null;
   source_metadata?: Record<string, unknown> | null;
   activity_kind?: string | null;

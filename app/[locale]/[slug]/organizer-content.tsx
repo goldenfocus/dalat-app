@@ -37,7 +37,7 @@ async function getOrganizer(
     .from("organizers")
     .select(
       "*, owner:profiles!owner_id(id, avatar_url, display_name, username)",
-    )
+    ).is("archived_at", null)
     .eq("id", organizerId)
     .single();
   return data as OrganizerWithOwner | null;

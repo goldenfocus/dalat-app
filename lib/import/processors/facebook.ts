@@ -3,7 +3,7 @@ import type { FacebookEvent } from "../types";
 import {
   slugify,
   generateUniqueSlug,
-  findOrCreateOrganizer,
+  findVerifiedOrganizer,
   checkDuplicateByUrl,
   canonicalizeFacebookEventUrl,
   generateMapsUrl,
@@ -46,8 +46,8 @@ export async function processFacebookEvents(
         continue;
       }
 
-      // Find or create organizer
-      const organizerId = await findOrCreateOrganizer(
+      // Match an explicit verified organizer only.
+      const organizerId = await findVerifiedOrganizer(
         supabase,
         normalized.organizerName
       );
@@ -79,6 +79,7 @@ export async function processFacebookEvents(
         created_by: createdBy,
         source_platform: "facebook",
         source_metadata: {
+          organizer_name: normalized.organizerName ?? null,
           going_count: normalized.goingCount,
           interested_count: normalized.interestedCount,
           ticket_url: normalized.ticketUrl,
@@ -95,7 +96,7 @@ export async function processFacebookEvents(
 
         // Trigger translation to all 12 languages (server-side, no HTTP)
         // Must await to ensure translation completes before serverless function terminates
-        if (newEvent?.id) {
+        if (newEvent?.id && IMPORT_STATUS === "published") {
           const fieldsToTranslate = [];
           if (normalized.title) {
             fieldsToTranslate.push({ field_name: "title" as const, text: normalized.title });

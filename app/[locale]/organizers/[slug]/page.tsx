@@ -31,7 +31,7 @@ async function getOrganizer(slug: string): Promise<Organizer | null> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("organizers")
-    .select("*")
+    .select("*").is("archived_at", null)
     .eq("slug", slug)
     .single();
   return data;
@@ -67,7 +67,7 @@ export async function generateMetadata({
 
   const { data: organizer } = await supabase
     .from("organizers")
-    .select("*")
+    .select("*").is("archived_at", null)
     .eq("slug", slug)
     .single();
 

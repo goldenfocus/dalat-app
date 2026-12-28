@@ -5,9 +5,8 @@
  *   bun run scripts/import-facebook-events.ts [--dry-run] [--file=path] [--limit=N]
  *
  * Before running:
- *   1. Sign up at apify.com
- *   2. Run Facebook Events Scraper with query "Đà Lạt"
- *   3. Export results to scripts/data/facebook-events.json
+ *   Use an authorized export of public event announcements only.
+ *   Supply IMPORT_CREATED_BY for draft custody.
  *
  * Environment:
  *   - SUPABASE_URL: Supabase project URL
@@ -168,37 +167,6 @@ async function generateUniqueSlug(
   }
 }
 
-async function generateUniqueUsername(
-  supabase: any,
-  baseName: string
-): Promise<string> {
-  const baseUsername = slugify(baseName).substring(0, 20) || "organizer";
-  let username = baseUsername;
-  let counter = 1;
-
-  while (true) {
-    const { data } = await supabase
-      .from("profiles")
-      .select("username")
-      .eq("username", username)
-      .single();
-
-    if (!data) return username;
-
-    username = `${baseUsername}${counter}`;
-    counter++;
-
-    if (counter > 100) {
-      username = `${baseUsername}-${Date.now()}`;
-      return username;
-    }
-  }
-}
-
-// =============================================================================
-// Main import logic
-// =============================================================================
-
 async function main() {
   const args = process.argv.slice(2);
   const dryRun = args.includes("--dry-run");
@@ -271,211 +239,9 @@ async function main() {
   const supabase = createClient(supabaseUrl, supabaseKey);
 
   // ==========================================================================
-  // Phase 1: Extract and dedupe organizers
-  // ==========================================================================
-  console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-  console.log("PHASE 1: Processing Organizers");
-  console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n");
-
-  // Group events by organizer
-  const organizerMap = new Map<string, { organizerName: string; eventCount: number }>();
-  const unknownOrganizerKey = "__UNKNOWN__";
-
-  for (const event of events) {
-    const organizerName = extractOrganizerName(event.organizedBy);
-    const orgKey = organizerName || unknownOrganizerKey;
-    const existing = organizerMap.get(orgKey);
-
-    if (existing) {
-      existing.eventCount++;
-    } else {
-      organizerMap.set(orgKey, {
-        organizerName,
-        eventCount: 1,
-      });
-    }
-  }
-
-  console.log(`Found ${organizerMap.size} unique organizers:\n`);
-
-  // Sort by event count descending
-  const sortedOrganizers = Array.from(organizerMap.entries()).sort(
-    (a, b) => b[1].eventCount - a[1].eventCount
-  );
-
-  for (const [key, { organizerName, eventCount }] of sortedOrganizers.slice(0, 10)) {
-    console.log(`  • ${organizerName || key} (${eventCount} events)`);
-  }
-  if (sortedOrganizers.length > 10) {
-    console.log(`  ... and ${sortedOrganizers.length - 10} more\n`);
-  }
-
-  // Create organizers in the organizers table AND ghost auth users (claimable later)
-  const organizerToProfileId = new Map<string, string>();
-  const organizerToOrganizerId = new Map<string, string>();
-
-  if (!dryRun) {
-    console.log("\nCreating organizers and ghost accounts (claimable later)...\n");
-
-    for (const [key, { organizerName }] of sortedOrganizers) {
-      if (key === unknownOrganizerKey) continue;
-
-      const displayName = organizerName || `Organizer ${key.substring(0, 8)}`;
-      const username = await generateUniqueUsername(supabase, displayName);
-      const organizerSlug = slugify(displayName);
-
-      // First, check if organizer already exists (by slug or name)
-      const { data: existingOrg } = await supabase
-        .from("organizers")
-        .select("id, slug")
-        .or(`slug.eq.${organizerSlug},name.eq.${displayName}`)
-        .single();
-
-      let organizerId: string;
-
-      if (existingOrg) {
-        // Organizer already exists, reuse it
-        organizerId = existingOrg.id;
-        console.log(`  ♻️ Reusing existing organizer: ${displayName}`);
-      } else {
-        // Create new organizer entry in organizers table
-        const { data: newOrg, error: orgError } = await supabase
-          .from("organizers")
-          .insert({
-            slug: organizerSlug,
-            name: displayName,
-            description: `Organizer imported from Facebook Events. Contact us to claim this profile!`,
-          })
-          .select("id")
-          .single();
-
-        if (orgError) {
-          console.error(`  ❌ Failed to create organizer for ${displayName}:`, orgError.message);
-          continue;
-        }
-
-        organizerId = newOrg.id;
-        console.log(`  ✓ Created organizer: ${displayName} (/${organizerSlug})`);
-      }
-
-      organizerToOrganizerId.set(key, organizerId);
-
-      // Also create ghost auth user (for backwards compatibility and ownership claims)
-      const placeholderEmail = `${username}@placeholder.dalat.app`;
-
-      const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-        email: placeholderEmail,
-        email_confirm: false,
-        user_metadata: {
-          display_name: displayName,
-          is_ghost: true,
-          original_organizer: organizerName,
-        },
-      });
-
-      if (authError) {
-        // Ghost user creation failed, but organizer was created - continue
-        console.warn(`  ⚠️ Organizer created but ghost user failed for ${displayName}:`, authError.message);
-        continue;
-      }
-
-      const userId = authData.user.id;
-
-      // Update the profile with proper details
-      await supabase
-        .from("profiles")
-        .update({
-          username,
-          display_name: displayName,
-          role: "organizer_pending",
-          bio: "This profile was auto-created from Facebook Events. Are you the organizer? Contact us to claim it!",
-          locale: "vi",
-          is_ghost: true,
-        })
-        .eq("id", userId);
-
-      organizerToProfileId.set(key, userId);
-
-      // Link ghost profile to organizer (for future claiming)
-      await supabase
-        .from("organizers")
-        .update({ owner_id: userId })
-        .eq("id", organizerId);
-    }
-
-    // Create a fallback organizer for unknown events
-    const fallbackSlug = "dalat-events-community";
-    const { data: existingFallback } = await supabase
-      .from("organizers")
-      .select("id")
-      .eq("slug", fallbackSlug)
-      .single();
-
-    let fallbackOrganizerId: string | undefined;
-
-    if (existingFallback) {
-      fallbackOrganizerId = existingFallback.id;
-    } else {
-      const { data: newFallback } = await supabase
-        .from("organizers")
-        .insert({
-          slug: fallbackSlug,
-          name: "Đà Lạt Events",
-          description: "Events discovered in Đà Lạt. Want to claim an event? Contact us!",
-        })
-        .select("id")
-        .single();
-
-      if (newFallback) {
-        fallbackOrganizerId = newFallback.id;
-        console.log(`  ✓ Created fallback organizer: Đà Lạt Events\n`);
-      }
-    }
-
-    if (fallbackOrganizerId) {
-      organizerToOrganizerId.set(unknownOrganizerKey, fallbackOrganizerId);
-    }
-
-    // Create fallback ghost user
-    const fallbackUsername = await generateUniqueUsername(supabase, "dalat-events");
-    const fallbackEmail = `${fallbackUsername}@placeholder.dalat.app`;
-
-    const { data: fallbackAuth, error: fallbackAuthError } = await supabase.auth.admin.createUser({
-      email: fallbackEmail,
-      email_confirm: false,
-      user_metadata: {
-        display_name: "Đà Lạt Events",
-        is_ghost: true,
-        is_fallback: true,
-      },
-    });
-
-    if (!fallbackAuthError && fallbackAuth.user) {
-      await supabase
-        .from("profiles")
-        .update({
-          username: fallbackUsername,
-          display_name: "Đà Lạt Events",
-          role: "organizer_pending",
-          bio: "Events discovered in Đà Lạt. Want to claim an event? Contact us!",
-          locale: "vi",
-          is_ghost: true,
-        })
-        .eq("id", fallbackAuth.user.id);
-
-      organizerToProfileId.set(unknownOrganizerKey, fallbackAuth.user.id);
-    }
-  } else {
-    console.log("\n⏩ DRY RUN: Skipping organizer/profile creation\n");
-  }
-
-  // ==========================================================================
-  // Phase 2: Import events
-  // ==========================================================================
-  console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-  console.log("PHASE 2: Importing Events");
-  console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n");
-
+  // Import custody is operational. Never generate people or organizations from a feed.
+  const createdBy = process.env.IMPORT_CREATED_BY;
+  if (!dryRun && !createdBy) throw new Error("IMPORT_CREATED_BY is required");
   let imported = 0;
   let skipped = 0;
   let errors = 0;
@@ -511,10 +277,6 @@ async function main() {
     const slug = dryRun ? baseSlug : await generateUniqueSlug(supabase, baseSlug);
 
     const organizerName = extractOrganizerName(event.organizedBy);
-    const orgKey = organizerName || unknownOrganizerKey;
-    const createdBy = organizerToProfileId.get(orgKey) || organizerToProfileId.get(unknownOrganizerKey);
-    const organizerId = organizerToOrganizerId.get(orgKey) || organizerToOrganizerId.get(unknownOrganizerKey);
-
     // Build location string from flat fields
     const locationName = event["location.name"] || null;
     const locationCity = event["location.city"] || null;
@@ -540,10 +302,12 @@ async function main() {
       google_maps_url: googleMapsUrl,
       external_chat_url: event.url,
       image_url: event.imageUrl || null,
-      status: "published",
+      status: "draft",
+      source_platform: "facebook",
+      source_metadata: { source_url: event.url, organizer_name: organizerName },
       timezone: "Asia/Ho_Chi_Minh",
       created_by: createdBy,
-      organizer_id: organizerId || null,
+      organizer_id: null,
     };
 
     if (dryRun) {
@@ -578,8 +342,6 @@ async function main() {
 ║  Successfully imported: ${imported.toString().padEnd(37)}
 ║  Skipped (duplicates/missing data): ${skipped.toString().padEnd(25)}
 ║  Errors: ${errors.toString().padEnd(53)}
-║  Organizers created: ${organizerToOrganizerId.size.toString().padEnd(40)}
-║  Ghost profiles created: ${organizerToProfileId.size.toString().padEnd(36)}
 ╚════════════════════════════════════════════════════════════════╝
 `);
 

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" role="img" aria-label="Dalat.app AI">
+  <defs>
+    <linearGradient id="mist" x2=".3" y2="1">
+      <stop stop-color="#112c30"/><stop offset="1" stop-color="#246152"/>
+    </linearGradient>
+    <clipPath id="disc"><circle cx="40" cy="40" r="40"/></clipPath>
+  </defs>
+  <g clip-path="url(#disc)">
+    <path fill="url(#mist)" d="M0 0h80v80H0z"/>
+    <path fill="#86b9a2" d="M-2 57Q17 31 39 48T83 39V82H-2Z"/>
+    <path fill="#daecdc" d="M-4 48C16 62 34 60 55 47Q71 37 84 41V82H-4Z"/>
+    <path fill="#123c35" d="M-5 62Q12 49 37 59T86 55V87H-5Z"/>
+    <path fill="#123c35" d="m23 25-8 15h4l-8 11h5L7 62h32l-9-11h5l-8-11h4z"/>
+    <path fill="#ffda66" d="M50 9c2 13 5 16 17 18-12 2-15 5-17 18-2-13-5-16-17-18 12-2 15-5 17-18Z"/>
+    <path fill="#fff8df" d="M65 9q.8 5.2 6 6-5.2.8-6 6-.8-5.2-6-6 5.2-.8 6-6Z"/>
+  </g>
+</svg>

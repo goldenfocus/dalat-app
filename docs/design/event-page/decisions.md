@@ -93,3 +93,12 @@ Six directions were designed in the December 2026 ritual (gallery and scores: `r
 ## C. How to add a decision
 
 Add a numbered entry under B with the question, the options, the cost, a recommendation and the status. When the owner decides, write the date and the answer in the entry and move standing rules into the page contract. Do not delete old entries; mark them superseded and link the new one.
+
+### 2026-12-28 · Event attribution (decided by owner)
+
+Keep the existing page order. F72 keeps verified hosts, confirmed creators and
+confirmed hosting venues. The owner retired the F79 group promotion and invite.
+Its replacement in the credits area is the system curator with claim, correction
+and removal actions when no host is established. F74 still requires a real
+organizer. F75–78 retain their venue and public evidence roles. No change to
+guest privacy, joining, media, calendar or navigation.

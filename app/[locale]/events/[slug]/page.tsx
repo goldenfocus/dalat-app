@@ -8,7 +8,8 @@ import { eventParticipationVisibility } from "@/lib/events/participation-visibil
 import { isGaneyaLaunchOffer } from "@/lib/arrival/ganeya-offer";
 import { CommunityRsvpProvider, CommunityActionNotice } from "@/components/events/community-rsvp";
 import { ActivitySourceFooter } from "@/components/events/activity-source-footer";
-import { WhatsAppSourceCredit } from "@/components/events/whatsapp-source-credit";
+import { EventAttribution } from "@/components/events/event-attribution";
+import { attribution } from "@/lib/events/attribution";
 import { isWhatsAppSourced } from "@/lib/events/whatsapp-source";
 import { resolveEventCover, isGeneratedEventFallback, type EventCoverFields } from "@/lib/events/event-cover";
 import { eventImageAlt } from "@/lib/events/image-alt";
@@ -1114,9 +1115,12 @@ export default async function EventPage({ params, searchParams }: PageProps) {
   const currentUserId = await getCurrentUserId();
   const currentUserProfile = await getCurrentUserProfile(currentUserId);
   const currentUserRole = currentUserProfile?.role as UserRole | undefined;
-  const organizerName = publicEventName(event.organizers?.name) ??
+  const credit = attribution(event);
+  const hostVenue = credit === "venue" ? event.venues : null;
+  const organizerName = credit === "curator" ? null : hostVenue?.name ??
+    publicEventName(event.organizers?.name) ??
     publicEventName(event.organizers?.owner?.display_name) ??
-    ((!event.source_platform || event.source_platform === "manual")
+    (credit === "creator" || (credit === "native" && (!event.source_platform || event.source_platform === "manual"))
       ? publicEventName(event.profiles?.display_name) ?? publicEventName(event.profiles?.username)
       : null);
 
@@ -1230,7 +1234,7 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 
   // Generate structured data for SEO and AEO (with translated image metadata)
   const eventSchema = generateEventSchema(
-    { ...event, venues: undefined },
+    { ...event, venues: undefined, hostVenue },
     locale,
     counts?.going_spots,
     {
@@ -1927,8 +1931,9 @@ export default async function EventPage({ params, searchParams }: PageProps) {
                 />
               )}
 
-              {isWhatsAppSourced(event.source_platform) && (
-                <WhatsAppSourceCredit locale={locale} />
+              {credit !== "native" && event.status === "published" && (
+                <EventAttribution eventId={event.id} slug={event.slug}
+                  curated={credit === "curator"} signedIn={isLoggedIn} />
               )}
 
               {/* Comments Section */}
@@ -1950,11 +1955,11 @@ export default async function EventPage({ params, searchParams }: PageProps) {
               {organizerName && <Card>
                 <CardContent className="p-4">
                   <p className="text-sm text-muted-foreground mb-2">
-                    {t("organizedBy")}
+                    {t(credit === "creator" ? "createdByPerson" : "organizedBy")}
                   </p>
                   <Link
                     href={
-                      event.organizers?.slug
+                      hostVenue ? `/${hostVenue.slug}` : event.organizers?.slug
                         ? `/organizers/${event.organizers.slug}`
                         : event.organizers?.owner?.username
                           ? `/${event.organizers.owner.username}`
@@ -1962,7 +1967,9 @@ export default async function EventPage({ params, searchParams }: PageProps) {
                     }
                     className="flex items-center gap-3 hover:bg-muted p-2 -m-2 rounded-lg transition-colors"
                   >
-                    {event.organizers ? (
+                    {hostVenue ? (
+                      <span className="grid size-10 place-items-center rounded-full bg-muted">{hostVenue.name.slice(0, 1)}</span>
+                    ) : event.organizers ? (
                       event.organizers.logo_url ? (
                         <img
                           src={event.organizers.logo_url}

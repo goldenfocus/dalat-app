@@ -179,7 +179,7 @@ func nativeDraft(in inbound, payload nativePayload) *eventDraft {
 	if draft.Description == "" {
 		draft.Description = in.Text
 	}
-	draft.Description = withCommunityLine(draft.Description, in.GroupName)
+	draft.Description = stripCommunity(draft.Description)
 	draft.Location = payload.Location
 	draft.Address = payload.Address
 	draft.ExternalURL = payload.JoinLink

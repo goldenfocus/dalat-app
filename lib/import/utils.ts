@@ -49,47 +49,18 @@ export async function generateUniqueSlug(
   }
 }
 
-export async function findOrCreateOrganizer(
+/** Only use an explicit organizer field. A source, byline or account is never evidence. */
+export async function findVerifiedOrganizer(
   supabase: SupabaseClient,
-  organizerName: string | null | undefined
+  organizerName: string | null | undefined,
 ): Promise<string | null> {
-  if (!organizerName) return null;
-
-  const slug = slugify(organizerName);
-  if (!slug) return null;
-
-  // Look up by slug. (Slug is derived from the name, so this covers exact
-  // name matches too. An .or() filter string is NOT safe here: Vietnamese
-  // organizer names contain commas — "Sở Văn hóa, Thể thao..." — which
-  // PostgREST parses as condition separators, silently breaking the lookup
-  // and turning every re-import into a duplicate-slug insert error.)
-  const { data: existing } = await supabase
-    .from("organizers")
-    .select("id")
-    .eq("slug", slug)
-    .limit(1)
-    .maybeSingle();
-
-  if (existing) return existing.id;
-
-  // Create new organizer
-  const { data: created, error } = await supabase
-    .from("organizers")
-    .insert({
-      slug,
-      name: organizerName,
-      description:
-        "Organizer imported from event platform. Contact us to claim this profile!",
-    })
-    .select("id")
-    .single();
-
-  if (error) {
-    console.error("Failed to create organizer:", error);
-    return null;
-  }
-
-  return created?.id || null;
+  const name = organizerName?.trim();
+  if (!name || /^(?:life-?in-?da-?lat|lid|dalatapp-ai)$/.test(slugify(name))) return null;
+  // Slugs can collide across names and truncated strings. Ambiguity fails closed.
+  const { data, error } = await supabase.from("organizers")
+    .select("id").eq("name", name).eq("is_verified", true)
+    .is("archived_at", null).maybeSingle();
+  return error ? null : data?.id ?? null;
 }
 
 export async function checkDuplicateByUrl(

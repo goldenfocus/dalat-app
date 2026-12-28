@@ -3,7 +3,7 @@ import { fromZonedTime } from "date-fns-tz";
 import {
   slugify,
   generateUniqueSlug,
-  findOrCreateOrganizer,
+  findVerifiedOrganizer,
   generateMapsUrl,
   downloadAndUploadImage,
   type ProcessResult,
@@ -97,9 +97,9 @@ export async function importExtractedEvents(
         continue;
       }
 
-      const organizerId = await findOrCreateOrganizer(
+      const organizerId = await findVerifiedOrganizer(
         supabase,
-        event.organizerName || "Sở Văn hóa, Thể thao và Du lịch Lâm Đồng"
+        event.organizerName
       );
       const slug = await generateUniqueSlug(supabase, slugify(event.title));
 
@@ -146,6 +146,7 @@ export async function importExtractedEvents(
           created_by: opts.createdBy,
           source_platform: opts.sourcePlatform ?? "dalat-gov",
           source_metadata: {
+            organizer_name: event.organizerName ?? null,
             article_url: article.url,
             article_title: article.title,
             publish_date: article.publishDate,

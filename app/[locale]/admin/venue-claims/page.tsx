@@ -1,3 +1,4 @@
+import { ListingReview } from "@/components/events/event-attribution";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
@@ -18,6 +19,11 @@ export default async function VenueClaimsAdminPage({
   if (!["admin", "superadmin"].includes(me?.role || "")) redirect("/admin");
   const { organizer: legacySlug } = await searchParams;
   const t = await getTranslations("venueClaim");
+  const te = await getTranslations("events");
+  const { data: requests, error } = legacySlug ? { data: [], error: null } : await db.from("event_listing_requests")
+    .select("id,kind,details,requester_id,events(title,slug),profiles!requester_id(username)")
+    .eq("status", "pending").order("created_at");
+  if (error) throw error;
   const organizers = db.from("organizer_claims")
     .select("id,created_at,contact_email,note,status,entity:organizers!inner(slug,name),claimant:profiles!organizer_claims_user_id_fkey(username,display_name)");
   const [venueResult, organizerResult] = await Promise.all([
@@ -39,7 +45,18 @@ export default async function VenueClaimsAdminPage({
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{t("queueTitle")}</h1>
-      {!claims.length && <p className="text-muted-foreground">{t("queueEmpty")}</p>}
+      {requests?.map(request => {
+        const event = request.events as unknown as {title: string; slug: string};
+        const who = request.profiles as unknown as {username: string};
+        return <section key={request.id} className="space-y-3 border p-4">
+          <Link className="underline" href={`/events/${event.slug}`}>{event.title}</Link>
+          <p>{te(request.kind === "claim" ? "claimListing" : request.kind === "remove" ? "removeListing" : "correctListing")} · @{who?.username}</p>
+          <p className="whitespace-pre-wrap break-words">{request.details}</p>
+          {request.kind === "correct" && <Link href={`/events/${event.slug}/edit`} className="underline">{te("correctListing")}</Link>}
+          {request.requester_id !== user.id && <ListingReview id={request.id} kind={request.kind} />}
+        </section>;
+      })}
+      {!requests?.length && !claims.length && <p className="text-muted-foreground">{t("queueEmpty")}</p>}
       {claims.map(claim => {
         const entity = claim.entity as unknown as { slug: string; name: string };
         const who = claim.claimant as unknown as { username: string | null; display_name: string | null } | null;

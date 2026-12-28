@@ -155,7 +155,16 @@ export async function loadReviewEvent(
   else return null;
   const { data, error } = await query.maybeSingle();
   if (error) throw new Error(`Event lookup failed: ${error.message}`);
-  return (data as ReviewEventSnapshot | null) ?? null;
+  if (!data) return null;
+  const event = data as ReviewEventSnapshot;
+  if (event.source_platform === "whatsapp" || event.source_platform === "scout") {
+    // Only this authenticated service path needs the private evidence.
+    const { data: provenance, error: sourceError } = await supabase.from("event_discovery")
+      .select("metadata").eq("event_id", event.id).maybeSingle();
+    if (sourceError) throw new Error("Private source evidence unavailable");
+    event.source_metadata = { ...provenance?.metadata, ...event.source_metadata };
+  }
+  return event;
 }
 
 export function evaluateDraftQuality(
@@ -163,6 +172,9 @@ export function evaluateDraftQuality(
   options: { publishedDuplicate: boolean; now?: Date; promoCount?: number },
 ): ReviewReason[] {
   const reasons: ReviewReason[] = [];
+  if (event.source_metadata?.removal_approved === true) {
+    return [{ code: "not_a_draft", message: "Listing removed by review" }];
+  }
   if (event.source_platform === "activity-graph") {
     reasons.push({
       code: "activity_graph_lane",

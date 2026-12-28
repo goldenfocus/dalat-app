@@ -1,3 +1,5 @@
+import { CuratorCredit } from "@/components/events/event-attribution";
+import { attribution } from "@/lib/events/attribution";
 import { isWhatsAppSourced } from "@/lib/events/whatsapp-source";
 import { EventContactLinks } from "@/components/events/event-contact-links";
 import { isGeneratedEventFallback, resolveSeriesCover } from "@/lib/events/event-cover";
@@ -517,7 +519,7 @@ export default async function SeriesPage({ params }: PageProps) {
         )}
 
         {/* Organizer Info */}
-        {series.organizers && (
+        {attribution(series) !== "curator" && series.organizers && (
           <section className="space-y-3">
             <h2 className="text-lg font-semibold">{t("series.organizedBy")}</h2>
             <Link href={`/organizers/${series.organizers.slug}`}>
@@ -547,7 +549,9 @@ export default async function SeriesPage({ params }: PageProps) {
         )}
 
         {/* Creator Info (if no organizer) */}
-        {!series.organizers && series.profiles && (
+        {attribution(series) === "curator" && <CuratorCredit />}
+        {attribution(series) === "venue" && series.venues && <Link href={`/${series.venues.slug}`}>{series.venues.name}</Link>}
+        {attribution(series) === "native" && !series.organizers && series.profiles && (
           <section className="space-y-3">
             <h2 className="text-lg font-semibold">{t("series.createdBy")}</h2>
             <Card>
