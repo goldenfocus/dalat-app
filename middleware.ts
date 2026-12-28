@@ -41,6 +41,16 @@ export async function middleware(request: NextRequest) {
     destination.port = "";
     return NextResponse.redirect(destination);
   }
+  // Old profile URLs must not render a soft 404 with indexable alternate links.
+  const retiredProfile = new RegExp(
+    `^/(?:(?:${locales.join("|")})/)?(?:organizers/)?life-?in-?da-?lat(?:/|$)`, "i",
+  );
+  if (retiredProfile.test(request.nextUrl.pathname)) {
+    return new NextResponse(null, {
+      status: 410,
+      headers: { "X-Robots-Tag": "noindex, nofollow, noarchive" },
+    });
+  }
   // Older organizer claim emails linked to a slug-based admin route.
   const legacyClaim = request.nextUrl.pathname.match(
     new RegExp(`^/(?:(${locales.join("|")})/)?admin/organizers/([^/]+)/?$`),

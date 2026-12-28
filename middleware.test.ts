@@ -61,3 +61,17 @@ describe("retired preview links", () => {
     expect(updateSession).toHaveBeenCalledWith(request);
   });
 });
+
+describe("retired organizer URLs", () => {
+  it.each(["/organizers/lifeindalat", "/vi/organizers/life-in-dalat/", "/fr/lifeindalat", "/life-in-dalat", "/zh/organizers/lifeindalat/og-image"])("retires %s", async path => {
+    const response = await middleware(new NextRequest("https://dalat.app" + path));
+    expect(response.status).toBe(410);
+    expect(response.headers.get("x-robots-tag")).toContain("noindex");
+    expect(await response.text()).toBe("");
+  });
+  it.each(["/vi/events/life-in-dalat-coffee-meet-up-w8ku", "/organizers/life-in-dalat-theatre"])("preserves unrelated routes and event redirects at %s", async path => {
+    const request = new NextRequest("https://dalat.app" + path);
+    await middleware(request);
+    expect(updateSession).toHaveBeenCalledWith(request);
+  });
+});
