@@ -470,7 +470,7 @@ func (d *eventDraft) toRow(createdBy string) map[string]any {
 		meta["hero_present"] = true
 		gapReason := "WhatsApp shared a single image; no additional images were posted"
 		if d.IsEventFlyer {
-			gapReason = "WhatsApp organizer shared a single flyer; no additional images were posted"
+			gapReason = "The announcement included a single flyer; no additional images were posted"
 		}
 		meta["visual_gap"] = map[string]any{
 			"reason":        gapReason,

@@ -12,14 +12,26 @@ import (
 const (
 	dalatCity       = "Đà Lạt"
 	lamDongProvince = "Lâm Đồng"
-	// Same alt Scout writes for an owner-authorized hero. It must not say
-	// the picture is AI-generated.
-	ownerHeroAlt = "Event image from the organizer or venue source."
-	// Only used when vision confirms the image is an event flyer.
-	flyerHeroAlt = "Event flyer shared by the organizer in the WhatsApp group."
-	// Personal / non-flyer photos that somehow become a hero.
-	personalPhotoAlt = "Photo of people shared in a WhatsApp group, not an event flyer."
+	// Describe the asset without inferring who shared it.
+	ownerHeroAlt     = "Event image"
+	flyerHeroAlt     = "Event flyer"
+	personalPhotoAlt = "Event photo"
 )
+
+var retiredFlyerCredit = regexp.MustCompile(`(?i)(^|[^[:alnum:]])(life[[:space:]:_.-]*in[[:space:]:_.-]*[dđ][aà][[:space:]:_.-]*l[aạ]t|lid)($|[^[:alnum:]])`)
+
+// Check the classifier and OCR before uploading any image from a private group.
+func requiresMediaReview(d *eventDraft) bool {
+	kind, _ := d.Meta["hero_kind"].(string)
+	if kind == "personal_portrait" || kind == "selfie" || kind == "unrelated" {
+		return true
+	}
+	if d.PersonalPhoto && !d.IsEventFlyer && kind != "activity_photo" && kind != "venue_photo" {
+		return true
+	}
+	text := strings.Join([]string{d.Title, d.Description, d.ReadableText}, " ")
+	return retiredFlyerCredit.MatchString(text) || strings.Contains(strings.ToLower(text), "chat.whatsapp.com/")
+}
 
 // prepareReview is the last step before a draft can be saved. It attaches a
 // flyer from this message or the group window, resolves Maps short links,

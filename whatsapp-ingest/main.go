@@ -422,6 +422,10 @@ func (b *ingestBot) ingestWithResult(memory *groupContext, in inbound, fromHisto
 	if fromHistory {
 		draft.Meta["from_history_sync"] = true
 	}
+	if !draft.Cancelled && requiresMediaReview(draft) {
+		out.Skip = "private or promotional material requires review"
+		return
+	}
 	if draft.ImageURL == "" && len(draft.Hero) > 0 && !draft.Cancelled {
 		imageURL, err := b.media.uploadEventImage(context.Background(), draft.Slug, draft.Hero, draft.HeroMIME, now)
 		if err != nil {

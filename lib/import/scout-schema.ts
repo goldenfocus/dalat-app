@@ -84,6 +84,11 @@ export const scoutIngestSchema = z
         message: "Provide venue or location_name from the source",
       });
     }
+    for (const field of ["title", "description", "image_alt", "image_caption", "organizer_name"] as const) {
+      if (/(?:\blife[\s:_.-]*in[\s:_.-]*[dđ][aà][\s:_.-]*l[aạ]t\b|\bLID\b|chat\.whatsapp\.com\/|@g\.us\b|@lid\b)/i.test(value[field] ?? "")) {
+        context.addIssue({ code: "custom", path: [field], message: "Private or retired attribution requires review" });
+      }
+    }
     const platform = value.source_platform?.toLowerCase();
     if (platform && ["manual", "manual-editorial", "whatsapp", "user-submitted"].includes(platform)) {
       context.addIssue({ code: "custom", path: ["source_platform"], message: "Reserved source platform" });

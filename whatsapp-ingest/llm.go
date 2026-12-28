@@ -70,7 +70,7 @@ func newExtractorFromEnv() extractor {
 
 const extractSystem = `You extract public event announcements from a Đà Lạt WhatsApp group. Return one JSON object and nothing else.
 Rules:
-- First classify any attached image: image_kind is one of flyer, photo_of_people, scenery, food, other. Put every character of event text you can actually read from the image into readable_text (OCR). If there is no readable event text, readable_text is "".
+- First classify any attached image: image_kind is one of flyer, photo_of_people, scenery, food, other. Put every character of event text you can actually read from the image into readable_text (OCR), including logo text and sponsor names. A logo does not establish an organizer. If there is no readable event text, readable_text is "".
 - is_event_flyer is true only when the image is a promotional flyer/poster AND readable_text contains both an event title and a date. Uncaptioned photos of people, scenery, food, or selfies are never flyers.
 - is_event is true only when the caption announces a meetup/show/ride/workshop/class/market, OR is_event_flyer is true. False for chatter, thank-yous, questions, emoji, private meal plans ("lunch", "cơm tấm"), and photos with no event text.
 - Never invent a title, venue, address, price, organizer, date, or time. Use empty strings when the conversation and readable_text do not show that fact. Do not guess from scenery, clothing, group names, or prior knowledge.

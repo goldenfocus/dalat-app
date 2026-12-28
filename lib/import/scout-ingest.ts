@@ -376,7 +376,7 @@ async function attachVisuals(
     ? input.image_alt && /ai[- ]generated/i.test(input.image_alt)
       ? input.image_alt
       : AI_VISUAL_DISCLOSURE_ALT
-    : input.image_alt ?? "Event image from the organizer or venue source.";
+    : input.image_alt ?? null;
   const caption = disclosureRequired
     ? input.image_caption && /ai[- ]generated/i.test(input.image_caption)
       ? input.image_caption

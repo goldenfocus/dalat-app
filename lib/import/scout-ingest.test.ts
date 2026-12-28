@@ -104,6 +104,15 @@ describe("scoutIngestSchema", () => {
     expect(parsed.success).toBe(true);
   });
 
+  it("blocks messaging invitations and retired credits on promotional media", () => {
+    for (const fields of [
+      { image_caption: "Life:in Dalat poster" }, { organizer_name: "LID" },
+      { image_alt: "Life in Đà Lạt group" }, { description: "Join https://chat.whatsapp.com/private" },
+    ]) {
+      expect(scoutIngestSchema.safeParse({ ...validPayload, ...fields }).success).toBe(false);
+    }
+  });
+
   it("rejects Activity Graph as a source_platform", () => {
     const parsed = scoutIngestSchema.safeParse({
       ...validPayload,
