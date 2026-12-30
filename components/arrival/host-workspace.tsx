@@ -12,7 +12,7 @@ import { DrinkOfferSettings } from "./drink-offer-settings";
 import { SponsorLedger } from "./sponsor-ledger";
 import { HostTabs } from "@/components/practice/host-tabs";
 import { EventPractice } from "@/components/practice/event-practice";
-import { isPracticeEvent } from "@/lib/practice/events";
+import { hasPracticeTables } from "@/lib/practice/events";
 import type { HostData } from "./host-types";
 
 type Tab = "tables" | "arrivals" | "orders" | "sponsor" | "team";
@@ -21,7 +21,7 @@ export function HostWorkspace({ slug, initialTab = "arrivals" }: { slug: string;
   const t = useTranslations("arrival");
   const locale = useLocale();
   const game = useTranslations("eventPractice");
-  const languageExchange = isPracticeEvent(slug);
+  const showTables = hasPracticeTables(slug);
   const [data, setData] = useState<HostData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [forbidden, setForbidden] = useState(false);
@@ -102,7 +102,7 @@ export function HostWorkspace({ slug, initialTab = "arrivals" }: { slug: string;
   const guestPath = `${locale === "en" ? "" : `/${locale}`}/events/${encodeURIComponent(slug)}/arrive`;
   const tabs: Tab[] = data ? [
     ...(data.access.canWelcome ? ["arrivals" as const] : []),
-    ...(languageExchange && (data.access.canWelcome || data.access.canManage) ? ["tables" as const] : []),
+    ...(showTables && (data.access.canWelcome || data.access.canManage) ? ["tables" as const] : []),
     ...(data.access.canOrder ? ["orders" as const] : []),
     ...(data.access.canManage && data.sponsorAccounting ? ["sponsor" as const] : []),
     ...(data.access.canManage ? ["team" as const] : []),

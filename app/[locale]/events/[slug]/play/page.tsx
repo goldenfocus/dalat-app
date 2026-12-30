@@ -1,4 +1,6 @@
 import { NextIntlClientProvider } from "next-intl";
+import { redirect } from "next/navigation";
+import { isGaneyaLaunchOffer } from "@/lib/arrival/ganeya-offer";
 import { getMessages, getTranslations } from "next-intl/server";
 import { EventPractice } from "@/components/practice/event-practice";
 import { generateLocalizedMetadata } from "@/lib/metadata";
@@ -14,6 +16,10 @@ export default async function PlayPage({
   params: Promise<{ locale: string; slug: string }>;
 }) {
   const { locale, slug } = await params;
+  if (isGaneyaLaunchOffer(slug)) {
+    const prefix = locale === "en" ? "" : `/${locale}`;
+    redirect(`${prefix}/games/clue-duel?mode=teams&event=${encodeURIComponent(slug)}`);
+  }
   const messages = await getMessages({ locale });
   return (
     <NextIntlClientProvider

@@ -1,9 +1,11 @@
 import { expect, it } from "vitest";
 import { GANEYA_LAUNCH_EVENT_SLUG } from "@/lib/arrival/ganeya-offer";
-import { initialPracticeState, isPracticeEvent } from "./events";
+import { hasPracticeTables, initialPracticeState, isPracticeEvent } from "./events";
 import { assignTables } from "./model";
 
 it("enables the Ganeya launch and keeps the group game on the third floor", () => {
+  expect(hasPracticeTables(GANEYA_LAUNCH_EVENT_SLUG)).toBe(false);
+  expect(hasPracticeTables("language-exchange-social-house-z8oc-20261203")).toBe(true);
   expect(isPracticeEvent(GANEYA_LAUNCH_EVENT_SLUG)).toBe(true);
   expect(isPracticeEvent("language-exchange-social-house-z8oc-20261203")).toBe(true);
   expect(isPracticeEvent("other-event")).toBe(false);
