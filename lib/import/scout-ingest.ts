@@ -9,6 +9,8 @@ import {
   slugify,
 } from "./utils";
 import { evaluateDiscoveryHorizon } from "./horizon";
+import type { DuplicateFlag } from "./duplicate-key";
+import { findScoutDuplicate } from "./duplicate-lookup";
 import {
   AI_VISUAL_DISCLOSURE_ALT,
   AI_VISUAL_DISCLOSURE_CAPTION,
@@ -31,6 +33,7 @@ export type ScoutIngestResult =
       created: boolean;
       updated: boolean;
       duplicate: boolean;
+      duplicate_flag?: DuplicateFlag;
     }
   | {
       ok: false;
@@ -41,6 +44,7 @@ export type ScoutIngestResult =
     };
 
 type ExistingEvent = {
+  created_at?: string | null;
   attribution_kind?: string;
   id: string;
   slug: string;
@@ -122,6 +126,34 @@ export async function ingestScoutEvent(
     };
   }
 
+  let duplicate: DuplicateFlag | null = null;
+  if (existing?.status !== "published") {
+    try {
+      duplicate = await findScoutDuplicate(
+        supabase,
+        {
+          id: existing?.id ?? "new-scout-draft",
+          title: input.title,
+          starts_at: startsAt.toISOString(),
+          ends_at: endsAt ? endsAt.toISOString() : null,
+          venue_id: null,
+          location_name: locationName,
+          external_chat_url: sourceUrl,
+          source_metadata: { source_url: sourceUrl },
+        },
+        existing?.created_at,
+      );
+    } catch (error) {
+      console.error("[scout-ingest] duplicate lookup failed", error);
+      return {
+        ok: false,
+        status: 503,
+        error: "Duplicate lookup failed; retry the submission",
+        code: "duplicate_lookup_failed",
+      };
+    }
+  }
+
   const slug =
     existing?.slug ??
     (await generateUniqueSlug(supabase, slugify(input.title) || "event"));
@@ -143,6 +175,8 @@ export async function ingestScoutEvent(
   }
 
   const metadata = buildMetadata(input, sourceUrl, existing?.source_metadata, visuals);
+  if (duplicate) metadata.duplicate_flag = duplicate;
+  else delete metadata.duplicate_flag;
   // A new date of a show that already has a series joins it instead of
   // becoming another standalone row (e.g. a venue's nightly acoustic set).
   const seriesLink = existing
@@ -198,7 +232,8 @@ export async function ingestScoutEvent(
     status: "draft",
     created: !existing,
     updated: Boolean(existing),
-    duplicate: false,
+    duplicate: Boolean(duplicate),
+    ...(duplicate ? { duplicate_flag: duplicate } : {}),
   };
 }
 
@@ -306,7 +341,7 @@ async function findExistingBySourceUrl(
 ): Promise<ExistingEvent | null> {
   const { data, error } = await supabase
     .from("events")
-    .select("id, slug, status, attribution_kind, source_platform, source_metadata, created_by, image_url, image_alt")
+    .select("id, slug, status, created_at, attribution_kind, source_platform, source_metadata, created_by, image_url, image_alt")
     .eq("external_chat_url", sourceUrl)
     .limit(1)
     .maybeSingle();

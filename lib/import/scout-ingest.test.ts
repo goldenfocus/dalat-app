@@ -73,6 +73,9 @@ function createSupabaseMock(options: {
       filters[column] = value;
       return builder;
     });
+    for (const method of ["gte", "lte", "in", "order", "range"]) {
+      builder[method] = vi.fn(chain);
+    }
     builder.limit = vi.fn(chain);
     builder.maybeSingle = vi.fn(async () => {
       if (table === "events" && "external_chat_url" in filters) {

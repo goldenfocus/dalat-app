@@ -72,6 +72,13 @@ export async function POST(request: Request) {
       created: result.created,
       updated: result.updated,
       duplicate: result.duplicate,
+      ...(result.duplicate_flag
+        ? {
+            code: result.duplicate_flag.code,
+            existing_event_id: result.duplicate_flag.existing_event_id,
+            duplicate_flag: result.duplicate_flag,
+          }
+        : {}),
     });
   } catch (error) {
     console.error("[import/scout]", error);
