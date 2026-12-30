@@ -10,13 +10,13 @@ export async function GET() {
   if (!user || user.is_anonymous) return NextResponse.json({ active: [] }, { headers });
 
   const { data } = await supabase.from("clue_duel_sessions")
-    .select("room_code,role,invite_key").eq("user_id", user.id)
+    .select("room_code,role,invite_key,updated_at").eq("user_id", user.id)
     .gt("expires_at", new Date().toISOString()).order("updated_at", { ascending: false }).limit(6);
   const sessions = await Promise.all((data ?? []).map(async (row) => {
     const session = readClueRoomReference({ room: row.room_code, role: row.role, key: row.invite_key });
     if (!session) return null;
     const access = await checkClueRoomAccess(session);
-    return access && access.phase !== "finished" ? { room: session.room, role: session.role, teamName: access.teamName } : null;
+    return access && access.phase !== "finished" ? { room: session.room, role: session.role, teamName: access.teamName, updatedAt: row.updated_at } : null;
   }));
   return NextResponse.json({ active: sessions.filter(Boolean) }, { headers });
 }
