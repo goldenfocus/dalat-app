@@ -67,6 +67,9 @@ function mockSupabase() {
       filters[column] = value;
       return builder;
     });
+    for (const method of ["gte", "lte", "in", "order", "range"]) {
+      builder[method] = vi.fn(chain);
+    }
     builder.limit = vi.fn(chain);
     builder.maybeSingle = vi.fn(async () => ({ data: null, error: null }));
     builder.single = vi.fn(async () => {

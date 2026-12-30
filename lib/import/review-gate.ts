@@ -6,7 +6,15 @@ import {
   type EventIndexingTranslationRow,
 } from "@/lib/translations-readiness";
 import { CONTENT_LOCALES } from "@/lib/types";
-import { isDuplicateOf, isSeriesInstanceDuplicate } from "./duplicate-key";
+import {
+  crossLanguageDuplicateMatch,
+  duplicateFlag,
+  isDuplicateOf,
+  isSeriesInstanceDuplicate,
+  type CrossLanguageDuplicateCandidate,
+  type DuplicateFlag,
+} from "./duplicate-key";
+import { withDiscoverySources } from "./duplicate-lookup";
 import { evaluateDiscoveryHorizon } from "./horizon";
 import { eventLooksLocalToDalat } from "./locality";
 import { isPersistedSourceRef } from "./safe-url";
@@ -43,6 +51,7 @@ export type ReviewReasonCode =
 export interface ReviewReason {
   code: ReviewReasonCode;
   message: string;
+  existing_event_id?: string;
 }
 
 /** Gate codes a reviewer may waive with review_overrides. */
@@ -169,7 +178,7 @@ export async function loadReviewEvent(
 
 export function evaluateDraftQuality(
   event: ReviewEventSnapshot,
-  options: { publishedDuplicate: boolean; now?: Date; promoCount?: number },
+  options: { publishedDuplicate: boolean; duplicateEventId?: string; now?: Date; promoCount?: number },
 ): ReviewReason[] {
   const reasons: ReviewReason[] = [];
   if (event.source_metadata?.removal_approved === true) {
@@ -246,8 +255,12 @@ export function evaluateDraftQuality(
   if (options.publishedDuplicate) {
     reasons.push({
       code: "duplicate_published",
-      message:
-        "A published event (or recurring-series instance at the same venue and slot) already exists for this date",
+      message: options.duplicateEventId
+        ? `A published event (or recurring-series instance at the same venue and slot) already exists for this date: ${options.duplicateEventId}`
+        : "A published event (or recurring-series instance at the same venue and slot) already exists for this date",
+      ...(options.duplicateEventId
+        ? { existing_event_id: options.duplicateEventId }
+        : {}),
     });
   }
   const heroPresent = Boolean(event.image_url?.trim());
@@ -1169,10 +1182,11 @@ export async function evaluateReviewEvent(
   event: ReviewEventSnapshot,
   options: { now?: Date } = {},
 ): Promise<EvaluateResult> {
-  const publishedDuplicate = await hasPublishedDuplicate(supabase, event);
+  const publishedDuplicate = await findPublishedDuplicate(supabase, event);
   const promoCount = await countPromoMedia(supabase, event.id);
   const reasons = evaluateDraftQuality(event, {
-    publishedDuplicate,
+    publishedDuplicate: Boolean(publishedDuplicate),
+    duplicateEventId: publishedDuplicate?.existing_event_id,
     now: options.now,
     promoCount,
   });
@@ -1523,18 +1537,18 @@ export async function qaReviewEvent(
   };
 }
 
-async function hasPublishedDuplicate(
+async function findPublishedDuplicate(
   supabase: SupabaseClient,
   event: ReviewEventSnapshot,
-): Promise<boolean> {
+): Promise<DuplicateFlag | null> {
   const day = event.starts_at?.slice(0, 10);
-  if (!day || !event.title) return false;
+  if (!day || !event.title) return null;
   // Widen by a day each side: starts_at is UTC and a Đà Lạt evening can sit
-  // on either UTC date. isDuplicateOf does the real matching.
+  // on either UTC date. The matchers do the real comparison.
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id, title, starts_at, ends_at, series_id, venue_id, location_name, venue:venues(name)",
+      "id, title, starts_at, ends_at, series_id, venue_id, location_name, status, created_at, external_chat_url, source_metadata, venue:venues(name)",
     )
     .eq("status", "published")
     .neq("id", event.id)
@@ -1543,27 +1557,52 @@ async function hasPublishedDuplicate(
     .limit(200);
   if (error) {
     console.error("[review-gate] duplicate lookup failed", error);
-    return false;
+    return null;
   }
-  const self = {
+  const self: CrossLanguageDuplicateCandidate = {
     id: event.id,
     title: event.title,
     starts_at: event.starts_at,
     ends_at: event.ends_at ?? null,
     venue_id: event.venue_id ?? null,
     location_name: event.location_name ?? null,
+    external_chat_url: event.external_chat_url ?? null,
+    source_metadata: event.source_metadata ?? null,
   };
-  return (data ?? []).some((row) => {
+  const rows = (data ?? []).map((row) => {
     const venue = (row as { venue?: { name?: string | null } | null }).venue;
-    const other = {
+    return {
       ...(row as Record<string, unknown>),
       venue_name: venue?.name ?? null,
-    } as Parameters<typeof isSeriesInstanceDuplicate>[1];
-    if (!sameLocalDay(self.starts_at, other.starts_at)) return false;
+    } as CrossLanguageDuplicateCandidate;
+  });
+  if (!rows.length) return null;
+
+  let candidates: CrossLanguageDuplicateCandidate[];
+  let subject = self;
+  try {
+    [subject, ...candidates] = await withDiscoverySources(supabase, [self, ...rows]);
+  } catch (lookupError) {
+    console.error("[review-gate] duplicate source lookup failed", lookupError);
+    candidates = rows;
+  }
+  candidates.sort((a, b) =>
+    (a.created_at ?? "").localeCompare(b.created_at ?? "") || a.id.localeCompare(b.id),
+  );
+
+  for (const other of candidates) {
+    const match = crossLanguageDuplicateMatch(subject, other);
+    if (match) return duplicateFlag({ id: other.id, status: "published" }, match);
+  }
+  for (const other of candidates) {
+    if (!sameLocalDay(subject.starts_at, other.starts_at)) continue;
     // Published recurring-series instances rarely share a chat post's title:
     // match them on venue + date + slot instead.
-    return isDuplicateOf(self, other) || isSeriesInstanceDuplicate(self, other);
-  });
+    if (isDuplicateOf(subject, other) || isSeriesInstanceDuplicate(subject, other)) {
+      return duplicateFlag({ id: other.id, status: "published" }, "existing_rule");
+    }
+  }
+  return null;
 }
 
 function sameLocalDay(a: string | null, b: string | null): boolean {
