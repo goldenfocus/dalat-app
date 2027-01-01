@@ -1,1 +1,4 @@
 voice-secret.txt
+speech-daily-cents
+speech-used-*.cents
+speech-used-*.cents.*.tmp

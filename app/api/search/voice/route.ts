@@ -1,4 +1,5 @@
 import { readTurn, reply } from "@/lib/voice/request";
+import { issueNarration } from "@/lib/voice/narration";
 import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { loadVoiceCatalog } from "@/lib/voice/catalog";
@@ -43,7 +44,9 @@ export async function POST(request: Request) {
         catch { console.warn("[voice] web discovery unavailable"); }
       });
     }
-    return reply({ events, local, detail: selection.detail, clarify: selection.window === "other" });
+    const clarify = selection.window === "other";
+    const ticket = await issueNarration(turn.data.locale, events[0], selection.detail, clarify, now);
+    return reply({ events, local, detail: selection.detail, clarify, ticket });
   } catch {
     return reply({}, 503);
   }

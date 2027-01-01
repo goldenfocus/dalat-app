@@ -50,7 +50,14 @@ function browser() {
   vi.stubGlobal("AudioContext", class {
     audioWorklet = { addModule: vi.fn(async () => {}) };
     resume = async () => {};
-    close = close;
+    // The tap also opens a playback context. Count only capture shutdowns.
+    private playback = false;
+    createBufferSource() {
+      this.playback = true;
+      return { connect: vi.fn(), start: vi.fn(), disconnect: vi.fn() };
+    }
+    createBuffer = vi.fn();
+    close = async () => { if (!this.playback) await close(); };
     createMediaStreamSource = () => ({ connect: (node: unknown) => node });
   });
   vi.stubGlobal("AudioWorkletNode", class {

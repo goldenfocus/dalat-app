@@ -5,7 +5,7 @@ Each turn captures up to 15 seconds. A silent turn is discarded in the browser.
 The browser stops the track before uploading mono PCM. GoldenFocus pipes a WAV
 to its installed multilingual Whisper model, with no audio files or transcript
 logs. Browsers without AudioWorklet can use native speech recognition, which may
-send audio to a browser provider. Speech playback uses the browser's voices.
+send audio to a browser provider. Replies use OpenAI audio exclusively.
 Stop, hiding the tab, or leaving the page ends listening. Typed turns never open
 the microphone.
 
@@ -40,6 +40,25 @@ catalog positions, and public event labels and times. The server accepts
 indices, window, topic and detail only. A separate live-search job receives
 only an enumerated topic and dates. It never gets voice, visitor text, event
 titles or database credentials. Duplicate research is suppressed for 15 minutes.
+
+## Spoken replies
+
+The app signs a public recommendation for 15 minutes. Only these signed lines
+or the six voices reading a fixed localized sample can request audio. A fresh
+OpenAI GPT-Realtime mini session through Vercel AI Gateway reads the line.
+The app checks the selected voice, audio format and spoken transcript before
+returning a WAV. Only the generated line goes to the speech model. Typed turns
+stay silent until Play answer. The browser stores just the chosen voice name.
+
+Set a dedicated, daily-capped AI Gateway key as the sensitive production variable
+`DALAT_SPEECH_GATEWAY_KEY`. Use this same key for paid checks. On GoldenFocus,
+`~/dalat-ai-proxy/voice/speech-daily-cents` is a mode-600 positive integer file.
+The approved ceiling is 500 cents per day across testing and production.
+The provider enforces the key budget. The proxy also reserves one cent per
+uncached sample or two per answer in a local-day counter before generation,
+including unsuccessful attempts. Do not delete the counters during releases.
+Missing or corrupt configuration disables new synthesis. Cached clips can
+still play without spending. No device speech synthesis fallback is used.
 
 ## Admission
 

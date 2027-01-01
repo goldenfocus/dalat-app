@@ -1,6 +1,6 @@
 const { execFile } = require("node:child_process");
 const { timingSafeEqual } = require("node:crypto");
-const { readFileSync, realpathSync } = require("node:fs");
+const { lstatSync, readFileSync, realpathSync, renameSync, writeFileSync } = require("node:fs");
 const { mkdtemp, rm, writeFile } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
@@ -99,6 +99,38 @@ function withinQuota(id, max, now) {
   return true;
 }
 
+const localDay = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Ho_Chi_Minh", year: "numeric", month: "2-digit", day: "2-digit",
+});
+
+function readCents(file, firstReservation = false) {
+  const stat = lstatSync(file, { throwIfNoEntry: false });
+  if (!stat && firstReservation) return 0;
+  if (!stat?.isFile() || stat.size > 32) throw Error("invalid_speech_quota");
+  const raw = readFileSync(file, "utf8").trim();
+  if (!/^[1-9][0-9]*$/.test(raw) || !Number.isSafeInteger(Number(raw))) throw Error("invalid_speech_quota");
+  return Number(raw);
+}
+
+// Only one proxy process owns this directory. Keep the read, check and atomic
+// replacement synchronous. A failed downstream call still consumes its reserve.
+function reserveSpeech(client, preview, now) {
+  try {
+    const limit = readCents(path.join(__dirname, "speech-daily-cents"));
+    const counter = path.join(__dirname, "speech-used-" + localDay.format(now) + ".cents");
+    const next = readCents(counter, true) + (preview ? 1 : 2);
+    if (next > limit || !withinQuota("speech:" + client, 12, now) || !withinQuota("speech", 40, now)) {
+      return 429;
+    }
+    const temp = counter + "." + process.pid + ".tmp";
+    writeFileSync(temp, String(next) + "\n", { mode: 0o600, flag: "wx", flush: true });
+    renameSync(temp, counter);
+    return 200;
+  } catch {
+    return 503;
+  }
+}
+
 async function handleVoice(req, res) {
   function reply(status, data = {}) {
     if (!res.destroyed) res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" }).end(JSON.stringify(data));
@@ -119,7 +151,13 @@ async function handleVoice(req, res) {
       chunks.push(chunk);
     }
     body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-    if (!body || !/^[a-f0-9]{32}$/.test(body.client) || (body.task !== "transcribe" && (size > 100000 || !promptFor(body)))) return reply(400);
+    if (!body || typeof body.client !== "string" || !/^[a-f0-9]{32}$/.test(body.client)) return reply(400);
+    if (body.task === "reserve-speech") {
+      if (typeof body.preview !== "boolean" || Object.keys(body).length !== 3) return reply(400);
+      const status = reserveSpeech(body.client, body.preview, Date.now());
+      return reply(status, status === 200 ? { allowed: true } : {});
+    }
+    if (body.task !== "transcribe" && (size > 100000 || !promptFor(body))) return reply(400);
   } catch { return reply(400); }
   const now = Date.now();
   const search = body.task === "discover";

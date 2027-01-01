@@ -6,14 +6,16 @@ import { ArrowUp, ArrowUpRight, LoaderCircle, Mic, Square, Volume2 } from "lucid
 import { Link } from "@/lib/i18n/routing";
 import { OriginalText } from "@/components/ui/original-text";
 import type { VoiceEvent } from "@/lib/voice/catalog";
+import { useVoicePreference, VoicePicker } from "./voice-picker";
 import { useVoiceSession } from "./use-voice-session";
 
-type Reply = { detail?: "place" | "time" | "list"; events: VoiceEvent[]; clarify: boolean; local: boolean };
+type Reply = { ticket?: string; detail?: "place" | "time" | "list"; events: VoiceEvent[]; clarify: boolean; local: boolean };
 type History = { question: string; ids: string[] };
 
 export function VoiceConversation() {
   const locale = useLocale();
   const t = useTranslations("home.voice");
+  const { voice, choose } = useVoicePreference();
   const history = useRef<History[]>([]);
   const [input, setInput] = useState("");
   const [question, setQuestion] = useState("");
@@ -23,15 +25,6 @@ export function VoiceConversation() {
   const time = new Intl.DateTimeFormat(locale, {
     timeZone: "Asia/Ho_Chi_Minh", weekday: "short", hour: "numeric", minute: "2-digit",
   });
-
-  function describe(event: VoiceEvent) {
-    const title = event.title;
-    const venue = event.venue && !title.toLowerCase().includes(event.venue.toLowerCase()) ? event.venue : null;
-    const start = new Date(event.startsAt);
-    if (start.getTime() <= Date.now()) return venue ? t("ongoingAt", { title, venue }) : t("ongoing", { title });
-    const when = time.format(start);
-    return venue ? t("atVenue", { title, venue, time: when }) : t("listing", { title, time: when });
-  }
 
   async function ask(text: string, signal: AbortSignal) {
     const question = text.slice(0, 280);
@@ -49,20 +42,14 @@ export function VoiceConversation() {
     if (!response.ok) throw new Error("unavailable");
     const reply: Reply = await response.json();
     if (signal.aborted) return "";
-    const first = reply.events[0];
-    const speech = first && reply.detail === "place" && first.venue
-      ? t("place", { venue: first.venue })
-      : first && reply.detail === "time" && Date.parse(first.startsAt) > Date.now()
-        ? t("time", { time: new Date(first.startsAt).toLocaleTimeString(locale, {
-          hour: "numeric", minute: "2-digit", timeZone: "Asia/Ho_Chi_Minh",
-        }) })
-        : reply.events.map(describe).join(" ") || t(reply.clarify ? "clarify" : "empty");
+    const speech = reply.events.length ? "" : t(reply.clarify ? "clarify" : "empty");
     history.current = [...history.current, { question, ids: reply.events.map(e => e.id) }].slice(-2);
     setAnswer({ ...reply, speech });
-    return speech;
+    return reply.ticket || "";
   }
 
-  const { phase, error, interim, start, stop, replay, submit } = useVoiceSession(locale, ask);
+  const { phase, error, interim, start, stop, replay, submit, preview, previewing } = useVoiceSession(locale, ask, voice);
+  const ticket = answer?.ticket;
   const active = phase !== "idle";
   const status = active ? t(phase) : error ? t(error) : busy ? t("busy") : "";
   return (
@@ -79,7 +66,13 @@ export function VoiceConversation() {
           {active ? <Square className="size-4 fill-current" aria-hidden /> : <Mic className="size-5" aria-hidden />}
           {active ? t("stop") : t("start")}
         </button>
-        <p role="status" className="mt-2 flex min-h-5 items-center justify-center gap-2 text-sm text-muted-foreground">
+        {!active && (
+          <div>
+            <VoicePicker voice={voice} choose={choose} preview={preview} previewing={previewing}
+              stop={stop} error={error ? t(error) : undefined} />
+          </div>
+        )}
+        <p role="status" className={status ? "flex min-h-11 items-center justify-center gap-2 text-sm text-muted-foreground" : "sr-only"}>
           {phase === "thinking" && <LoaderCircle aria-hidden className="size-4 animate-spin" />}
           {phase === "listening" && <span aria-hidden className="size-2 rounded-full bg-primary motion-safe:animate-pulse" />}
           {status}
@@ -108,11 +101,13 @@ export function VoiceConversation() {
               ))}
             </ul>
           )}
-          <button type="button" aria-label={t("replay")} title={t("replay")}
-            className="ml-auto grid size-11 place-items-center text-muted-foreground hover:text-primary"
-            onClick={() => replay(answer.speech)}>
-            <Volume2 className="size-5" aria-hidden />
-          </button>
+          {ticket && (
+            <button type="button" aria-label={t("replay")} title={t("replay")}
+              className="ml-auto grid size-11 place-items-center text-muted-foreground hover:text-primary"
+              onClick={() => replay(ticket)}>
+              <Volume2 className="size-5" aria-hidden />
+            </button>
+          )}
         </div>
       )}
       <form className="fog-scoop flex items-center border bg-card pl-3 focus-within:border-primary"
