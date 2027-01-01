@@ -98,13 +98,29 @@ export async function selectEvents(call: Bridge, turn: Turn, catalog: VoiceEvent
   return choice.parse(result);
 }
 
-// Keep the common tonight question useful during a network outage. Never
-// answer a specific filter or follow-up with an unrelated generic listing.
-export function tonightFallback(text: string, example: string, count: number): Choice | null {
-  const clean = (s: string) => s.toLowerCase().replace(/[’'?!？.,]/gu, "").replace(/^(hey|hi)\s+/, "").trim();
-  const q = clean(text);
-  if (![example, "what's going on tonight", "what's happening tonight", "tonight", "tối nay có gì"].map(clean).includes(q)) return null;
-  return { window: "tonight", topic: "events", picks: Array.from({ length: count }, (_, i) => i) };
+function clean(value: string) {
+  return value.toLowerCase().replace(/[’'?!？.,。]/gu, "").replace(/^(hey|hi)\s+/, "").trim();
+}
+
+// Only exact, unfiltered questions can be resolved from the calendar alone.
+// Leave preferences, ambiguous references and other wording to GoldenFocus.
+export function calendarSelection(turn: Turn, example: string, catalog: VoiceEvent[]): Choice | null {
+  const q = clean(turn.question);
+  const previous = turn.history.at(-1);
+  if (!previous) {
+    const examples = [example, "what's going on tonight", "what's happening tonight", "what’s on tonight", "tonight", "tối nay có gì"];
+    if (!examples.map(clean).includes(q)) return null;
+    return { window: "tonight", topic: "events", detail: "list", picks: catalog.map((_, index) => index) };
+  }
+
+  const place = ["wheres the first one", "where is the first one", "sự kiện đầu tiên ở đâu vậy", "sự kiện đầu tiên ở đâu"];
+  const time = ["what time is the first one", "when does the first one start", "sự kiện đầu tiên lúc mấy giờ"];
+  const detail = place.includes(q) ? "place" : time.includes(q) ? "time" : null;
+  if (!detail || !previous.ids.length) return null;
+  // Recheck the exact event against the fresh public catalog. Never shift the
+  // reference to the next listing if the original one has since disappeared.
+  const index = catalog.findIndex(event => event.id === previous.ids[0]);
+  return { window: "week", topic: "events", detail, picks: index < 0 ? [] : [index] };
 }
 
 export async function research(call: Bridge, selection: Choice, now: Date) {

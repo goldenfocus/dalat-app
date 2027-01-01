@@ -14,6 +14,7 @@ vi.mock("@supabase/supabase-js", () => ({ createClient }));
 
 const origin = "https://dalat.app";
 const query = { locale: "en", question: "Hey, what's going on tonight?" };
+const filtered = { ...query, question: "Any jazz tonight?" };
 const event = {
   id: "35f83e34-975d-4484-8f13-c86d7b609712", slug: "live-music",
   title: "Live music", originalTitle: "Nhạc sống", venue: "House", category: "performance",
@@ -66,6 +67,16 @@ describe("POST /api/search/voice", () => {
     expect(after).not.toHaveBeenCalled();
   });
 
+  it("answers the unfiltered opening question immediately and still searches the web after responding", async () => {
+    const response = await POST(request());
+    expect(await response.json()).toMatchObject({ events: [event], local: false, detail: "list" });
+    expect(network).not.toHaveBeenCalled();
+    expect(after).toHaveBeenCalledOnce();
+    network.mockResolvedValueOnce(Response.json({ urls: [] }));
+    await after.mock.calls[0][0]();
+    expect(JSON.parse(String(network.mock.calls[0][1]?.body))).toMatchObject({ task: "discover", topic: "events" });
+  });
+
   it("uses catalog indices for follow-ups, returns a private reply, then researches only the topic and time", async () => {
     network.mockResolvedValueOnce(Response.json(choice)).mockResolvedValueOnce(Response.json({ urls: [lead] }));
     const history = [{ question: "Earlier?", ids: [event.id, "61bc8f01-5cf5-4f0e-a2db-b00a8567d210"] }];
@@ -103,7 +114,7 @@ describe("POST /api/search/voice", () => {
     discover.mockResolvedValueOnce(disposition).mockResolvedValue("created");
     network.mockResolvedValueOnce(Response.json({ ...choice, picks: [] }))
       .mockResolvedValueOnce(Response.json({ urls: [lead, lead, lead + "-two"] }));
-    const response = await POST(request());
+    const response = await POST(request(filtered));
     expect(await response.json()).toMatchObject({ events: [], local: false });
     expect(discover).not.toHaveBeenCalled();
     await after.mock.calls[0][0]();
@@ -115,8 +126,8 @@ describe("POST /api/search/voice", () => {
 
   it("never returns arbitrary model prose or launches research after invalid output", async () => {
     network.mockImplementation(async () => Response.json({ ...choice, answer: "Invented show" }));
-    const reply = await (await POST(request())).json();
-    expect(reply).toMatchObject({ events: [event], local: true });
+    const reply = await (await POST(request(filtered))).json();
+    expect(reply).toEqual({});
     expect(JSON.stringify(reply)).not.toContain("Invented show");
     const specific = await POST(request({ ...query, question: "Jazz only?" }));
     expect(specific.status).toBe(503);
@@ -135,7 +146,7 @@ describe("POST /api/search/voice", () => {
 
   it("propagates capacity limits instead of bypassing them through fallback", async () => {
     network.mockResolvedValueOnce(new Response("private error", { status: 429 }));
-    const response = await POST(request());
+    const response = await POST(request(filtered));
     expect(response.status).toBe(429);
     expect(await response.json()).toEqual({});
     expect(after).not.toHaveBeenCalled();
@@ -143,7 +154,7 @@ describe("POST /api/search/voice", () => {
 
   it("keeps out-of-scope turns out of discovery", async () => {
     network.mockResolvedValueOnce(Response.json({ ...choice, window: "other" }));
-    expect(await (await POST(request())).json()).toMatchObject({ events: [], clarify: true });
+    expect(await (await POST(request({ ...query, question: "How about next year?" }))).json()).toMatchObject({ events: [], clarify: true });
     expect(after).not.toHaveBeenCalled();
   });
 });

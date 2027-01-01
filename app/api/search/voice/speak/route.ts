@@ -1,7 +1,5 @@
 import { createHash } from "node:crypto";
-import { getTranslations } from "next-intl/server";
 import { z } from "zod";
-import { locales } from "@/lib/i18n/locales";
 import { readNarration } from "@/lib/voice/narration";
 import { readTurn, reply } from "@/lib/voice/request";
 import { renderSpeech } from "@/lib/voice/realtime-speech";
@@ -11,13 +9,12 @@ import { VOICES } from "@/lib/voice/voices";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-const voice = z.enum(VOICES);
-const input = z.union([
-  z.object({ voice, preview: z.literal(true), locale: z.enum(locales) }).strict(),
-  z.object({ voice, ticket: z.string().min(1).max(2048) }).strict(),
-]);
+const input = z.object({
+  voice: z.enum(VOICES),
+  ticket: z.string().min(1).max(2048),
+}).strict();
 
-// Public catalog narration and fixed samples only. Keep up to 8 MiB in this
+// Only signed answers use paid rendering. Keep up to 8 MiB in this
 // worker, without storing speech, scripts or questions in the database.
 const clips = new Map<string, { wav: Uint8Array<ArrayBuffer>; until: number }>();
 let size = 0;
@@ -50,10 +47,7 @@ export async function POST(request: Request) {
   const call = bridge(request);
   if (!call || !process.env.DALAT_SPEECH_GATEWAY_KEY?.trim()) return reply({}, 503);
   try {
-    const preview = "preview" in body;
-    const script = preview
-      ? { locale: body.locale, text: (await getTranslations({ locale: body.locale, namespace: "home.voice" }))("sample") }
-      : readNarration(body.ticket);
+    const script = readNarration(body.ticket);
     if (!script) return reply({}, 403);
     const { text, locale } = script;
     const id = createHash("sha256").update(JSON.stringify([body.voice, locale, text])).digest("hex");
@@ -61,10 +55,10 @@ export async function POST(request: Request) {
     if (cached && cached.until > Date.now()) return audio(cached.wav);
 
     // GoldenFocus is the single budget authority for all production instances.
-    const grant = await call({ task: "reserve-speech", preview }, 5000, request.signal);
+    const grant = await call({ task: "reserve-speech", preview: false }, 5000, request.signal);
     if (!z.object({ allowed: z.literal(true) }).strict().safeParse(grant).success) return reply({}, 503);
-    const wav = await renderSpeech({ voice: body.voice, text, locale, preview }, request.signal);
-    remember(id, wav, Date.now() + (preview ? 86_400_000 : 900_000));
+    const wav = await renderSpeech({ voice: body.voice, text, locale, preview: false }, request.signal);
+    remember(id, wav, Date.now() + 900_000);
     return audio(wav);
   } catch (error) {
     return reply({}, error instanceof CapacityError ? 429 : 503);

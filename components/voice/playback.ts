@@ -14,26 +14,32 @@ export class VoiceClips {
       this.lastTicket = ticket;
       this.answers.clear();
     }
-    const cache = ticket === null ? this.previews : this.answers;
-    let wav = cache.get(voice);
-    if (!wav) {
-      const response = await fetch("/api/search/voice/speak", {
-        method: "POST", cache: "no-store", redirect: "error", signal,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(ticket === null ? { voice, preview: true, locale } : { voice, ticket }),
-      });
+    const preview = ticket === null;
+    const cache = preview ? this.previews : this.answers;
+    let bytes = cache.get(voice);
+    if (!bytes) {
+      const response = preview
+        ? await fetch(`/sounds/voice/v1/${locale}/${voice}.mp3`, {
+            method: "GET", mode: "same-origin", cache: "default", redirect: "error", signal,
+          })
+        : await fetch("/api/search/voice/speak", {
+            method: "POST", cache: "no-store", redirect: "error", signal,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ voice, ticket }),
+          });
       if (response.status === 429) throw new PlaybackBusy();
-      if (!response.ok || !/^audio\/wav(?:;|$)/i.test(response.headers.get("content-type") ?? "")) {
+      const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+      if (!response.ok || type !== (preview ? "audio/mpeg" : "audio/wav")) {
         throw new Error("Voice unavailable");
       }
-      wav = await response.arrayBuffer();
-      if (wav.byteLength <= 44 || wav.byteLength > 3_000_000) throw new Error("Invalid audio");
+      bytes = await response.arrayBuffer();
+      if (bytes.byteLength <= 44 || bytes.byteLength > 3_000_000) throw new Error("Invalid audio");
     }
     signal.throwIfAborted();
-    // decodeAudioData consumes the input and resamples 24 kHz PCM to the native rate.
-    const decoded = await context.decodeAudioData(wav.slice(0));
+    // decodeAudioData consumes its input and resamples to the native rate.
+    const decoded = await context.decodeAudioData(bytes.slice(0));
     signal.throwIfAborted();
-    cache.set(voice, wav);
+    cache.set(voice, bytes);
     return decoded;
   }
 }

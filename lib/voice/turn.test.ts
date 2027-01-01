@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import type { VoiceEvent } from "./catalog";
-import { bounds, pickEvents, research, selectEvents, tonightFallback, turnSchema } from "./turn";
+import { bounds, pickEvents, research, selectEvents, calendarSelection, turnSchema } from "./turn";
 
 const now = new Date("2026-12-18T18:30:00Z"); // Saturday, 01:30 in Đà Lạt
 const event = (startsAt: string, endsAt: string | null = null): VoiceEvent => ({
@@ -44,13 +44,28 @@ describe("voice time windows", () => {
     expect(pickEvents(catalog, { window: "other", topic: "events", picks: [0] }, now)).toEqual([]);
   });
 
-  it("limits outage fallback to the generic tonight question in the active language", () => {
+  it("limits instant calendar recommendations to the generic tonight question in the active language", () => {
     const example = "Qu’est-ce qu’il y a ce soir ?";
     for (const text of [example, "Hey, what's going on tonight?", "Tối nay có gì?"]) {
-      expect(tonightFallback(text, example, 2)).toMatchObject({ window: "tonight", picks: [0, 1] });
+      expect(calendarSelection({ locale: "fr", question: text, history: [] }, example, [event(""), event("")])).toMatchObject({ window: "tonight", picks: [0, 1] });
     }
     for (const text of ["Any jazz tonight?", "What about tomorrow?", "Only the second one"]) {
-      expect(tonightFallback(text, example, 2)).toBeNull();
+      expect(calendarSelection({ locale: "fr", question: text, history: [] }, example, [event(""), event("")])).toBeNull();
+    }
+  });
+
+  it("resolves only an explicit first result against the latest public list", () => {
+    const first = event("2027-01-01T13:00Z");
+    const another = { ...first, id: "35f83e34-975d-4484-8f13-c86d7b609712" };
+    const history = [{ question: "Tonight?", ids: [first.id, another.id] }];
+    const pick = (question: string, catalog = [another, first]) =>
+      calendarSelection({ locale: "en", question, history }, "Tonight?", catalog);
+    expect(pick("Where’s the first one?")).toMatchObject({ detail: "place", picks: [1] });
+    expect(pick("Sự kiện đầu tiên ở đâu vậy?")).toMatchObject({ detail: "place", picks: [1] });
+    expect(pick("When does the first one start?")).toMatchObject({ detail: "time", picks: [1] });
+    expect(pick("Where’s the first one?", [another])).toMatchObject({ picks: [] });
+    for (const q of ["Tonight?", "Where is it?", "Where is the second one?", "Where is the first one tomorrow?"]) {
+      expect(pick(q)).toBeNull();
     }
   });
 });

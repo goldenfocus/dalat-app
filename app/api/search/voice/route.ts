@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { loadVoiceCatalog } from "@/lib/voice/catalog";
 import {
-  bridge, CapacityError, pickEvents, research, selectEvents, tonightFallback, turnSchema,
+  bridge, calendarSelection, CapacityError, pickEvents, research, selectEvents, turnSchema,
 } from "@/lib/voice/turn";
 
 export const runtime = "nodejs";
@@ -22,22 +22,15 @@ export async function POST(request: Request) {
   const call = bridge(request);
   try {
     const catalog = await loadVoiceCatalog(turn.data.locale, now);
-    let selection;
-    let local = !call;
-    try {
-      if (call) selection = await selectEvents(call, turn.data, catalog, now, request.signal);
-    } catch (error) {
-      if (request.signal.aborted) return reply({}, 499);
-      if (error instanceof CapacityError) return reply({}, 429);
-      local = true;
+    const t = await getTranslations({ locale: turn.data.locale, namespace: "home.voice" });
+    let selection = calendarSelection(turn.data, t("example"), catalog);
+    const local = !call;
+    if (!selection && call) {
+      selection = await selectEvents(call, turn.data, catalog, now, request.signal);
     }
-    if (!selection) {
-      const t = await getTranslations({ locale: turn.data.locale, namespace: "home.voice" });
-      selection = tonightFallback(turn.data.question, t("example"), catalog.length);
-      if (!selection) return reply({}, 503);
-    }
+    if (!selection) return reply({}, 503);
     const events = pickEvents(catalog, selection, now);
-    if (call && !local && selection.window !== "other") {
+    if (call && selection.window !== "other") {
       const selected = selection;
       after(async () => {
         try { await research(call, selected, now); }
@@ -47,7 +40,9 @@ export async function POST(request: Request) {
     const clarify = selection.window === "other";
     const ticket = await issueNarration(turn.data.locale, events[0], selection.detail, clarify, now);
     return reply({ events, local, detail: selection.detail, clarify, ticket });
-  } catch {
+  } catch (error) {
+    if (request.signal.aborted) return reply({}, 499);
+    if (error instanceof CapacityError) return reply({}, 429);
     return reply({}, 503);
   }
 }

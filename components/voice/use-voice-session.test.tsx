@@ -47,15 +47,16 @@ const microphones: Microphone[] = [];
 const outputs: Output[] = [];
 const playback: Source[] = [];
 const wav = () => new Response(new Uint8Array(3200), { headers: { "Content-Type": "audio/wav" } });
-const post = vi.fn<typeof fetch>();
-const body = (i = 0) => JSON.parse(String(post.mock.calls[i][1]?.body));
+const mp3 = () => new Response(new Uint8Array(3200), { headers: { "Content-Type": "audio/mpeg" } });
+const network = vi.fn<typeof fetch>();
+const body = (i = 0) => JSON.parse(String(network.mock.calls[i][1]?.body));
 
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("SpeechRecognition", Microphone);
   vi.stubGlobal("AudioContext", Output);
-  post.mockReset().mockImplementation(async () => wav());
-  vi.stubGlobal("fetch", post);
+  network.mockReset().mockImplementation(async url => String(url).endsWith(".mp3") ? mp3() : wav());
+  vi.stubGlobal("fetch", network);
   vi.spyOn(useAudioPlayerStore.getState(), "pause").mockImplementation(() => {});
 });
 
@@ -82,7 +83,7 @@ describe("useVoiceSession", () => {
     act(() => result.current.start());
     expect(outputs[0].resume).toHaveBeenCalledOnce();
     expect(outputs[0].createBuffer).toHaveBeenCalledWith(1, 1, 48000);
-    expect(post).not.toHaveBeenCalled();
+    expect(network).not.toHaveBeenCalled();
     const mic = microphones[0];
     expect(mic).toMatchObject({ lang: "vi-VN", continuous: false, interimResults: true });
     expect(useAudioPlayerStore.getState().pause).toHaveBeenCalled();
@@ -94,7 +95,7 @@ describe("useVoiceSession", () => {
     expect(first).toHaveBeenCalledWith("Tối nay?", expect.any(AbortSignal));
     expect(mic.abort).toHaveBeenCalledOnce();
     expect(result.current).toMatchObject({ phase: "speaking", interim: "" });
-    expect(post).toHaveBeenCalledWith("/api/search/voice/speak", expect.objectContaining({
+    expect(network).toHaveBeenCalledWith("/api/search/voice/speak", expect.objectContaining({
       method: "POST", signal: expect.any(AbortSignal), cache: "no-store", redirect: "error",
     }));
     expect(body()).toEqual({ voice: "marin", ticket: "ticket-1" });
@@ -146,7 +147,7 @@ describe("useVoiceSession", () => {
     expect(result.current.phase).toBe("idle");
     expect(playback).toHaveLength(0);
     expect(outputs).toHaveLength(0);
-    expect(post).not.toHaveBeenCalled();
+    expect(network).not.toHaveBeenCalled();
     await act(async () => result.current.replay("Show"));
     expect(body()).toEqual({ ticket: "Show", voice: "marin" });
     act(() => playback[0].onended!());
@@ -248,11 +249,11 @@ describe("useVoiceSession", () => {
     expect(playback[0].stop).toHaveBeenCalledOnce();
     rerender("cedar");
     await act(async () => result.current.replay("ticket"));
-    expect(post).toHaveBeenCalledTimes(2);
+    expect(network).toHaveBeenCalledTimes(2);
     expect(playback).toHaveLength(3);
     await act(async () => result.current.replay("new-ticket"));
     await act(async () => result.current.replay("ticket"));
-    expect(post).toHaveBeenCalledTimes(4);
+    expect(network).toHaveBeenCalledTimes(4);
     expect(microphones).toHaveLength(0);
   });
 
@@ -261,34 +262,53 @@ describe("useVoiceSession", () => {
     for (const [i, name] of VOICES.entries()) {
       await act(async () => result.current.preview(name));
       expect(result.current).toMatchObject({ phase: "idle", previewing: name });
-      expect(body(i)).toEqual({ preview: true, locale: "vi", voice: name });
+      expect(network.mock.calls[i]).toEqual([
+        `/sounds/voice/v1/vi/${name}.mp3`,
+        { method: "GET", mode: "same-origin", cache: "default", redirect: "error", signal: expect.any(AbortSignal) },
+      ]);
       act(() => playback[i].onended!());
       expect(result.current.previewing).toBeNull();
     }
     await act(async () => result.current.preview("coral"));
-    expect(post).toHaveBeenCalledTimes(6);
+    expect(network).toHaveBeenCalledTimes(6);
     act(() => result.current.preview("coral"));
     expect(playback.at(-1)?.stop).toHaveBeenCalledOnce();
     expect(result.current.previewing).toBeNull();
     rerender("en");
     await act(async () => result.current.preview("coral"));
-    expect(body(6)).toEqual({ voice: "coral", preview: true, locale: "en" });
+    expect(network.mock.calls[6][0]).toBe("/sounds/voice/v1/en/coral.mp3");
+    expect(microphones).toHaveLength(0);
+  });
+
+  it.each([
+    [404, "audio/mpeg"], [200, "text/html"], [200, "audio/wav"],
+  ] as const)("never synthesizes a missing or invalid preview (%i %s)", async (status, type) => {
+    network.mockResolvedValueOnce(new Response(new Uint8Array(3200), { status, headers: { "Content-Type": type } }));
+    const { result } = renderHook(() => useVoiceSession("fr", vi.fn()));
+    await act(async () => result.current.preview("cedar"));
+    expect(result.current).toMatchObject({ phase: "idle", previewing: null, error: "playback" });
+    expect(network).toHaveBeenCalledOnce();
+    expect(outputs[0].decodeAudioData).not.toHaveBeenCalled();
+    expect(playback).toHaveLength(0);
+    await act(async () => result.current.preview("cedar"));
+    expect(network.mock.calls.map(([url]) => url)).toEqual(Array(2).fill("/sounds/voice/v1/fr/cedar.mp3"));
+    expect(playback).toHaveLength(1);
     expect(microphones).toHaveLength(0);
   });
 
   it("cancels a pending sample on replacement and ignores a late decode after leaving", async () => {
     let resolve!: (response: Response) => void;
-    post.mockImplementationOnce(() => new Promise(done => { resolve = done; }));
+    network.mockImplementationOnce(() => new Promise(done => { resolve = done; }));
     const { result, unmount } = renderHook(() => useVoiceSession("en", vi.fn()));
     act(() => result.current.preview("marin"));
-    const signal = post.mock.calls[0][1]!.signal!;
+    const signal = network.mock.calls[0][1]!.signal!;
     let decoded!: (audio: { length: number }) => void;
     await act(async () => {
       result.current.preview("echo");
       outputs[1].decodeAudioData.mockImplementationOnce(() => new Promise(done => { decoded = done; }));
     });
     expect(signal.aborted).toBe(true);
-    await act(async () => resolve(wav()));
+    await act(async () => resolve(mp3()));
     expect(outputs[0].decodeAudioData).not.toHaveBeenCalled();
     expect(result.current.previewing).toBe("echo");
     unmount();
@@ -301,12 +321,12 @@ describe("useVoiceSession", () => {
   it.each([
     [429, "busy"], [503, "playback"], [200, "playback"],
   ] as const)("stays silent on unavailable or malformed audio (%i)", async (status, error) => {
-    post.mockResolvedValueOnce(Response.json({}, { status }));
+    network.mockResolvedValueOnce(Response.json({}, { status }));
     const { result } = renderHook(() => useVoiceSession("en", async () => "ticket"));
     act(() => result.current.start());
     await act(async () => microphones[0].result("Tonight?"));
     expect(result.current).toMatchObject({ phase: "idle", error });
-    expect(post).toHaveBeenCalledOnce();
+    expect(network).toHaveBeenCalledOnce();
     expect(playback).toHaveLength(0);
     expect(microphones).toHaveLength(1);
     expect(vi.getTimerCount()).toBe(0);

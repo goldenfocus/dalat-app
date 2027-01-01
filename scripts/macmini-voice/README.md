@@ -34,7 +34,11 @@ Store the generated voice token as a sensitive Vercel variable, never a public
 variable. Disable the bridge by removing the app token and redeploying. The
 generic tonight question then has a typed catalog fallback.
 
-The selection call uses ephemeral, read-only GPT-6.3 Astra at medium effort,
+An exact opening question about tonight uses the fresh public calendar
+immediately while GoldenFocus researches the same time window. Explicit first
+event time and place requests also use the calendar, with the previous event
+ID rechecked. For other questions the selection call uses ephemeral,
+read-only GPT-6.3 Astra at medium effort,
 without tools. It receives the question, two preceding questions with public
 catalog positions, and public event labels and times. The server accepts
 indices, window, topic and detail only. A separate live-search job receives
@@ -43,8 +47,16 @@ titles or database credentials. Duplicate research is suppressed for 15 minutes.
 
 ## Spoken replies
 
+The six voices have pre-recorded OpenAI samples in each app language under
+`public/sounds/voice/v1/{locale}/{voice}.mp3`. These play without a microphone,
+a speech request or an API charge. Each reads `home.voice.sample` using the same
+voice and direction as live replies. If the sample copy or direction changes,
+regenerate the affected clips with `renderSpeech` in preview mode, verify the
+spoken transcript, normalize to -17 LUFS and encode as mono 24 kHz MP3 at 80 kbps.
+Use a new versioned path when replacing published audio.
+
 The app signs a public recommendation for 15 minutes. Only these signed lines
-or the six voices reading a fixed localized sample can request audio. A fresh
+can request live audio. A fresh
 OpenAI GPT-Realtime mini session through Vercel AI Gateway reads the line.
 The app checks the selected voice, audio format and spoken transcript before
 returning a WAV. Only the generated line goes to the speech model. Typed turns
@@ -54,8 +66,8 @@ Set a dedicated, daily-capped AI Gateway key as the sensitive production variabl
 `DALAT_SPEECH_GATEWAY_KEY`. Use this same key for paid checks. On GoldenFocus,
 `~/dalat-ai-proxy/voice/speech-daily-cents` is a mode-600 positive integer file.
 The approved ceiling is 500 cents per day across testing and production.
-The provider enforces the key budget. The proxy also reserves one cent per
-uncached sample or two per answer in a local-day counter before generation,
+The provider enforces the key budget. The proxy also reserves two cents per
+uncached answer in a local-day counter before generation,
 including unsuccessful attempts. Do not delete the counters during releases.
 Missing or corrupt configuration disables new synthesis. Cached clips can
 still play without spending. No device speech synthesis fallback is used.
