@@ -33,7 +33,7 @@ async function transcribe({ locale, pcm }, signal) {
   const processAudio = promisify(execFile)("/opt/homebrew/bin/whisper-cli",
     ["-m", model, "-l", locale, "-nt", "-otxt", "-of", "-", "-f", "-"],
     { env: { HOME: process.env.HOME, PATH: "/opt/homebrew/bin:/usr/bin:/bin" },
-      signal, timeout: 17000, maxBuffer: 64000 });
+      signal, timeout: 23000, maxBuffer: 64000 });
   processAudio.child.stdin.on("error", () => {});
   processAudio.child.stdin.end(audio);
   const { stdout } = await processAudio;

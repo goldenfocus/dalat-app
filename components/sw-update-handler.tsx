@@ -27,6 +27,9 @@ export function SwUpdateHandler() {
     // Apply updates after navigation when an editor has unsaved changes.
     const canReload = () => {
       const path = window.location.pathname;
+      // Activation can send both controllerchange and SW_UPDATED on first
+      // visit. A reload here would discard a live microphone turn or reply.
+      if (/^\/(?:[a-z]{2}\/)?discover\/voice\/?$/.test(path)) return false;
       return !isExperienceEditorPath(path) && !isArrivalWorkspacePath(path)
         && !/^\/(?:[a-z]{2}\/)?(?:events|rentals)\/new\/?$/.test(path) && !isMomentUploadActive();
     };

@@ -70,7 +70,7 @@ async function invoke(body, signal) {
       if (process.env[key]) env[key] = process.env[key];
     }
     const job = run("/usr/bin/sandbox-exec", args, {
-      cwd: dir, env, signal, timeout: search ? 45000 : 14000, maxBuffer: 512000,
+      cwd: dir, env, signal, timeout: search ? 45000 : 26000, maxBuffer: 512000,
     });
     job.child.stdin.on("error", () => {});
     job.child.stdin.end(prompt);

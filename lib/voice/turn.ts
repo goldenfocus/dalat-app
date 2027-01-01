@@ -94,7 +94,7 @@ export async function selectEvents(call: Bridge, turn: Turn, catalog: VoiceEvent
       index, title: e.title.slice(0, 150), start: localTime(e.startsAt), end: e.endsAt ? localTime(e.endsAt) : null,
       venue: e.venue?.slice(0, 100), category: e.category,
     })),
-  }, 17500, signal);
+  }, 31000, signal);
   return choice.parse(result);
 }
 

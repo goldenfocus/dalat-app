@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   try {
     const result = await call({
       task: "transcribe", locale: locale.data, pcm: bytes.toString("base64"),
-    }, 20000, request.signal);
+    }, 27000, request.signal);
     return reply(z.object({ text: z.string().max(280) }).parse(result));
   } catch (error) {
     return reply({}, error instanceof CapacityError ? 429 : 503);
