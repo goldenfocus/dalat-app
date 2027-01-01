@@ -29,8 +29,9 @@ async function transcribe({ locale, pcm }, signal) {
   const audio = wave(Buffer.from(pcm, "base64"));
   const model = process.env.DALAT_VOICE_WHISPER_MODEL ||
     path.join(process.env.HOME, "golden-cams/models/ggml-large-v3-turbo.bin");
+  // GoldenFocus whisper-cli needs explicit text output. "-" streams it to stdout.
   const processAudio = promisify(execFile)("/opt/homebrew/bin/whisper-cli",
-    ["-m", model, "-l", locale, "-nt", "-f", "-"],
+    ["-m", model, "-l", locale, "-nt", "-otxt", "-of", "-", "-f", "-"],
     { env: { HOME: process.env.HOME, PATH: "/opt/homebrew/bin:/usr/bin:/bin" },
       signal, timeout: 17000, maxBuffer: 64000 });
   processAudio.child.stdin.on("error", () => {});
